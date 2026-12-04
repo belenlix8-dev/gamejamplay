@@ -230,6 +230,58 @@ CHARACTERS.splice(2, 0, {
   build: () => buildModel({
     url: '../models/cierva.glb.js',
     height: 2.3,
-    eyes: [-1, 1].map((sx) => ({ x: sx * 0.075, y: 0.665, z: 0.14, r: 0.032 })),
+    eyes: [-1, 1].map((sx) => ({ x: sx * 0.075, y: 0.665, z: 0.14, r: 0.022 })),
+  }),
+});
+
+CHARACTERS.push({
+  id: 'oso-ia',
+  titulo: 'Sergio (modelo IA)',
+  nombre: 'Sergio',
+  especie: 'Oso — prueba con Hunyuan3D',
+  descripcion: 'Dueño de la casa de empanadas. Forma generada con IA a partir de tu ficha, reducida y pintada por zonas.',
+  build: () => buildModel({
+    url: '../models/oso.glb.js',
+    height: 2.3,
+    eyes: [-1, 1].map((sx) => ({ x: sx * 0.056, y: 0.401, z: 0.183, r: 0.019 })),
+  }),
+});
+
+CHARACTERS.push({
+  id: 'zorro-ia',
+  titulo: 'Ernesto (modelo IA)',
+  nombre: 'Ernesto',
+  especie: 'Zorro — prueba con Hunyuan3D',
+  descripcion: 'El que hace demasiadas preguntas. Forma generada con IA, reducida y pintada por zonas.',
+  build: () => buildModel({
+    url: '../models/zorro.glb.js',
+    height: 2.3,
+    eyes: [-1, 1].map((sx) => ({ x: sx * 0.062, y: 0.451, z: 0.215, r: 0.02 })),
+  }),
+});
+
+CHARACTERS.push({
+  id: 'cuervo-ia',
+  titulo: 'Zahir (modelo IA)',
+  nombre: 'Zahir',
+  especie: 'Cuervo — prueba con Hunyuan3D',
+  descripcion: 'Cadena dorada y abrigo oscuro. Forma generada con IA, reducida y pintada por zonas.',
+  build: () => buildModel({
+    url: '../models/cuervo.glb.js',
+    height: 2.3,
+    eyes: [-1, 1].map((sx) => ({ x: sx * 0.062, y: 0.451, z: 0.195, r: 0.017 })),
+  }),
+});
+
+CHARACTERS.push({
+  id: 'perro-ia',
+  titulo: 'Benítez (modelo IA)',
+  nombre: 'Benítez',
+  especie: 'Perro — prueba con Hunyuan3D',
+  descripcion: 'El policía del barrio. Forma generada con IA, reducida y pintada por zonas.',
+  build: () => buildModel({
+    url: '../models/perro.glb.js',
+    height: 2.3,
+    eyes: [-1, 1].map((sx) => ({ x: sx * 0.065, y: 0.471, z: 0.244, r: 0.022 })),
   }),
 });
