@@ -247,16 +247,26 @@ CHARACTERS.push({
   }),
 });
 
-CHARACTERS.push({
-  id: 'zorro-ia',
-  titulo: 'Ernesto (modelo IA)',
-  nombre: 'Ernesto',
-  especie: 'Zorro — prueba con Hunyuan3D',
-  descripcion: 'El que hace demasiadas preguntas. Forma generada con IA, reducida y pintada por zonas.',
+CHARACTERS.splice(1, 0, {
+  id: 'lobo-ia',
+  titulo: 'Protagonista (modelo IA)',
+  nombre: 'Nombre a definir',
+  especie: 'Humano disfrazado de lobo — Hunyuan3D',
+  descripcion: 'Hecho con tu ficha gris. Delantal, camisa arremangada, y lo que lo delata: cuello y manos humanos, ojos de persona detrás de la máscara.',
   build: () => buildModel({
-    url: '../models/zorro.glb.js',
+    url: '../models/lobo.glb.js',
     height: 2.3,
-    eyes: [-1, 1].map((sx) => ({ x: sx * 0.062, y: 0.451, z: 0.215, r: 0.02 })),
+    eyeStyle: 'human',
+    eyes: [-1, 1].map((sx) => ({ x: sx * 0.062, y: 0.451, z: 0.208, r: 0.02 })),
+    extras(holder, THREE, mat) {
+      // cola del disfraz (la IA no la ve de frente) con cierre gris
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.42, 5), mat({ color: '#6e6a70' }));
+      tail.position.set(0, -0.2, -0.27); tail.rotation.x = -2.3; holder.add(tail);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.13, 5), mat({ color: '#a8a0a0' }));
+      tip.position.set(0, -0.33, -0.43); tip.rotation.x = -2.3; holder.add(tip);
+      const zip = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.55, 0.01), mat({ color: '#b8b8b8' }));
+      zip.position.set(0, 0.2, -0.165); holder.add(zip);
+    },
   }),
 });
 

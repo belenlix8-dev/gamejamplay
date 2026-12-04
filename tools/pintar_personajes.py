@@ -80,7 +80,25 @@ def perro(t, u, zr, nz, H):
     col[(t >= 0.86) & (t < 0.93) & (zr > 0.3)] = CAP                 # visera
     return col
 
-REGLAS = dict(oso=oso, zorro=zorro, cuervo=cuervo, perro=perro)
+def lobo(t, u, zr, nz, H):
+    # humano disfrazado: pelaje gris de disfraz, pero cuello y manos de piel humana
+    FUR, FURL, SKIN, SHIRT, APRON, PANTS, BOOT, NOSE = map(hx, ['#6e6a70', '#a8a0a0', '#c98a5e', '#c8bca4', '#6a6440', '#3e3c4a', '#3a2c24', '#1e1a1c'])
+    col = np.tile(FUR, (len(t), 1))
+    col[t < 0.34] = PANTS
+    col[t < 0.08] = BOOT
+    body = (t >= 0.34) & (t < 0.69)
+    col[body & (u < 0.21)] = SHIRT
+    col[body & (u >= 0.18) & (t > 0.47)] = SHIRT                     # mangas arremangadas
+    col[body & (u >= 0.18) & (t <= 0.47) & (t > 0.41)] = FUR         # antebrazo del disfraz
+    col[body & (u >= 0.18) & (t <= 0.41)] = SKIN                     # manos humanas
+    col[(t >= 0.2) & (t < 0.6) & (u < 0.15) & (nz > 0.3)] = APRON    # delantal
+    col[(t >= 0.66) & (t < 0.715) & (u < 0.06)] = SKIN               # cuello humano
+    head = t >= 0.715
+    col[head & (t < 0.84) & (zr > 0.25)] = FURL                      # hocico
+    col[head & (t < 0.82) & (t > 0.79) & (zr > 0.295)] = NOSE
+    return col
+
+REGLAS = dict(lobo=lobo, oso=oso, zorro=zorro, cuervo=cuervo, perro=perro)
 
 def main(src, dst, quien):
     m = cargar(src)

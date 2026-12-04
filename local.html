@@ -225,8 +225,8 @@ const spot = (id, x, z, ry = 0) => {
 // Sergio (el dueño) mira desde la puerta de la cocina
 const sergio = spot('oso-ia', -4.6, -2.6, 0.35);
 const queue = [
-  { ...spot('zorro-ia', 0, 0.1), name: 'Ernesto', lines: ['¿Qué desea?', '...Una de carne. Y dígame, ¿usted es nuevo? No me acuerdo de su olor.'] },
-  { ...spot('perro-ia', -1.9, -1.4, 0.2), name: 'Comisario Benítez', lines: ['Buenas noches. Ronda de rutina.', 'Dos de humita. Y abra bien la ventana, que quiero verle la cara.'] },
+  { ...spot('perro-ia', 0, 0.1), name: 'Comisario Benítez', lines: ['Buenas noches. Ronda de rutina.', 'Dos de humita. Y abra bien la ventana, que quiero verle la cara.'] },
+  { ...spot('ernesto', -1.9, -1.4, 0.2), name: 'Ernesto', lines: ['¿Qué desea? ...Ah, no, perdón, el que pregunta soy yo.', 'Una de carne. Y dígame, ¿usted es nuevo? No me acuerdo de su olor.'] },
   { ...spot('cuervo-ia', 1.9, -1.6, -0.25), name: 'Zahir', lines: ['Psst. Vos.', 'Tengo algo que te interesa... pero primero, una de jamón y queso.'] },
 ];
 const slots = [[0, 0.1, 0], [-1.9, -1.4, 0.2], [1.9, -1.6, -0.25]];
@@ -246,7 +246,7 @@ $('dialog').onclick = () => {
   if (c && lineIdx < c.lines.length - 1) { lineIdx++; showLine(); }
 };
 $('look').onclick = () => {
-  $('line').textContent = ['Te mira fijo. Demasiado.', 'Huele algo. Arruga la nariz.', 'Sonríe. No le llega a los ojos.'][cur] || '...';
+  $('line').textContent = ['Te mira las manos. Demasiado.', 'Huele algo. Arruga la nariz.', 'Sonríe. No le llega a los ojos.'][cur] || '...';
   $('choices').style.display = 'flex';
 };
 $('sell').onclick = () => {

@@ -6,7 +6,7 @@ import { ps1Material } from './ps1.js';
 const loader = new GLTFLoader();
 
 // Carga un .glb y lo devuelve listo para el visor: escala, apoyado en el piso y con ojos.
-export function buildModel({ url, height = 2.3, eyes = [] }) {
+export function buildModel({ url, height = 2.3, eyes = [], eyeStyle = 'cute', extras = null }) {
   const group = new THREE.Group();
   const holder = new THREE.Group();
   group.add(holder);
@@ -21,7 +21,17 @@ export function buildModel({ url, height = 2.3, eyes = [] }) {
     // Ojos grandes y tiernos (la IA los deja sin color)
     const black = ps1Material({ color: '#140c0a' });
     const white = ps1Material({ color: '#ffffff', emissive: '#ffffff' });
+    if (extras) extras(holder, THREE, ps1Material);
     for (const e of eyes) {
+      if (eyeStyle === 'human') { // ojo humano: blanco, iris marrón y párpado caído (detrás de la máscara)
+        const sclera = new THREE.Mesh(new THREE.SphereGeometry(e.r, 6, 4), ps1Material({ color: '#e8e0d0' }));
+        sclera.position.set(e.x, e.y, e.z); sclera.scale.set(1.3, 0.8, 0.5); holder.add(sclera);
+        const iris = new THREE.Mesh(new THREE.SphereGeometry(e.r * 0.55, 6, 4), ps1Material({ color: '#5a3418' }));
+        iris.position.set(e.x, e.y - e.r * 0.1, e.z + e.r * 0.3); iris.scale.z = 0.5; holder.add(iris);
+        const lid = new THREE.Mesh(new THREE.BoxGeometry(e.r * 2.8, e.r * 0.5, e.r), ps1Material({ color: '#3a3438' }));
+        lid.position.set(e.x, e.y + e.r * 0.7, e.z + e.r * 0.1); holder.add(lid);
+        continue;
+      }
       const eye = new THREE.Mesh(new THREE.SphereGeometry(e.r, 6, 4), black);
       eye.position.set(e.x, e.y, e.z);
       eye.scale.z = 0.5;
