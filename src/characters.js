@@ -19,7 +19,8 @@ export const CHARACTERS = [
     spec: {
       fur: '#68646a', furLight: '#a29a98',
       face: { mask: '#9c9496', eyes: 'human', brows: '#3a3438' },
-      snout: { color: '#8e8688', len: 0.42, w: 0.24, h: 0.2, fangs: false },
+      snout: { color: '#8e8688', len: 0.42, w: 0.26, h: 0.22, tip: 0.55 },
+      headShape: { topNarrow: 0.15, jaw: 0.1 },
       ears: 'pointy', earH: 0.34, earInner: '#8e8688',
       top: {
         color: '#68646a',
@@ -43,9 +44,10 @@ export const CHARACTERS = [
     spec: {
       fur: '#8c5a3c', furLight: '#d8b48e',
       face: { eyes: 'cute', cheeks: '#d8b48e', blush: '#c98478', eyeY: 9 },
-      snout: { color: '#d8b48e', len: 0.28, w: 0.2, h: 0.18, nose: '#2a1a14', mouth: '#8a4a40' },
+      snout: { color: '#d8b48e', len: 0.3, w: 0.2, h: 0.17, tip: 0.6, nose: '#2a1a14', mouth: '#8a4a40' },
+      headShape: { topNarrow: 0.12 },
       ears: 'big', earInner: '#d6a4a0',
-      headW: 0.48, headH: 0.5, headD: 0.46,
+      headW: 0.5, headH: 0.56, headD: 0.5,
       top: { color: '#d6c2a2', draw: all(collar('#ece0c8'), buttons('#a89070')), sleeveDraw: null },
       sleeves: 'short',
       skirt: { color: '#8e5458', len: 0.78, bottom: 0.5, draw: (d, w, h) => { for (let x = 2; x < w; x += 4) d.rect(x, 2, 1, h - 2, '#7a4448'); } },
@@ -63,9 +65,10 @@ export const CHARACTERS = [
     spec: {
       fur: '#6e4630', furLight: '#c8a482',
       face: { eyes: 'sleepy', brows: '#3a2418' },
-      snout: { color: '#c8a482', len: 0.26, w: 0.3, h: 0.22 },
+      snout: { color: '#c8a482', len: 0.22, w: 0.32, h: 0.26, tip: 0.8 },
+      headShape: { jaw: 0.25 },
       ears: 'round',
-      headW: 0.68, headH: 0.6, headD: 0.56,
+      headW: 0.72, headH: 0.64, headD: 0.6,
       top: { color: '#cbb596', draw: collar('#e2d2b8') },
       sleeves: 'short',
       apron: { color: '#7a2e2c', long: true, pocket: true, stains: true },
@@ -83,7 +86,7 @@ export const CHARACTERS = [
     spec: {
       fur: '#94603a', furLight: '#e2d6c8',
       face: { eyes: 'stern', blaze: '#e2d6c8', cheeks: '#e2d6c8' },
-      snout: { color: '#e2d6c8', len: 0.36, w: 0.26, h: 0.22 },
+      snout: { color: '#e2d6c8', len: 0.34, w: 0.28, h: 0.24, tip: 0.7 },
       ears: 'floppy', earColor: '#8a5530',
       top: {
         color: '#3e4458',
@@ -98,10 +101,10 @@ export const CHARACTERS = [
       extras(group, { head }, M) {
         // gorra de policía
         const cap = M.color('#2e3344', 31);
-        const top = mesh(new THREE.CylinderGeometry(0.36, 0.3, 0.14, 8), cap, 0, 0.32, -0.02);
+        const top = mesh(new THREE.CylinderGeometry(0.37, 0.3, 0.14, 8), cap, 0, 0.3, -0.02);
         head.add(top);
-        head.add(box(0.5, 0.04, 0.16, M.color('#1e2230', 32), 0, 0.25, 0.3)); // visera
-        head.add(box(0.08, 0.08, 0.02, M.color('#d0a040', 33), 0, 0.33, 0.29)); // escudo
+        head.add(box(0.46, 0.04, 0.16, M.color('#1e2230', 32), 0, 0.23, 0.26)); // visera
+        head.add(box(0.08, 0.08, 0.02, M.color('#d0a040', 33), 0, 0.31, 0.29)); // escudo
         // linterna en el cinturón
         group.add(box(0.07, 0.18, 0.07, M.color('#3a3434', 34), 0.36, 0.96, 0.12));
       },
@@ -117,6 +120,7 @@ export const CHARACTERS = [
       fur: '#3c3236', furLight: '#56484a',
       face: { eyes: 'stern', brows: '#1a1214' },
       snout: { type: 'beak', color: '#857672', len: 0.5, w: 0.11 },
+      headShape: { topNarrow: 0.1 },
       ears: 'tuft',
       top: {
         color: '#5c4638',
@@ -147,7 +151,9 @@ export const CHARACTERS = [
     spec: {
       fur: '#857a7e', furLight: '#c4b8b6',
       face: { eyes: 'sly', blush: '#b88480', cheeks: '#b4a8a8' },
-      snout: { color: '#c4b8b6', len: 0.12, w: 0.18, h: 0.14, smile: true, nose: '#5a3a3a' },
+      snout: { color: '#c4b8b6', len: 0.1, w: 0.2, h: 0.14, tip: 0.7, nose: '#5a3a3a' },
+      headShape: { jaw: 0.35, topNarrow: 0.12 },
+      cheekTufts: '#857a7e',
       ears: 'pointy', earH: 0.28, earInner: '#d6a4a4',
       top: { color: '#94504e', draw: all(collar('#ece0c8'), buttons('#5a2e2c')) },
       skirt: {
@@ -161,7 +167,7 @@ export const CHARACTERS = [
         // bigotes
         const wh = M.color('#e8e0d8', 37);
         [-1, 1].forEach((s) => [0, 1].forEach((i) => {
-          const b = box(0.3, 0.012, 0.012, wh, s * 0.36, -0.1 - i * 0.05, 0.3);
+          const b = box(0.3, 0.012, 0.012, wh, s * 0.3, -0.1 - i * 0.05, 0.27);
           b.rotation.z = s * (0.1 - i * 0.18);
           head.add(b);
         }));
@@ -177,7 +183,9 @@ export const CHARACTERS = [
     spec: {
       fur: '#b0602e', furLight: '#ead2b4',
       face: { eyes: 'sly', cheeks: '#ead2b4' },
-      snout: { color: '#ead2b4', len: 0.42, w: 0.18, h: 0.16, smile: true },
+      snout: { color: '#ead2b4', len: 0.42, w: 0.2, h: 0.17, tip: 0.45 },
+      headShape: { jaw: 0.3, topNarrow: 0.15 },
+      cheekTufts: '#ead2b4',
       ears: 'pointy', earH: 0.36, earInner: '#ead2b4',
       top: {
         color: '#5e6a3c',

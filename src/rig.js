@@ -31,55 +31,49 @@ function cloth(color, seed, extra, w = 32, h = 32) {
 
 const mat = (tex) => ps1Material({ map: tex });
 
-// Cara (frente de la cabeza), 24x24.
+// Cara: textura de 32x32 que se proyecta desde el frente sobre la cabeza facetada.
+// Los bordes (x = 0-2 y 29-31) quedan de pelaje liso: de ahí sacan color los costados y la nuca.
 function faceTexture(f, seed) {
-  return makeTexture(24, 24, (d) => {
+  const N = 32;
+  return makeTexture(N, N, (d) => {
     const { rect, px } = d;
-    noise(d, 24, 24, f.fur, shade(f.fur, -0.15), shade(f.fur, 0.1), seed, 0.18);
-    if (f.mask) rect(3, 9, 18, 6, f.mask); // máscara clara (lobo) o antifaz
-    if (f.cheeks) { rect(1, 14, 6, 6, f.cheeks); rect(17, 14, 6, 6, f.cheeks); rect(5, 15, 14, 9, f.cheeks); }
-    if (f.blaze) rect(10, 0, 4, 24, f.blaze); // franja blanca (perro)
-    const ey = f.eyeY ?? 10;
-    const eye = (x) => {
+    noise(d, N, N, f.fur, shade(f.fur, -0.15), shade(f.fur, 0.1), seed, 0.18);
+    const ey = f.eyeY ?? 13;
+    if (f.blaze) rect(13, 0, 6, N, f.blaze);                          // franja blanca (perro)
+    if (f.mask) rect(5, ey - 2, 22, 7, f.mask);                       // zona clara de los ojos (lobo)
+    if (f.cheeks) { rect(4, ey + 5, 24, 10, f.cheeks); rect(8, ey + 3, 16, 4, f.cheeks); } // cachetes claros
+    const dark = '#1a1210';
+    const eye = (x, side) => {
       switch (f.eyes) {
         case 'human': // ojos humanos detrás de la máscara (PISTA)
-          rect(x - 1, ey - 1, 5, 4, '#141010');
-          rect(x, ey, 3, 2, '#efe8dc'); px(x + 1, ey, '#5a3a22'); px(x + 1, ey + 1, '#3a2414');
+          rect(x - 1, ey - 1, 7, 5, '#141010');
+          rect(x, ey, 5, 3, '#efe8dc'); rect(x + 2, ey, 2, 3, '#6a4428'); px(x + 2, ey + 1, '#2a1810');
           break;
-        case 'cute':
-          rect(x, ey - 1, 3, 4, '#1a1210'); px(x, ey - 1, '#ffffff'); px(x + 1, ey, '#ffffff');
-          px(x - 1, ey - 1, '#1a1210'); px(x - 1, ey - 2, '#1a1210'); // pestañas
+        case 'cute': // grandes, brillantes, con pestañas
+          rect(x, ey - 1, 4, 5, '#2a1a14'); rect(x + 1, ey, 2, 3, '#120c0a');
+          px(x + 1, ey - 1, '#ffffff'); px(x + 2, ey, '#ffffff');
+          rect(x - 1, ey - 2, 6, 1, dark); px(side < 0 ? x - 2 : x + 5, ey - 3, dark);
           break;
-        case 'sly': // medio cerrados, con pestañas
-          rect(x - 1, ey, 4, 1, '#1a1210'); rect(x, ey + 1, 3, 2, '#3a2418'); px(x + 1, ey + 1, '#e8d8c0');
-          px(x - 2, ey - 1, '#1a1210');
+        case 'sly': // párpado a media altura
+          rect(x - 1, ey, 6, 1, dark); rect(x, ey + 1, 4, 2, '#4a2e1c'); px(x + 2, ey + 1, '#120c0a');
+          px(side < 0 ? x - 2 : x + 5, ey - 1, dark);
           break;
         case 'sleepy':
-          rect(x, ey + 1, 3, 1, '#1a1210'); rect(x, ey + 2, 3, 1, '#4a3020');
+          rect(x, ey + 1, 4, 1, dark); rect(x, ey + 2, 4, 1, '#3a2418'); px(x + 2, ey + 2, '#120c0a');
           break;
         case 'stern':
-          rect(x - 1, ey - 2, 5, 1, shade(f.fur, -0.45)); // ceño
-          rect(x, ey, 3, 2, '#1a1210'); px(x + 1, ey, '#d8c8b0');
+          rect(x - 1, ey - 2, 6, 1, shade(f.fur, -0.5));
+          px(side < 0 ? x + 4 : x - 1, ey - 3, shade(f.fur, -0.5));         // ceño fruncido
+          rect(x, ey, 4, 3, '#e8dcc8'); rect(x + 1, ey, 2, 3, '#2a1a12');
           break;
         default:
-          rect(x, ey, 3, 2, '#1a1210');
+          rect(x, ey, 3, 3, dark);
       }
     };
-    eye(5); eye(16);
-    if (f.brows) { rect(4, ey - 3, 5, 1, f.brows); rect(15, ey - 3, 5, 1, f.brows); }
-    if (f.blush) { px(3, ey + 4, f.blush); px(20, ey + 4, f.blush); }
-    if (f.noseOnFace) { rect(10, 17, 4, 2, '#1a1210'); rect(9, 21, 6, 1, '#3a2420'); }
-  });
-}
-
-// Frente del hocico: nariz y boca.
-function snoutTexture(color, { nose = '#1a1210', mouth = '#3a2420', fangs = false, smile = false } = {}) {
-  return makeTexture(8, 8, ({ rect, px }) => {
-    rect(0, 0, 8, 8, color);
-    rect(2, 1, 4, 2, nose);
-    if (smile) { px(1, 5, mouth); px(2, 6, mouth); rect(3, 6, 2, 1, mouth); px(5, 6, mouth); px(6, 5, mouth); }
-    else rect(2, 6, 4, 1, mouth);
-    if (fangs) { px(2, 5, '#efe8dc'); px(5, 5, '#efe8dc'); }
+    eye(8, -1); eye(20, 1);
+    if (f.brows) { rect(7, ey - 4, 6, 1, f.brows); rect(19, ey - 4, 6, 1, f.brows); }
+    if (f.blush) { rect(5, ey + 5, 2, 1, f.blush); rect(25, ey + 5, 2, 1, f.blush); }
+    if (f.mouth) rect(13, 27, 6, 1, f.mouth);
   });
 }
 
@@ -88,6 +82,48 @@ function snoutTexture(color, { nose = '#1a1210', mouth = '#3a2420', fangs = fals
 // Cilindro facetado. thetaStart = PI deja el centro de la textura (u = 0.5) mirando al frente.
 function taper(rTop, rBot, h, seg = 6) {
   return new THREE.CylinderGeometry(rTop, rBot, h, seg, 1, false, Math.PI);
+}
+
+// Cabeza facetada: una esfera de pocos lados, estirada y un poco aplanada adelante.
+// Tiene dos grupos de caras: el frente lleva la textura de la cara (proyectada de frente)
+// y la nuca lleva el pelaje liso. Así los ojos no aparecen atrás.
+function headGeometry(w, h, d, { topNarrow = 0, jaw = 0 } = {}) {
+  const src = new THREE.SphereGeometry(0.5, 8, 6).toNonIndexed();
+  const p = src.attributes.position, q = src.attributes.uv;
+  const front = { pos: [], uv: [] }, back = { pos: [], uv: [] };
+  for (let t = 0; t < p.count; t += 3) {
+    const verts = [];
+    let cz = 0;
+    for (let k = 0; k < 3; k++) {
+      let x = p.getX(t + k), y = p.getY(t + k), z = p.getZ(t + k);
+      const ty = y + 0.5;                                // 0 abajo, 1 arriba
+      x *= 1 - topNarrow * ty + jaw * (1 - ty) * 0.5;    // más angosta arriba / cachetes anchos abajo
+      if (z > 0) z *= 0.8;                               // cara un poco plana
+      verts.push([x * w, y * h, z * d, q.getX(t + k), q.getY(t + k)]);
+      cz += z;
+    }
+    const target = cz / 3 > -0.04 ? front : back;
+    verts.forEach(([x, y, z, u, v]) => {
+      target.pos.push(x, y, z);
+      if (target === front) target.uv.push(Math.min(0.97, Math.max(0.03, x / w + 0.5)), y / h + 0.5);
+      else target.uv.push(u, v);
+    });
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([...front.pos, ...back.pos], 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute([...front.uv, ...back.uv], 2));
+  g.addGroup(0, front.pos.length / 3, 0);
+  g.addGroup(front.pos.length / 3, back.pos.length / 3, 1);
+  g.computeVertexNormals();
+  return g;
+}
+
+// Hocico: tronco de pirámide facetado que apunta hacia adelante, más fino en la punta.
+function snoutGeometry(w, h, len, tip = 0.6, sides = 6) {
+  const g = new THREE.CylinderGeometry(0.5 * tip, 0.5, len, sides, 1);
+  g.rotateX(Math.PI / 2);   // la punta mira al frente (+z)
+  g.scale(w, h, 1);
+  return g;
 }
 
 function mesh(geo, material, x = 0, y = 0, z = 0) {
@@ -180,6 +216,7 @@ export function buildCharacter(spec, seed = 1) {
   const arms = [-1, 1].map((side) => {
     const sh = pivot(side * (s.chest + 0.08), 1.64, 0);
     sh.rotation.z = side * 0.12;
+    sh.add(mesh(new THREE.SphereGeometry(0.12, 6, 4), sleeveMat, 0, -0.02, 0)); // hombro redondeado
     if (s.sleeves === 'short') {
       sh.add(mesh(taper(0.11, 0.1, 0.3, 6), sleeveMat, 0, -0.14, 0));
       sh.add(mesh(taper(0.075, 0.07, 0.48, 6), furMat, 0, -0.5, 0));
@@ -192,23 +229,41 @@ export function buildCharacter(spec, seed = 1) {
   });
 
   // Cabeza
-  const head = pivot(0, 2.08, 0);
-  const hw = s.headW || 0.56, hh = s.headH || 0.52, hd = s.headD || 0.5;
+  const hw = s.headW || 0.6, hh = s.headH || 0.56, hd = s.headD || 0.54;
+  const head = pivot(0, 1.82 + hh * 0.45, 0);
   const faceMat = mat(faceTexture({ fur: s.fur, ...s.face }, seed + 11));
-  head.add(box(hw, hh, hd, [furMat, furMat, furMat, furMat, faceMat, furMat], 0, 0, 0));
+  head.add(mesh(headGeometry(hw, hh, hd, s.headShape), [faceMat, furMat], 0, 0, 0));
   const sn = s.snout || {};
+  const front = hd * 0.4;
   if (sn.type === 'beak') {
-    const beak = mesh(new THREE.ConeGeometry(sn.w || 0.1, sn.len || 0.45, 4), M.color(sn.color, seed + 12), 0, sn.y ?? -0.06, hd / 2 + (sn.len || 0.45) / 2 - 0.02);
+    const len = sn.len || 0.45;
+    const beak = mesh(new THREE.ConeGeometry(sn.w || 0.1, len, 4), M.color(sn.color, seed + 12), 0, sn.y ?? -0.04, front + len / 2 - 0.04);
     beak.rotation.x = Math.PI / 2; beak.rotation.y = Math.PI / 4;
+    beak.scale.set(1, 1, 0.8);
     head.add(beak);
   } else if (sn.type === 'bill') {
-    head.add(box(sn.w || 0.3, 0.1, sn.len || 0.3, M.color(sn.color, seed + 12), 0, -0.1, hd / 2 + (sn.len || 0.3) / 2));
+    head.add(box(sn.w || 0.3, 0.1, sn.len || 0.3, M.color(sn.color, seed + 12), 0, -0.1, front + (sn.len || 0.3) / 2));
   } else if (sn.type !== 'none') {
-    const len = sn.len || 0.24;
-    const sideMat = M.color(sn.color || s.furLight || s.fur, seed + 13);
-    const front = mat(snoutTexture(sn.color || s.furLight || s.fur, sn));
-    const snoutMesh = box(sn.w || 0.26, sn.h || 0.2, len, [sideMat, sideMat, sideMat, sideMat, front, sideMat], 0, sn.y ?? -0.13, hd / 2 + len / 2 - 0.02);
-    head.add(snoutMesh);
+    const len = sn.len || 0.24, w = sn.w || 0.26, h = sn.h || 0.2, tip = sn.tip ?? 0.6;
+    const y = sn.y ?? -hh * 0.18;
+    const z = front + len / 2 - 0.06;
+    head.add(mesh(snoutGeometry(w, h, len, tip), M.color(sn.color || s.furLight || s.fur, seed + 13), 0, y, z));
+    // nariz en la punta
+    const nw = sn.noseW || w * tip * 0.75;
+    const nose = mesh(new THREE.SphereGeometry(0.5, 5, 3), M.color(sn.nose || '#1a1210', seed + 18), 0, y + h * tip * 0.28, z + len / 2);
+    nose.scale.set(nw, nw * 0.6, nw * 0.6);
+    head.add(nose);
+    // boca: una rayita oscura debajo del hocico
+    if (sn.mouth !== false) head.add(box(w * 0.5, 0.015, 0.02, M.color(sn.mouth || '#2a1a16', seed + 19), 0, y - h * 0.42, z + len * 0.25));
+  }
+  // mechones de los cachetes (gato, zorro)
+  if (s.cheekTufts) {
+    const tuftMat = M.color(s.cheekTufts, seed + 20);
+    [-1, 1].forEach((side) => {
+      const t = mesh(new THREE.ConeGeometry(0.08, 0.2, 3), tuftMat, side * hw * 0.5, -hh * 0.18, 0.02);
+      t.rotation.z = side * -1.8;
+      head.add(t);
+    });
   }
 
   // Orejas
@@ -216,7 +271,7 @@ export function buildCharacter(spec, seed = 1) {
   const innerMat = M.color(s.earInner || shade(s.fur, 0.3), seed + 14);
   const ears = [];
   [-1, 1].forEach((side) => {
-    const e = pivot(side * hw * 0.32, hh / 2, 0);
+    const e = pivot(side * hw * 0.3, hh * 0.38, 0);
     switch (s.ears) {
       case 'pointy': {
         const c = mesh(new THREE.ConeGeometry(0.13, s.earH || 0.32, 4), earMat, 0, (s.earH || 0.32) / 2, 0);
@@ -239,7 +294,7 @@ export function buildCharacter(spec, seed = 1) {
         break;
       }
       case 'round': {
-        e.position.set(side * hw * 0.38, hh / 2, 0);
+        e.position.set(side * hw * 0.36, hh * 0.38, 0);
         const c = mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.06, 6), earMat, 0, 0.05, 0);
         c.rotation.x = Math.PI / 2;
         e.add(c);
