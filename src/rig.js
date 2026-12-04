@@ -172,8 +172,13 @@ export function buildCharacter(spec, seed = 1) {
   const shoeMat = M.color(s.shoes || shade(s.fur, -0.3), seed + 4);
   const legs = [-1, 1].map((side) => {
     const hip = pivot(side * 0.16, 0.92, 0);
-    hip.add(mesh(taper(0.12, 0.1, 0.82, 6), legMat, 0, -0.41, 0));
-    hip.add(box(0.2, 0.12, 0.32, shoeMat, 0, -0.84, 0.05));
+    const lw = s.legW || 1;
+    hip.add(mesh(taper(0.12 * lw, 0.1 * lw, 0.82, 8), legMat, 0, -0.41, 0));
+    const knee = mesh(new THREE.SphereGeometry(0.1 * lw, 6, 4), legMat, 0, -0.42, 0.01);
+    hip.add(knee);
+    const shoe = mesh(new THREE.SphereGeometry(0.5, 7, 5), shoeMat, 0, -0.85, 0.07);
+    shoe.scale.set(0.24 * lw, 0.15, 0.42); // bota redondeada en vez de caja
+    hip.add(shoe);
     group.add(hip);
     return hip;
   });
@@ -187,7 +192,7 @@ export function buildCharacter(spec, seed = 1) {
 
   // Torso (con la textura de la ropa envolviéndolo)
   const topTex = cloth(s.top.color, seed + 6, s.top.draw, 32, 32);
-  const torso = mesh(taper(s.chest, s.waist, 0.78, 8), mat(topTex), 0, 1.3, 0);
+  const torso = mesh(taper(s.chest, s.waist, 0.78, 10), mat(topTex), 0, 1.3, 0);
   torso.scale.z = 0.72;
   group.add(torso);
   if (s.belly) { // panza de oso
@@ -208,7 +213,11 @@ export function buildCharacter(spec, seed = 1) {
   }
 
   // Cuello
-  group.add(mesh(taper(0.09, 0.11, 0.16, 6), s.neck ? M.color(s.neck, seed + 8) : furMat, 0, 1.76, 0));
+  const nl = s.neckLen || 0.16;
+  group.add(mesh(taper(0.075 + (s.neck ? 0 : 0.015), 0.1, nl, 8), s.neck ? M.color(s.neck, seed + 8) : furMat, 0, 1.68 + nl / 2, 0));
+  if (s.neck) { // nuez de Adán: detalle humano
+    group.add(mesh(new THREE.SphereGeometry(0.03, 4, 3), M.color(shade(s.neck, -0.12), seed + 21), 0, 1.74, 0.075));
+  }
 
   // Brazos
   const sleeveMat = mat(cloth(s.top.color, seed + 9, s.top.sleeveDraw, 8, 16));
@@ -218,12 +227,34 @@ export function buildCharacter(spec, seed = 1) {
     sh.rotation.z = side * 0.12;
     sh.add(mesh(new THREE.SphereGeometry(0.12, 6, 4), sleeveMat, 0, -0.02, 0)); // hombro redondeado
     if (s.sleeves === 'short') {
-      sh.add(mesh(taper(0.11, 0.1, 0.3, 6), sleeveMat, 0, -0.14, 0));
-      sh.add(mesh(taper(0.075, 0.07, 0.48, 6), furMat, 0, -0.5, 0));
+      sh.add(mesh(taper(0.11, 0.1, 0.3, 8), sleeveMat, 0, -0.14, 0));
+      sh.add(mesh(taper(0.078, 0.065, 0.48, 8), s.forearm ? M.color(s.forearm, seed + 22) : furMat, 0, -0.5, 0));
+      sh.add(mesh(new THREE.SphereGeometry(0.075, 6, 4), s.forearm ? M.color(s.forearm, seed + 22) : furMat, 0, -0.3, 0));
     } else {
-      sh.add(mesh(taper(0.1, 0.085, 0.72, 6), sleeveMat, 0, -0.36, 0));
+      sh.add(mesh(taper(0.1, 0.085, 0.72, 8), sleeveMat, 0, -0.36, 0));
     }
-    sh.add(box(0.12, 0.15, 0.13, handMat, 0, -0.8, 0));
+    if (s.handType === 'human') {
+      // mano humana: palma, cuatro dedos un poco curvados y pulgar
+      const hand = new THREE.Group();
+      const palm = mesh(new THREE.SphereGeometry(0.5, 6, 4), handMat, 0, -0.04, 0);
+      palm.scale.set(0.13, 0.15, 0.07);
+      hand.add(palm);
+      for (let f = 0; f < 4; f++) {
+        const len = [0.1, 0.12, 0.115, 0.09][f];
+        const fin = mesh(taper(0.017, 0.014, len, 5), handMat, (f - 1.5) * 0.034, -0.15 - len / 2 + 0.03, 0.01);
+        fin.rotation.x = 0.25;
+        hand.add(fin);
+      }
+      const th = mesh(taper(0.02, 0.016, 0.1, 5), handMat, -side * 0.075, -0.07, 0.03);
+      th.rotation.z = side * 0.7; th.rotation.x = 0.3;
+      hand.add(th);
+      hand.position.y = -0.76;
+      sh.add(hand);
+    } else {
+      const hnd = mesh(new THREE.SphereGeometry(0.5, 6, 4), handMat, 0, -0.82, 0);
+      hnd.scale.set(0.14, 0.2, 0.15);
+      sh.add(hnd);
+    }
     group.add(sh);
     return sh;
   });

@@ -36,15 +36,14 @@ export const CHARACTERS = [
       },
       sleeves: 'short',
       apron: { color: '#8a7a5a', long: true, pocket: true },
-      hands: '#c98a5e', neck: '#c98a5e',     // manos y cuello humanos: delatan al disfraz
+      hands: '#c98a5e', handType: 'human', neck: '#c98a5e', neckLen: 0.22, forearm: '#6e6a70', legW: 1.3,   // manos y cuello humanos: delatan al disfraz
       legs: '#4e4a58', shoes: '#3a363e',
       chest: 0.34, waist: 0.3,
       tail: 'bushy', tailColor: '#6e6a70', tailTip: '#a8a0a0',
       extras(group, parts, M) {
         // botas grandes tipo patas y botamangas arremangadas
         parts.legs.forEach((l, i) => {
-          l.add(box(0.24, 0.14, 0.4, M.color('#3a363e', 61 + i), 0, -0.82, 0.08));
-          l.add(mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.09, 6), M.color('#5c5868', 63 + i), 0, -0.68, 0));
+                    l.add(mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.09, 8), M.color('#5c5868', 63 + i), 0, -0.7, 0));
         });
         // puños de las mangas arremangadas
         parts.arms.forEach((a, i) => a.add(mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.07, 6), M.color('#c8bea8', 65 + i), 0, -0.3, 0)));
