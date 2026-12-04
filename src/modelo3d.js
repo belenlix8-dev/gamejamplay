@@ -10,7 +10,7 @@ export function buildModel({ url, height = 2.3, eyes = [] }) {
   const group = new THREE.Group();
   const holder = new THREE.Group();
   group.add(holder);
-  loader.load(url, (gltf) => {
+  const onLoad = (gltf) => {
     const mat = ps1Material({ vertexColors: true });
     gltf.scene.traverse((o) => { if (o.isMesh) o.material = mat; });
     const box = new THREE.Box3().setFromObject(gltf.scene);
@@ -30,7 +30,14 @@ export function buildModel({ url, height = 2.3, eyes = [] }) {
       shine.position.set(e.x + e.r * 0.3 * Math.sign(e.x), e.y + e.r * 0.35, e.z + e.r * 0.45);
       holder.add(shine);
     }
-  });
+  };
+  // Acepta un .glb o un módulo .js que exporta el .glb en base64
+  if (url.endsWith('.js')) {
+    import(url).then(({ default: b64 }) => {
+      const bin = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
+      loader.parse(bin.buffer, '', onLoad);
+    });
+  } else loader.load(url, onLoad);
   let base = 0;
   return {
     group,

@@ -211,7 +211,7 @@ CHARACTERS.splice(2, 0, {
   especie: 'Cierva — prueba con Hunyuan3D',
   descripcion: 'Misma cierva, pero la forma salió de su ficha con IA imagen→3D. La reduje a ~3.000 caras y la pinté estilo PS1.',
   build: () => buildModel({
-    url: './models/cierva.glb',
+    url: '../models/cierva.glb.js',
     height: 2.3,
     eyes: [-1, 1].map((sx) => ({ x: sx * 0.075, y: 0.665, z: 0.14, r: 0.032 })),
   }),
