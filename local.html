@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Casa de empanadas — prueba de escena</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/vt323@5/index.css">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #07060a; color: #e8dcc4; font-family: "VT323", "Courier New", monospace; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; flex-direction: column; }
+  /* La escena siempre en 16:9, del ancho que entre */
+  #stage { position: relative; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; }
+  #stage canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+  .box { position: absolute; border: 2px solid #8a7a6a; background: rgba(22, 16, 18, .85); border-radius: 6px;
+         box-shadow: inset 0 0 0 2px #2a2024; padding: .4em .7em; line-height: 1.05; letter-spacing: .04em; }
+  #hud-day { top: 3%; left: 2%; font-size: clamp(12px, 3.4vmin, 30px); }
+  #hud-emp { top: 3%; right: 2%; font-size: clamp(12px, 3.4vmin, 30px); }
+  #dialog { left: 26%; right: 26%; bottom: 4%; min-height: 13%; font-size: clamp(13px, 3.8vmin, 34px); cursor: pointer; }
+  #dialog .who { color: #d8a24a; font-size: .8em; }
+  #dialog .arrow { position: absolute; right: .6em; bottom: .3em; font-size: .8em; animation: bob 1s infinite; }
+  @keyframes bob { 50% { transform: translateY(3px); } }
+  #choices { position: absolute; left: 26%; right: 26%; bottom: 22%; display: none; gap: 2%; }
+  #choices button { flex: 1; font: inherit; font-size: clamp(12px, 3.2vmin, 28px); color: #e8dcc4; background: rgba(40, 28, 28, .92);
+         border: 2px solid #8a7a6a; border-radius: 6px; padding: .2em .3em; cursor: pointer; }
+  #choices button:active { background: #6a4a30; }
+  #rotate { display: none; padding: 12px; font-size: 20px; text-align: center; opacity: .8; }
+  @media (orientation: portrait) { #rotate { display: block; } }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="stage">
+  <div id="hud-day" class="box">DÍA 1<br><span id="clock">21:45</span></div>
+  <div id="hud-emp" class="box">EMPANADAS: <span id="emp">0</span></div>
+  <div id="choices"><button id="sell">Vender empanada</button><button id="look">Mirarlo bien</button></div>
+  <div id="dialog" class="box"><div class="who" id="who"></div><div id="line"></div><div class="arrow">▼</div></div>
+</div>
+<div id="rotate">Girá el celular para verlo mejor ↻</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { ps1Material } from './src/ps1.js';
+import { makeTexture, rng } from './src/textures.js';
+import { CHARACTERS } from './src/characters.js';
+
+// ---------- render en baja resolución + filtro de paleta con tramado ----------
+const W = 384, H = 216;
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+stage.prepend(renderer.domElement);
+
+const target = new THREE.WebGLRenderTarget(W, H, { magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter });
+const post = new THREE.ShaderMaterial({
+  uniforms: { tScene: { value: target.texture }, uRes: { value: new THREE.Vector2(W, H) } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+  fragmentShader: `
+    uniform sampler2D tScene; uniform vec2 uRes; varying vec2 vUv;
+    float bayer(vec2 p){ // tramado 4x4 tipo PS1
+      int x = int(mod(p.x, 4.)), y = int(mod(p.y, 4.));
+      int i = x + y * 4;
+      float m[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
+      for (int k = 0; k < 16; k++) if (k == i) return m[k] / 16. - .5;
+      return 0.;
+    }
+    void main(){
+      vec3 c = texture2D(tScene, vUv).rgb;
+      c = pow(c, vec3(1. / 2.2));                       // a sRGB
+      c = mix(c, c * vec3(1.06, .96, .86), .5);          // tono cálido y apagado
+      float l = dot(c, vec3(.3, .59, .11));
+      c = mix(vec3(l), c, .82);
+      float levels = 20.;
+      c = floor(c * levels + bayer(gl_FragCoord.xy) + .5) / levels;
+      vec2 d = vUv - .5; c *= 1. - dot(d, d) * .9;      // viñeta
+      gl_FragColor = vec4(c, 1.);
+    }`,
+});
+const postScene = new THREE.Scene();
+postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post));
+const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+// ---------- escena ----------
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#0a0708');
+scene.fog = new THREE.Fog('#0a0708', 7, 14);
+const camera = new THREE.PerspectiveCamera(46, W / H, 0.1, 40);
+camera.position.set(0, 2.45, 5.2);
+camera.lookAt(0, 1.95, 0);
+
+scene.add(new THREE.AmbientLight('#5a4038', 1.1));
+const M = (opts) => ps1Material(opts);
+const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); scene.add(m); return m; };
+
+// Madera de tablas verticales
+const planks = makeTexture(32, 32, ({ rect, px }) => {
+  const r = rng(7);
+  rect(0, 0, 32, 32, '#4a2e22');
+  for (let x = 0; x < 32; x += 8) { rect(x, 0, 1, 32, '#2a1812'); for (let i = 0; i < 18; i++) px(x + 1 + Math.floor(r() * 7), Math.floor(r() * 32), r() < .5 ? '#3e261c' : '#56362a'); }
+});
+planks.wrapS = planks.wrapT = THREE.RepeatWrapping;
+const wallTex = planks.clone(); wallTex.repeat.set(10, 3); wallTex.needsUpdate = true;
+box(14, 6, 0.2, M({ map: wallTex }), 0, 3, -4.2);                 // pared del fondo
+const sideTex = planks.clone(); sideTex.repeat.set(6, 3); sideTex.needsUpdate = true;
+[-1, 1].forEach((s) => { const w = box(0.2, 6, 10, M({ map: sideTex }), s * 6.2, 3, 0.5); });
+// zócalo y techo
+box(14, 0.9, 0.25, M({ color: '#2a1a14' }), 0, 0.45, -4.05);
+box(14, 0.3, 10, M({ color: '#1c120e' }), 0, 5.4, 0.5);
+for (let x = -6; x <= 6; x += 1.5) box(0.18, 0.2, 10, M({ color: '#2e1e16' }), x, 5.2, 0.5);
+
+// Piso a cuadros
+const floorTex = makeTexture(16, 16, ({ rect, px }) => {
+  rect(0, 0, 16, 16, '#2c2224'); rect(0, 0, 8, 8, '#4a3a38'); rect(8, 8, 8, 8, '#4a3a38');
+  const r = rng(3); for (let i = 0; i < 30; i++) px(Math.floor(r() * 16), Math.floor(r() * 16), '#3a2e2e');
+});
+floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(7, 5);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 10), M({ map: floorTex }));
+floor.rotation.x = -Math.PI / 2; floor.position.z = 0.5; scene.add(floor);
+
+// Puerta doble con vidrios y la noche afuera
+const night = makeTexture(16, 24, ({ rect, px }) => {
+  rect(0, 0, 16, 24, '#0e1420'); rect(0, 16, 16, 8, '#141a1c');
+  const r = rng(11);
+  for (let i = 0; i < 6; i++) px(Math.floor(r() * 16), Math.floor(r() * 10), '#8a8070');       // estrellas
+  rect(2, 12, 4, 5, '#1a1e26'); rect(10, 10, 5, 7, '#1a1e26');                                 // casas
+  px(3, 14, '#d8a24a'); px(12, 12, '#d8a24a'); px(13, 14, '#c88a3a');                           // ventanas encendidas
+});
+const doorFrame = M({ color: '#24150f' });
+box(3.4, 3.6, 0.3, doorFrame, 0, 1.8, -4.05);
+[-0.82, 0.82].forEach((x) => {
+  box(1.5, 3.3, 0.1, M({ color: '#3a2218' }), x, 1.7, -3.88);
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.9), M({ map: night, emissive: '#ffffff', emissiveMap: night, emissiveIntensity: .7 }));
+  glass.position.set(x, 2.25, -3.82); scene.add(glass);
+  box(1.1, 0.06, 0.04, doorFrame, x, 2.25, -3.8);
+});
+// Ventanas a los costados de la puerta
+[-3.5, 3.5].forEach((x) => {
+  box(1.6, 1.8, 0.2, doorFrame, x, 2.4, -4.05);
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.5), M({ map: night, emissive: '#ffffff', emissiveMap: night, emissiveIntensity: .6 }));
+  g.position.set(x, 2.4, -3.93); scene.add(g);
+  box(0.05, 1.5, 0.05, doorFrame, x, 2.4, -3.9);
+});
+
+// Cuadro con empanada
+const poster = makeTexture(16, 20, ({ rect, px }) => {
+  rect(0, 0, 16, 20, '#c8b89a'); rect(1, 1, 14, 18, '#ddd0b4');
+  rect(3, 8, 10, 4, '#b8823e'); rect(4, 7, 8, 1, '#c8924a'); for (let x = 4; x < 12; x += 2) px(x, 7, '#8a5a2a');
+  rect(3, 14, 10, 1, '#6a5a4a'); rect(5, 16, 6, 1, '#6a5a4a');
+});
+box(1.0, 1.25, 0.08, M({ color: '#2a1810' }), -4.9, 3.6, -4.0);
+const pm = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 1.08), M({ map: poster })); pm.position.set(-4.9, 3.6, -3.95); scene.add(pm);
+
+// Reloj
+const clockTex = makeTexture(16, 16, ({ rect, px }) => {
+  rect(0, 0, 16, 16, '#d8ccb0');
+  for (let a = 0; a < 12; a++) px(Math.round(7.5 + Math.cos(a / 12 * 6.283) * 6), Math.round(7.5 + Math.sin(a / 12 * 6.283) * 6), '#3a2a20');
+  rect(7, 3, 1, 5, '#1a1210'); rect(7, 7, 4, 1, '#1a1210');
+});
+const clk = new THREE.Mesh(new THREE.CircleGeometry(0.45, 10), M({ map: clockTex })); clk.position.set(4.3, 3.3, -3.95); scene.add(clk);
+const rim = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.06, 4, 10), M({ color: '#2a1810' })); rim.position.copy(clk.position); scene.add(rim);
+
+// Estante con plantas
+box(1.6, 0.1, 0.5, M({ color: '#3a2418' }), 5.0, 4.0, -3.8);
+[4.6, 5.4].forEach((x, i) => {
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.3, 6), M({ color: '#8a4a2a' })); pot.position.set(x, 4.2, -3.75); scene.add(pot);
+  for (let k = 0; k < 7; k++) {
+    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.7, 3), M({ color: k % 2 ? '#3a5a2a' : '#2e4a22' }));
+    leaf.position.set(x + (k - 3) * 0.05, 4.0 - (k % 3) * 0.15, -3.7); leaf.rotation.z = Math.PI + (k - 3) * 0.25; scene.add(leaf);
+  }
+});
+
+// Lámparas colgantes con luz cálida
+const lamps = [];
+[-2.0, 2.0].forEach((x) => {
+  box(0.02, 1.8, 0.02, M({ color: '#111' }), x, 4.6, 0.3);
+  const shade = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.4, 8, 1, true), M({ color: '#2a2622', side: THREE.DoubleSide }));
+  shade.position.set(x, 3.65, 0.3); scene.add(shade);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 4), new THREE.MeshBasicMaterial({ color: '#ffd890' }));
+  bulb.position.set(x, 3.47, 0.3); scene.add(bulb);
+  const light = new THREE.PointLight('#ffb870', 14, 9, 1.6);
+  light.position.set(x, 3.3, 0.6); scene.add(light);
+  lamps.push(light);
+});
+const fill = new THREE.DirectionalLight('#ffcc99', 0.6); fill.position.set(0, 3, 5); scene.add(fill);
+
+// ---------- mostrador (primer plano) ----------
+const counterTex = planks.clone(); counterTex.repeat.set(1, 6); counterTex.rotation = Math.PI / 2; counterTex.needsUpdate = true;
+box(10, 0.14, 1.3, M({ map: counterTex }), 0, 1.3, 2.4);                 // tapa
+box(10, 1.25, 0.1, M({ color: '#2a1812' }), 0, 0.65, 1.8);                // frente
+// Caja registradora a la izquierda
+box(1.2, 0.5, 0.8, M({ color: '#1e1a1c' }), -3.3, 1.62, 2.1);
+box(1.0, 0.45, 0.1, M({ color: '#2a2628' }), -3.3, 2.0, 1.8);
+// Timbre
+const bellBase = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.04, 8), M({ color: '#1a1414' })); bellBase.position.set(-1.7, 1.4, 2.4); scene.add(bellBase);
+const bell = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), M({ color: '#c8a050' })); bell.position.set(-1.7, 1.42, 2.4); scene.add(bell);
+// Vitrina con empanadas a la derecha
+const glassMat = new THREE.MeshBasicMaterial({ color: '#b8d0d0', transparent: true, opacity: 0.12, depthWrite: false });
+const vit = new THREE.Group(); vit.position.set(2.7, 1.37, 2.05); vit.rotation.y = -0.2; vit.scale.setScalar(0.85); scene.add(vit);
+const vbox = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.1, 1.0), glassMat); vbox.position.y = 0.55; vit.add(vbox);
+const edges = new THREE.LineSegments(new THREE.EdgesGeometry(vbox.geometry), new THREE.LineBasicMaterial({ color: '#c8c0b0' })); edges.position.y = 0.55; vit.add(edges);
+const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.03, 0.9), M({ color: '#8a8070' })); shelf.position.y = 0.55; vit.add(shelf);
+const empMat = M({ color: '#d8a050', emissive: '#3a2008' }), repMat = M({ color: '#b07838', emissive: '#2a1806' });
+function empanada() {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), empMat);
+  body.scale.set(0.5, 0.24, 0.32); g.add(body);
+  for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.05), repMat); b.position.set(-0.19 + i * 0.075, 0.09, 0.12); g.add(b); }  // repulgue
+  return g;
+}
+[[0.06, -0.55], [0.06, 0.0], [0.06, 0.55], [0.62, -0.4], [0.62, 0.25]].forEach(([y, x], i) => {
+  const e = empanada(); e.position.set(x, y, (i % 2) * 0.15 - 0.05); e.rotation.y = (i - 2) * 0.3; vit.add(e);
+});
+
+// ---------- clientes ----------
+const byId = Object.fromEntries(CHARACTERS.map((c) => [c.id, c]));
+const spot = (id, x, z, ry = 0) => {
+  const inst = byId[id].build();
+  inst.group.position.set(x, 0, z); inst.group.rotation.y = ry; scene.add(inst.group);
+  return { id, inst, group: inst.group };
+};
+// Sergio (el dueño) mira desde la puerta de la cocina
+const sergio = spot('oso-ia', -4.6, -2.6, 0.35);
+const queue = [
+  { ...spot('zorro-ia', 0, 0.1), name: 'Ernesto', lines: ['¿Qué desea?', '...Una de carne. Y dígame, ¿usted es nuevo? No me acuerdo de su olor.'] },
+  { ...spot('perro-ia', -1.9, -1.4, 0.2), name: 'Comisario Benítez', lines: ['Buenas noches. Ronda de rutina.', 'Dos de humita. Y abra bien la ventana, que quiero verle la cara.'] },
+  { ...spot('cuervo-ia', 1.9, -1.6, -0.25), name: 'Zahir', lines: ['Psst. Vos.', 'Tengo algo que te interesa... pero primero, una de jamón y queso.'] },
+];
+const slots = [[0, 0.1, 0], [-1.9, -1.4, 0.2], [1.9, -1.6, -0.25]];
+
+// ---------- diálogo ----------
+const $ = (id) => document.getElementById(id);
+let cur = 0, lineIdx = 0, sold = 0, minutes = 21 * 60 + 45, walking = null;
+function showLine() {
+  const c = queue[cur];
+  if (!c) { $('who').textContent = ''; $('line').textContent = 'No queda nadie... por ahora.'; $('choices').style.display = 'none'; return; }
+  $('who').textContent = c.name;
+  $('line').textContent = c.lines[lineIdx];
+  $('choices').style.display = lineIdx === c.lines.length - 1 ? 'flex' : 'none';
+}
+$('dialog').onclick = () => {
+  const c = queue[cur];
+  if (c && lineIdx < c.lines.length - 1) { lineIdx++; showLine(); }
+};
+$('look').onclick = () => {
+  $('line').textContent = ['Te mira fijo. Demasiado.', 'Huele algo. Arruga la nariz.', 'Sonríe. No le llega a los ojos.'][cur] || '...';
+  $('choices').style.display = 'flex';
+};
+$('sell').onclick = () => {
+  const c = queue[cur];
+  if (!c || walking) return;
+  sold++; $('emp').textContent = sold;
+  minutes += 7; $('clock').textContent = `${Math.floor(minutes / 60) % 24}:${String(minutes % 60).padStart(2, '0')}`;
+  walking = { c, t: 0 };
+  $('choices').style.display = 'none';
+  $('line').textContent = '"Gracias." Se va sin dar la espalda.';
+};
+showLine();
+
+// ---------- loop ----------
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const t = clock.getElapsedTime();
+  queue.forEach((c) => c.inst.update?.(t));
+  sergio.inst.update?.(t);
+  lamps.forEach((l, i) => { l.intensity = 14 + Math.sin(t * 9 + i * 3) * 0.6 + (Math.random() < 0.004 ? -8 : 0); }); // parpadeo
+  if (walking) {
+    walking.t += 1 / 60;
+    walking.c.group.position.x += 0.06;
+    walking.c.group.rotation.y = -0.4;
+    if (walking.t > 1.6) {
+      scene.remove(walking.c.group);
+      walking = null; cur++; lineIdx = 0;
+      // el resto de la fila avanza un lugar
+      queue.slice(cur).forEach((c, i) => { c.target = slots[i]; });
+      showLine();
+    }
+  }
+  queue.slice(cur).forEach((c) => {
+    if (!c.target) return;
+    const g = c.group;
+    g.position.x += (c.target[0] - g.position.x) * 0.05;
+    g.position.z += (c.target[1] - g.position.z) * 0.05;
+    g.rotation.y += (c.target[2] - g.rotation.y) * 0.05;
+  });
+  renderer.setRenderTarget(target);
+  renderer.render(scene, camera);
+  renderer.setRenderTarget(null);
+  renderer.render(postScene, postCam);
+});
+</script>
+</body>
+</html>
