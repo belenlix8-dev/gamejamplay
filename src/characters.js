@@ -1,6 +1,7 @@
 // Fichas de los personajes. Cada uno usa el muñeco de rig.js con sus colores y partes.
 // Las referencias (frente/perfil/espalda) son las imágenes de Belen; acá se copian formas y paleta.
 import * as THREE from 'three';
+import { buildModel } from './modelo3d.js';
 import { buildCharacter, box, mesh } from './rig.js';
 
 // ---------- dibujitos de ropa (texturas que envuelven el torso: x = 16 es el frente) ----------
@@ -201,3 +202,17 @@ export const CHARACTERS = [
     },
   },
 ].map((c, i) => ({ ...c, build: () => buildCharacter(c.spec, i * 10 + 1) }));
+
+// Versión de prueba hecha con IA imagen→3D a partir de la ficha de Belén, pintada a mano por código.
+CHARACTERS.splice(2, 0, {
+  id: 'cierva-ia',
+  titulo: 'Esposa (modelo IA)',
+  nombre: 'Nombre a definir',
+  especie: 'Cierva — prueba con Hunyuan3D',
+  descripcion: 'Misma cierva, pero la forma salió de su ficha con IA imagen→3D. La reduje a ~3.000 caras y la pinté estilo PS1.',
+  build: () => buildModel({
+    url: './models/cierva.glb',
+    height: 2.3,
+    eyes: [-1, 1].map((sx) => ({ x: sx * 0.075, y: 0.665, z: 0.14, r: 0.032 })),
+  }),
+});
