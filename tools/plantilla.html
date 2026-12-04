@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script></head>
+<body style="margin:0;background:#fff">
+<script type="module">
+// Genera la plantilla para pintar (frente o espalda) de un personaje hecho por código.
+// Uso: tools/plantilla.html?id=lobo&lado=frente   (500 px por unidad, marco fijo impreso en consola)
+import * as THREE from 'three';
+import { CHARACTERS } from '../src/characters.js';
+const q = new URLSearchParams(location.search);
+const id = q.get('id') || 'lobo', back = q.get('lado') === 'espalda';
+const S = 500, X0 = -1.0, X1 = 1.0, Y0 = -0.05, Y1 = 3.0;
+const W = (X1 - X0) * S, H = (Y1 - Y0) * S;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.setSize(W, H); document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#ffffff');
+scene.add(new THREE.AmbientLight('#ffffff', 2.2));
+const dl = new THREE.DirectionalLight('#ffffff', 1); dl.position.set(back ? -1 : 1, 2, back ? -3 : 3); scene.add(dl);
+const inst = CHARACTERS.find((c) => c.id === id).build();
+const gray = new THREE.MeshLambertMaterial({ color: '#d8d8d8', flatShading: true });
+inst.group.traverse((o) => { if (o.isMesh) o.material = gray; });
+scene.add(inst.group);
+const cam = new THREE.OrthographicCamera(X0, X1, Y1, Y0, -10, 10);
+cam.position.z = back ? -5 : 5; cam.lookAt(0, cam.position.y, 0);
+if (back) { cam.position.set(0, 0, -5); cam.lookAt(0, 0, 0); cam.left = X0; cam.right = X1; cam.updateProjectionMatrix(); }
+// contornos de cada pieza
+inst.group.traverse((o) => { if (o.isMesh) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 30), new THREE.LineBasicMaterial({ color: '#9a9a9a' })); o.add(e); } });
+r.render(scene, cam);
+window.done = true;
+console.log(JSON.stringify({ S, X0, X1, Y0, Y1 }));
+</script></body></html>
