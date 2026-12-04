@@ -1,1 +1,33 @@
 # gamejamplay
+
+Juego de terror para la **2026 Jam** de itch.io (entrega hasta el 31/12/2026).
+
+Un humano disfrazado de lobo trabaja de noche en una casa de empanadas, en un barrio donde todos son animales y los humanos están prohibidos. Busca a su esposa, una cierva, mientras el hambre crece.
+
+- 3D low-poly estilo PS1, hecho para la web (HTML5 + [Three.js](https://threejs.org/)), se juega en PC y celular.
+- Concepto completo: en el proyecto "Juego Jammm" (`concepto-juego.md`).
+
+## Estructura
+
+| Archivo | Qué hace |
+|---|---|
+| `personajes.html` | Visor de personajes: se abre en el navegador y deja girar a cada uno. |
+| `src/ps1.js` | Efecto PS1: render en baja resolución y vértices que tiemblan. |
+| `src/textures.js` | Texturas pixel art (por ahora generadas por código; se pueden reemplazar por PNG dibujados a mano). |
+| `src/characters.js` | Modelos low-poly de los personajes y sus fichas. |
+
+## Probarlo en la compu
+
+Hace falta un servidor local (los módulos no cargan con doble clic):
+
+```
+npx serve .
+```
+
+y abrir `http://localhost:3000/personajes.html`.
+
+## Uso de IA (para la página de itch.io)
+
+- Código: asistido por IA (Claude).
+- Arte: modelos y texturas dirigidos y editados a mano.
+- Música y sonido: sin IA.
