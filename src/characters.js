@@ -16,24 +16,42 @@ export const CHARACTERS = [
     titulo: 'Protagonista',
     nombre: 'Nombre a definir',
     especie: 'Humano disfrazado de lobo',
-    descripcion: 'Busca a su esposa trabajando de noche en la casa de empanadas. Lo pueden delatar las manos y el cuello humanos, los ojos detrás de la máscara y el cierre en la espalda.',
+    descripcion: 'Busca a su esposa trabajando de noche en la casa de empanadas. Camisa arremangada y delantal de laburo. Lo delatan las manos y el cuello humanos, los ojos detrás de la máscara y el cierre en la espalda.',
     spec: {
-      fur: '#68646a', furLight: '#a29a98',
+      fur: '#6e6a70', furLight: '#a8a0a0',
       face: { mask: '#9c9496', eyes: 'human', brows: '#3a3438' },
-      snout: { color: '#8e8688', len: 0.42, w: 0.26, h: 0.22, tip: 0.55 },
-      headShape: { topNarrow: 0.15, jaw: 0.1 },
-      ears: 'pointy', earH: 0.34, earInner: '#8e8688',
+      snout: { color: '#8e8688', len: 0.36, w: 0.27, h: 0.22, tip: 0.5, nose: '#3a2e30' },
+      headShape: { topNarrow: 0.18, jaw: 0.1 },
+      cheekTufts: '#8e8688',
+      ears: 'pointy', earH: 0.4, earInner: '#8e8688',
+      // camisa de trabajo con mangas arremangadas (la referencia gris de Belen)
       top: {
-        color: '#68646a',
+        color: '#b4aa98',
         draw: all(
-          (d) => d.rect(12, 4, 9, 26, '#a29a98'),                       // panza clara
-          (d) => { for (let y = 0; y < 6; y++) d.px(16, y, y % 2 ? '#c8c8c8' : '#7a7a7a'); }, // cierre del cuello
+          collar('#d0c8b4'),
+          (d) => { for (let y = 3; y < 28; y += 6) d.px(16, y, '#8a8070'); },     // botones
           (d, w, h) => { for (let y = 0; y < h; y++) { d.px(0, y, y % 2 ? '#d0d0d0' : '#8a8a8a'); d.px(w - 1, y, y % 2 ? '#8a8a8a' : '#d0d0d0'); } }, // cierre en la espalda
         ),
+        sleeveDraw: (d, w, h) => d.rect(0, 9, w, 2, '#8a8070'),
       },
-      hands: '#c98a5e', neck: '#c98a5e', legs: '#68646a', shoes: '#4a464c',
-      chest: 0.36, waist: 0.32,
-      tail: 'bushy', tailColor: '#68646a', tailTip: '#a29a98',
+      sleeves: 'short',
+      apron: { color: '#8a7a5a', long: true, pocket: true },
+      hands: '#c98a5e', neck: '#c98a5e',     // manos y cuello humanos: delatan al disfraz
+      legs: '#4e4a58', shoes: '#3a363e',
+      chest: 0.34, waist: 0.3,
+      tail: 'bushy', tailColor: '#6e6a70', tailTip: '#a8a0a0',
+      extras(group, parts, M) {
+        // botas grandes tipo patas y botamangas arremangadas
+        parts.legs.forEach((l, i) => {
+          l.add(box(0.24, 0.14, 0.4, M.color('#3a363e', 61 + i), 0, -0.82, 0.08));
+          l.add(mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.09, 6), M.color('#5c5868', 63 + i), 0, -0.68, 0));
+        });
+        // puños de las mangas arremangadas
+        parts.arms.forEach((a, i) => a.add(mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.07, 6), M.color('#c8bea8', 65 + i), 0, -0.3, 0)));
+        // lazo del delantal en la espalda
+        group.add(box(0.26, 0.05, 0.03, M.color('#8a7a5a', 67), 0, 1.2, -0.27));
+        group.add(box(0.07, 0.3, 0.03, M.color('#8a7a5a', 68), 0, 1.04, -0.28));
+      },
     },
   },
   {
