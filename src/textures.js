@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 // Random con semilla: la misma textura sale igual cada vez.
-function rng(seed) {
+export function rng(seed) {
   let s = seed >>> 0;
   return () => {
     s = (s * 1664525 + 1013904223) >>> 0;

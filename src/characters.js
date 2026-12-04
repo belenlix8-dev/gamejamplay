@@ -1,178 +1,195 @@
-// Personajes low-poly armados con cajas y conos (estilo PS1).
-// Cada personaje devuelve { group, parts, update(t) } para poder animarlo.
+// Fichas de los personajes. Cada uno usa el muñeco de rig.js con sus colores y partes.
+// Las referencias (frente/perfil/espalda) son las imágenes de Belen; acá se copian formas y paleta.
 import * as THREE from 'three';
-import { ps1Material } from './ps1.js';
-import * as T from './textures.js';
+import { buildCharacter, box, mesh } from './rig.js';
 
-const m = (map) => ps1Material({ map });
-
-// Caja con un material, o con 6 materiales en este orden: derecha, izquierda, arriba, abajo, frente, atrás.
-function box(w, h, d, mats, x = 0, y = 0, z = 0) {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats);
-  mesh.position.set(x, y, z);
-  return mesh;
-}
-
-// Cara de una caja: todas iguales menos el frente (y opcionalmente la espalda).
-function faced(side, front, back = side) {
-  return [side, side, side, side, front, back];
-}
-
-// Grupo con el punto de giro arriba (para brazos y piernas que se balancean).
-function limb(mesh, pivotY) {
-  const g = new THREE.Group();
-  g.position.y = pivotY;
-  mesh.position.y -= pivotY;
-  g.add(mesh);
-  return g;
-}
-
-// ===================== PROTAGONISTA: humano disfrazado de lobo =====================
-export function buildLobo() {
-  const furTex = T.fur('#7d828c', '#646873', '#959aa3', 3);
-  const fur = m(furTex);
-  const furLight = m(T.fur('#b9bcc2', '#a3a6ad', '#cfd1d5', 4));
-  const furDark = m(T.fur('#55585f', '#45474d', '#66696f', 5));
-  const skin = m(T.solid('#d9a982')); // piel humana: manos y cuello que asoman (PISTAS)
-
-  const group = new THREE.Group();
-
-  // Piernas
-  const legL = limb(box(0.34, 0.8, 0.36, fur, -0.22, 0.4, 0), 0.8);
-  const legR = limb(box(0.34, 0.8, 0.36, fur, 0.22, 0.4, 0), 0.8);
-  legL.add(box(0.38, 0.14, 0.48, furDark, -0.22, -0.73, 0.06));
-  legR.add(box(0.38, 0.14, 0.48, furDark, 0.22, -0.73, 0.06));
-  group.add(legL, legR);
-
-  // Torso: pecho con parche al frente, cierre en la espalda
-  const torso = box(0.95, 0.95, 0.6, faced(fur, m(T.wolfChest()), m(T.wolfBack())), 0, 1.27, 0);
-  group.add(torso);
-
-  // Cuello humano que asoma entre la cabeza y el disfraz (PISTA)
-  group.add(box(0.36, 0.12, 0.34, skin, 0, 1.8, 0));
-
-  // Brazos con MANOS HUMANAS (al disfraz le faltan los guantes)
-  const armL = limb(box(0.26, 0.78, 0.3, fur, -0.62, 1.32, 0), 1.7);
-  const armR = limb(box(0.26, 0.78, 0.3, fur, 0.62, 1.32, 0), 1.7);
-  armL.add(box(0.2, 0.2, 0.22, skin, -0.62, -0.68, 0));
-  armR.add(box(0.2, 0.2, 0.22, skin, 0.62, -0.68, 0));
-  group.add(armL, armR);
-
-  // Cabeza (máscara de lobo)
-  const head = new THREE.Group();
-  head.position.y = 2.2;
-  head.add(box(0.78, 0.66, 0.7, faced(fur, m(T.wolfMaskFace())), 0, 0, 0));
-  head.add(box(0.38, 0.28, 0.36, faced(furLight, m(T.wolfSnoutFront())), 0, -0.16, 0.5));
-  const earGeo = new THREE.ConeGeometry(0.15, 0.34, 4);
-  const earL = new THREE.Mesh(earGeo, fur); earL.position.set(-0.24, 0.45, 0); earL.rotation.y = Math.PI / 4;
-  const earR = new THREE.Mesh(earGeo, fur); earR.position.set(0.24, 0.45, 0); earR.rotation.y = Math.PI / 4;
-  head.add(earL, earR);
-  group.add(head);
-
-  // Cola de peluche
-  const tail = new THREE.Group();
-  tail.position.set(0, 0.95, -0.3);
-  const tailMesh = box(0.2, 0.2, 0.6, furLight, 0, -0.15, -0.28);
-  tailMesh.rotation.x = 0.6;
-  tail.add(tailMesh);
-  group.add(tail);
-
-  return {
-    group,
-    update(t) {
-      // respiración y un poquito de nervios
-      torso.scale.y = 1 + Math.sin(t * 2) * 0.015;
-      head.rotation.z = Math.sin(t * 1.3) * 0.05;
-      head.rotation.y = Math.sin(t * 0.7) * 0.15;
-      armL.rotation.x = Math.sin(t * 2) * 0.05;
-      armR.rotation.x = -Math.sin(t * 2) * 0.05;
-      tail.rotation.y = Math.sin(t * 3) * 0.25;
-    },
-  };
-}
-
-// ===================== LA ESPOSA: cierva =====================
-export function buildCierva() {
-  const fur = m(T.spottedFur('#b7834f', '#a07144', '#f1e3c6', 9));
-  const plain = m(T.fur('#b7834f', '#a07144', '#c49564', 10));
-  const cream = m(T.solid('#e8d3b2'));
-  const hoof = m(T.solid('#3a2a22'));
-  const pink = m(T.solid('#e7a9a0'));
-  const scarfMat = m(T.scarf());
-
-  const group = new THREE.Group();
-
-  // Patitas finas con pezuñas
-  const legL = limb(box(0.18, 0.85, 0.2, plain, -0.16, 0.43, 0), 0.85);
-  const legR = limb(box(0.18, 0.85, 0.2, plain, 0.16, 0.43, 0), 0.85);
-  legL.add(box(0.2, 0.12, 0.24, hoof, -0.16, -0.8, 0.02));
-  legR.add(box(0.2, 0.12, 0.24, hoof, 0.16, -0.8, 0.02));
-  group.add(legL, legR);
-
-  // Torso más chico, panza clara
-  const torso = box(0.62, 0.8, 0.44, faced(fur, m(T.makeTexture(16, 16, ({ rect }) => {
-    rect(0, 0, 16, 16, '#b7834f');
-    rect(4, 2, 8, 14, '#e8d3b2');
-  }))), 0, 1.25, 0);
-  group.add(torso);
-
-  // Pañuelo al cuello
-  group.add(box(0.5, 0.14, 0.42, scarfMat, 0, 1.68, 0));
-  const knot = box(0.16, 0.16, 0.08, scarfMat, 0.1, 1.6, 0.24);
-  knot.rotation.z = 0.5;
-  group.add(knot);
-
-  // Bracitos
-  const armL = limb(box(0.16, 0.62, 0.18, plain, -0.4, 1.28, 0), 1.6);
-  const armR = limb(box(0.16, 0.62, 0.18, plain, 0.4, 1.28, 0), 1.6);
-  armL.add(box(0.17, 0.1, 0.19, hoof, -0.4, -0.65, 0));
-  armR.add(box(0.17, 0.1, 0.19, hoof, 0.4, -0.65, 0));
-  group.add(armL, armR);
-
-  // Cabeza con ojos grandes y orejas enormes
-  const head = new THREE.Group();
-  head.position.y = 2.05;
-  head.add(box(0.58, 0.56, 0.5, faced(plain, m(T.doeFace())), 0, 0, 0));
-  head.add(box(0.3, 0.24, 0.26, faced(cream, m(T.doeSnoutFront())), 0, -0.16, 0.36));
-  const earL = new THREE.Group(); earL.position.set(-0.34, 0.18, 0);
-  const earR = new THREE.Group(); earR.position.set(0.34, 0.18, 0);
-  earL.add(box(0.36, 0.18, 0.05, faced(plain, pink), -0.14, 0, 0));
-  earR.add(box(0.36, 0.18, 0.05, faced(plain, pink), 0.14, 0, 0));
-  earL.rotation.z = 0.35; earR.rotation.z = -0.35;
-  head.add(earL, earR);
-  group.add(head);
-
-  // Colita blanca
-  group.add(box(0.14, 0.18, 0.1, cream, 0, 1.0, -0.26));
-
-  return {
-    group,
-    update(t) {
-      torso.scale.y = 1 + Math.sin(t * 2.4) * 0.015;
-      head.rotation.z = Math.sin(t * 1.1) * 0.08;
-      // las orejas se mueven de a ratos, como un animalito atento
-      const twitch = Math.max(0, Math.sin(t * 1.7)) ** 8;
-      earL.rotation.z = 0.35 + twitch * 0.4;
-      earR.rotation.z = -0.35 - Math.max(0, Math.sin(t * 1.7 + 1.5)) ** 8 * 0.4;
-    },
-  };
-}
+// ---------- dibujitos de ropa (texturas que envuelven el torso: x = 16 es el frente) ----------
+const collar = (c) => (d) => { d.rect(12, 0, 3, 3, c); d.rect(17, 0, 3, 3, c); };
+const buttons = (c, x = 16) => (d) => { for (let y = 6; y < 28; y += 6) d.px(x, y, c); };
+const belt = (c, buckle) => (d, w, h) => { d.rect(0, h - 4, w, 3, c); if (buckle) d.rect(15, h - 4, 3, 3, buckle); };
+const all = (...fns) => (d, w, h) => fns.forEach((f) => f(d, w, h));
 
 export const CHARACTERS = [
   {
     id: 'lobo',
-    build: buildLobo,
     titulo: 'Protagonista',
     nombre: 'Nombre a definir',
     especie: 'Humano disfrazado de lobo',
-    descripcion: 'Trabaja de noche en la casa de empanadas buscando a su esposa. Pistas que lo pueden delatar: manos humanas, cuello sin pelo, ojos humanos detrás de la máscara y el cierre en la espalda.',
+    descripcion: 'Busca a su esposa trabajando de noche en la casa de empanadas. Lo pueden delatar las manos y el cuello humanos, los ojos detrás de la máscara y el cierre en la espalda.',
+    spec: {
+      fur: '#68646a', furLight: '#a29a98',
+      face: { mask: '#9c9496', eyes: 'human', brows: '#3a3438' },
+      snout: { color: '#8e8688', len: 0.42, w: 0.24, h: 0.2, fangs: false },
+      ears: 'pointy', earH: 0.34, earInner: '#8e8688',
+      top: {
+        color: '#68646a',
+        draw: all(
+          (d) => d.rect(12, 4, 9, 26, '#a29a98'),                       // panza clara
+          (d) => { for (let y = 0; y < 6; y++) d.px(16, y, y % 2 ? '#c8c8c8' : '#7a7a7a'); }, // cierre del cuello
+          (d, w, h) => { for (let y = 0; y < h; y++) { d.px(0, y, y % 2 ? '#d0d0d0' : '#8a8a8a'); d.px(w - 1, y, y % 2 ? '#8a8a8a' : '#d0d0d0'); } }, // cierre en la espalda
+        ),
+      },
+      hands: '#c98a5e', neck: '#c98a5e', legs: '#68646a', shoes: '#4a464c',
+      chest: 0.36, waist: 0.32,
+      tail: 'bushy', tailColor: '#68646a', tailTip: '#a29a98',
+    },
   },
   {
     id: 'cierva',
-    build: buildCierva,
     titulo: 'La esposa',
     nombre: 'Nombre a definir',
     especie: 'Cierva',
-    descripcion: 'Tierna, de ojos grandes y orejas que se mueven solas. Desapareció en este barrio. ¿Sabe lo que es en realidad su marido?',
+    descripcion: 'Tierna, de ojos grandes y orejas enormes. Desapareció en el barrio. ¿Sabe lo que es en realidad su marido?',
+    spec: {
+      fur: '#8c5a3c', furLight: '#d8b48e',
+      face: { eyes: 'cute', cheeks: '#d8b48e', blush: '#c98478', eyeY: 9 },
+      snout: { color: '#d8b48e', len: 0.28, w: 0.2, h: 0.18, nose: '#2a1a14', mouth: '#8a4a40' },
+      ears: 'big', earInner: '#d6a4a0',
+      headW: 0.48, headH: 0.5, headD: 0.46,
+      top: { color: '#d6c2a2', draw: all(collar('#ece0c8'), buttons('#a89070')), sleeveDraw: null },
+      sleeves: 'short',
+      skirt: { color: '#8e5458', len: 0.78, bottom: 0.5, draw: (d, w, h) => { for (let x = 2; x < w; x += 4) d.rect(x, 2, 1, h - 2, '#7a4448'); } },
+      hands: '#8c5a3c', legs: '#8c5a3c', shoes: '#4a2a24',
+      chest: 0.3, waist: 0.24,
+      tail: 'stub', tailColor: '#d8b48e',
+    },
   },
-];
+  {
+    id: 'sergio',
+    titulo: 'Sergio',
+    nombre: 'Sergio',
+    especie: 'Oso · dueño del local',
+    descripcion: 'Dueño de la casa de empanadas. Despistado y buena onda: no sabe nada, y por eso te puede delatar sin querer.',
+    spec: {
+      fur: '#6e4630', furLight: '#c8a482',
+      face: { eyes: 'sleepy', brows: '#3a2418' },
+      snout: { color: '#c8a482', len: 0.26, w: 0.3, h: 0.22 },
+      ears: 'round',
+      headW: 0.68, headH: 0.6, headD: 0.56,
+      top: { color: '#cbb596', draw: collar('#e2d2b8') },
+      sleeves: 'short',
+      apron: { color: '#7a2e2c', long: true, pocket: true, stains: true },
+      hands: '#6e4630', legs: '#3e3232', shoes: '#4a3022',
+      chest: 0.44, waist: 0.42, belly: true,
+      tail: 'stub',
+    },
+  },
+  {
+    id: 'benitez',
+    titulo: 'Comisario Benítez',
+    nombre: 'Benítez',
+    especie: 'Perro · Patrulla Anti-Humanos',
+    descripcion: 'Te huele, te hace preguntas trampa y te pide ver las manos. En secreto odia su trabajo.',
+    spec: {
+      fur: '#94603a', furLight: '#e2d6c8',
+      face: { eyes: 'stern', blaze: '#e2d6c8', cheeks: '#e2d6c8' },
+      snout: { color: '#e2d6c8', len: 0.36, w: 0.26, h: 0.22 },
+      ears: 'floppy', earColor: '#8a5530',
+      top: {
+        color: '#3e4458',
+        draw: all(
+          buttons('#2a2e3c'),
+          (d) => { d.rect(18, 6, 3, 3, '#d0a040'); d.rect(11, 8, 4, 3, '#343a4c'); d.rect(18, 10, 4, 3, '#343a4c'); }, // placa y bolsillos
+          belt('#2e2420', '#d0a040'),
+        ),
+      },
+      hands: '#ddd2c4', legs: '#3e4458', shoes: '#3a2a22',
+      tail: 'short', tailColor: '#94603a', tailTip: '#e2d6c8',
+      extras(group, { head }, M) {
+        // gorra de policía
+        const cap = M.color('#2e3344', 31);
+        const top = mesh(new THREE.CylinderGeometry(0.36, 0.3, 0.14, 8), cap, 0, 0.32, -0.02);
+        head.add(top);
+        head.add(box(0.5, 0.04, 0.16, M.color('#1e2230', 32), 0, 0.25, 0.3)); // visera
+        head.add(box(0.08, 0.08, 0.02, M.color('#d0a040', 33), 0, 0.33, 0.29)); // escudo
+        // linterna en el cinturón
+        group.add(box(0.07, 0.18, 0.07, M.color('#3a3434', 34), 0.36, 0.96, 0.12));
+      },
+    },
+  },
+  {
+    id: 'zahir',
+    titulo: 'Zahir',
+    nombre: 'Zahir',
+    especie: 'Cuervo · mercado negro',
+    descripcion: 'Consigue comida "alternativa" para tu hambre. Sabe lo que sos desde la primera noche y te cobra en favores.',
+    spec: {
+      fur: '#3c3236', furLight: '#56484a',
+      face: { eyes: 'stern', brows: '#1a1214' },
+      snout: { type: 'beak', color: '#857672', len: 0.5, w: 0.11 },
+      ears: 'tuft',
+      top: {
+        color: '#5c4638',
+        draw: all(
+          (d) => { d.rect(12, 0, 9, 30, '#241c1e'); },                                  // camisa oscura (saco abierto)
+          (d) => { for (let x = 12; x < 21; x++) d.px(x, 6 + Math.round(Math.sin((x - 12) / 2.8) * 2), '#c8a050'); }, // cadena
+          (d) => { d.rect(15, 11, 3, 4, '#c8a050'); },                                  // dije
+          belt('#2a2020', '#c8a050'),
+        ),
+      },
+      skirt: { color: '#5c4638', len: 0.86, bottom: 0.44, draw: (d) => { d.rect(14, 0, 4, 16, '#2a2224'); d.px(6, 5, '#c8a050'); d.px(25, 8, '#c8a050'); } },
+      hands: '#2a2224', legs: '#2a2224', shoes: '#3a2a22',
+      chest: 0.36, waist: 0.32,
+      extras(group, parts, M) {
+        // cuello alto del saco
+        group.add(mesh(new THREE.CylinderGeometry(0.2, 0.17, 0.2, 8, 1, true), M.color('#3e2e26', 35), 0, 1.74, -0.02));
+        // anillos dorados
+        parts.arms.forEach((a) => a.add(box(0.13, 0.03, 0.14, M.color('#c8a050', 36), 0, -0.74, 0)));
+      },
+    },
+  },
+  {
+    id: 'erica',
+    titulo: 'Erica',
+    nombre: 'Erica',
+    especie: 'Gata · chismosa del barrio',
+    descripcion: 'Sabe la vida de todos. Si juntás sus chismes, te llevan a tu esposa… pero le cuenta todo a la Patrulla.',
+    spec: {
+      fur: '#857a7e', furLight: '#c4b8b6',
+      face: { eyes: 'sly', blush: '#b88480', cheeks: '#b4a8a8' },
+      snout: { color: '#c4b8b6', len: 0.12, w: 0.18, h: 0.14, smile: true, nose: '#5a3a3a' },
+      ears: 'pointy', earH: 0.28, earInner: '#d6a4a4',
+      top: { color: '#94504e', draw: all(collar('#ece0c8'), buttons('#5a2e2c')) },
+      skirt: {
+        color: '#d4bea0', len: 0.72, bottom: 0.46,
+        draw: (d, w, h) => { for (let i = 0; i < 14; i++) { const x = (i * 7) % w, y = (i * 5) % h; d.px(x, y, '#a85a58'); d.px(x + 1, y, '#a85a58'); d.px(x, y + 1, '#6a7a4a'); } },
+      },
+      hands: '#857a7e', legs: '#857a7e', shoes: '#5a2a26',
+      chest: 0.3, waist: 0.25,
+      tail: 'thin', tailColor: '#6e6468',
+      extras(group, { head }, M) {
+        // bigotes
+        const wh = M.color('#e8e0d8', 37);
+        [-1, 1].forEach((s) => [0, 1].forEach((i) => {
+          const b = box(0.3, 0.012, 0.012, wh, s * 0.36, -0.1 - i * 0.05, 0.3);
+          b.rotation.z = s * (0.1 - i * 0.18);
+          head.add(b);
+        }));
+      },
+    },
+  },
+  {
+    id: 'ernesto',
+    titulo: 'Ernesto',
+    nombre: 'Ernesto',
+    especie: 'Zorro · vio algo',
+    descripcion: 'Vecino astuto que trabaja de noche. Vio algo la noche en que desapareció tu esposa, pero a su libreta le falta una página.',
+    spec: {
+      fur: '#b0602e', furLight: '#ead2b4',
+      face: { eyes: 'sly', cheeks: '#ead2b4' },
+      snout: { color: '#ead2b4', len: 0.42, w: 0.18, h: 0.16, smile: true },
+      ears: 'pointy', earH: 0.36, earInner: '#ead2b4',
+      top: {
+        color: '#5e6a3c',
+        draw: all(
+          (d) => { for (let y = 0; y < 14; y++) d.rect(16 - Math.floor(y / 3), y, 1 + Math.floor(y / 3) * 2, 1, '#e4d8c4'); }, // escote en V con camisa
+          (d) => d.rect(16, 2, 1, 12, '#5a3428'),                                    // corbata
+          (d) => { d.rect(20, 10, 4, 4, '#4e5a30'); d.px(21, 9, '#e8e0d0'); d.px(22, 9, '#c84a3a'); }, // bolsillo con libreta
+          buttons('#3a3020', 16),
+        ),
+      },
+      hands: '#b0602e', legs: '#5c3c2c', shoes: '#3a2622',
+      tail: 'bushy', tailColor: '#b0602e', tailTip: '#ead2b4',
+    },
+  },
+].map((c, i) => ({ ...c, build: () => buildCharacter(c.spec, i * 10 + 1) }));
