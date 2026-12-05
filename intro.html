@@ -190,15 +190,60 @@ function prohibidoTex() {
   });
 }
 // el micro
-const bus = new THREE.Group(); scene.add(bus); bus.position.set(X1 - 30, 0, 0.6);
-const busBody = new THREE.Mesh(new THREE.BoxGeometry(8, 2.4, 2.4), M({ color: '#c8b88a' })); busBody.position.y = 1.6; bus.add(busBody);
-const busBand = new THREE.Mesh(new THREE.BoxGeometry(8.02, 0.4, 2.42), M({ color: '#3a5a4a' })); busBand.position.y = 0.9; bus.add(busBand);
-const busWin = new THREE.Mesh(new THREE.BoxGeometry(7, 0.7, 2.44), glow('#c8a050')); busWin.position.y = 2.1; bus.add(busWin);
-[-2.8, 2.8].forEach((x) => [-1.2, 1.2].forEach((z) => { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.3, 8), M({ color: '#151515' })); w.rotation.x = Math.PI / 2; w.position.set(x, 0.45, z); bus.add(w); }));
-const busDoor = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.9, 0.05), M({ color: '#2a2a2a' })); busDoor.position.set(2.6, 1.35, 1.22); bus.add(busDoor);
-const faro = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.3, 0.5), glow('#fff0c0')); faro.position.set(4.02, 0.9, 0.7); bus.add(faro);
-const busLight = new THREE.PointLight('#ffe0a0', 8, 8, 1.5); busLight.position.set(5, 1.2, 0); bus.add(busLight);
-const p1 = actor('lobo-ia', X1 + 2.6, 1.9, 0); p1.group.visible = false;
+// el remís que lo trae: sedán blanco de los 80, con interior rojo y faros prendidos
+const bus = auto(X1 - 30, 0.7, '#e2ded6', 0);
+const interior = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.3, 1.4), M({ color: '#7a1a1e' })); interior.position.set(-0.2, 1.05, 0); bus.add(interior);
+[-1, 1].forEach((s2) => { const f = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 0.35), glow('#fff4d0')); f.position.set(2.12, 0.68, s2 * 0.55); bus.add(f); });
+const busLight = new THREE.SpotLight('#fff0c8', 25, 14, 0.5, 0.5, 1.2); busLight.position.set(2.3, 0.8, 0); busLight.target.position.set(12, 0, 0); bus.add(busLight, busLight.target);
+const p1 = actor('lobo-ia', X1 + 0.3, 1.8, 0); p1.group.visible = false;
+
+
+// --- más cosas de las referencias de Belen ---
+// edificio alto de fondo con ventanas prendidas
+const edifTex = makeTexture(16, 32, ({ rect }) => { rect(0, 0, 16, 32, '#1c1e24'); const r = rng(77); for (let y = 2; y < 30; y += 3) for (let x = 1; x < 15; x += 3) rect(x, y, 2, 2, r() < 0.3 ? '#d8b060' : '#2a2c34'); });
+[[X1 - 3, 7, 16], [X1 + 9, 6, 13], [46, 6, 18]].forEach(([x, w, h]) => box(w, h, 1, M({ map: edifTex, emissive: '#ffffff', emissiveMap: edifTex, emissiveIntensity: 0.5 }), x, h / 2, -16));
+// edificio blanco de hormigón a la izquierda (como el de la calle con la luna)
+box(5, 7, 4, M({ color: '#b8b8a8' }), X1 - 14.5, 3.5, -4.5);
+for (let y = 1.5; y < 7; y += 1.6) box(5.05, 0.5, 4.05, M({ color: '#2a3036' }), X1 - 14.5, y, -4.5);
+// máquina expendedora roja de gaseosas al lado de los locales
+const expTex = makeTexture(16, 24, ({ rect }) => { rect(0, 0, 16, 24, '#b02a2a'); rect(1, 1, 14, 12, '#c8d8d8'); const c = ['#3a7a3a', '#c86a2a', '#2a5aa8', '#d8c84a']; for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) rect(2 + x * 2, 2 + y * 4, 1, 3, c[(x + y) % 4]); rect(3, 16, 6, 3, '#e8d8a8'); rect(11, 15, 3, 6, '#1a1a1a'); });
+box(1.0, 2.0, 0.8, M({ color: '#a02424' }), X1 - 1.8, 1.0, -4.8);
+plane(0.9, 1.8, M({ map: expTex, emissive: '#ffffff', emissiveMap: expTex, emissiveIntensity: 0.7 }), X1 - 1.8, 1.05, -4.39);
+const expL = new THREE.PointLight('#ffd8d0', 3, 4, 1.5); expL.position.set(X1 - 1.8, 1.4, -3.8); scene.add(expL);
+// toldos a rayas sobre dos persianas
+function toldo(x, z, w, c1, c2) {
+  const t = makeTexture(16, 4, ({ rect }) => { for (let i = 0; i < 16; i += 4) { rect(i, 0, 2, 4, c1); rect(i + 2, 0, 2, 4, c2); } });
+  t.wrapS = THREE.RepeatWrapping; t.repeat.set(w / 1.2, 1);
+  const m = plane(w, 1.1, M({ map: t, side: THREE.DoubleSide }), x, 2.55, z + 0.7, -1.0);
+  box(w, 0.25, 0.05, M({ map: t }), x, 2.1, z + 1.2);
+}
+toldo(X1 - 4.2, -5.8, 3.8, '#c8b890', '#7a2a2a');
+toldo(X1 + 10.2, -5.8, 3.8, '#c8b890', '#2a4a6a');
+// guirnalda de lamparitas en el kiosco
+for (let i = 0; i <= 10; i++) { const k2 = i / 10; add(new THREE.Mesh(new THREE.SphereGeometry(0.05, 4, 2), glow('#ffd890')), X1 - 11 + k2 * 4.2, 3.4 - Math.sin(k2 * Math.PI) * 0.4, -5.3); }
+// escalera de incendio en el ladrillo de la cerrajería
+for (let y = 2.2; y < 6; y += 1.5) { box(2.2, 0.06, 0.6, M({ color: '#1e1e22' }), X1 + 5.4, y, -5.2); box(2.2, 0.5, 0.03, M({ color: '#1e1e22' }), X1 + 5.4, y + 0.25, -4.92); }
+// escarabajo amarillo estacionado
+const vw = new THREE.Group(); vw.position.set(X1 + 2.5, 0, -2.6); scene.add(vw);
+const vwb = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 5), M({ color: '#d0a840' })); vwb.scale.set(1.8, 0.75, 0.85); vwb.position.y = 0.75; vw.add(vwb);
+const vwv = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), M({ color: '#1a1e24' })); vwv.scale.set(1.0, 0.55, 0.78); vwv.position.y = 1.05; vw.add(vwv);
+[-1.1, 1.1].forEach((px) => [-0.8, 0.8].forEach((pz) => { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 8), M({ color: '#111' })); w.rotation.x = Math.PI / 2; w.position.set(px, 0.3, pz); vw.add(w); }));
+// farol de madera con farolito colgando, al lado de la cartelera
+const fm2 = M({ color: '#6a4428' }), fe = M({ color: '#3a3a3e' });
+box(0.22, 3.2, 0.22, fm2, X1 - 5.6, 1.6, 4.4);
+box(0.4, 0.3, 0.4, fe, X1 - 5.6, 0.15, 4.4);
+box(1.1, 0.16, 0.16, fm2, X1 - 5.15, 3.0, 4.4);
+box(0.04, 0.3, 0.04, fe, X1 - 4.7, 2.78, 4.4);
+add(new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.32, 0.25), glow('#f0b050')), X1 - 4.7, 2.5, 4.4);
+const lint = new THREE.PointLight('#ffb050', 5, 5, 1.4); lint.position.set(X1 - 4.7, 2.4, 4.6); scene.add(lint);
+// cartel amarillo en rombo arriba del semáforo
+const rombo = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), M({ color: '#d8b830' })); rombo.position.set(X1 + 7.5, 4.45, 3.62); rombo.rotation.z = Math.PI / 4; scene.add(rombo);
+const romboB = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), M({ color: '#e8e8e0' })); romboB.position.set(X1 + 7.5, 4.45, 3.61); romboB.rotation.z = Math.PI / 4; scene.add(romboB);
+// lluvia finita
+const rainN = 500, rainPos = new Float32Array(rainN * 6);
+for (let i = 0; i < rainN; i++) { const x = (Math.random() - 0.5) * 60 + 20, y = Math.random() * 10, z = (Math.random() - 0.3) * 14; rainPos.set([x, y, z, x, y - 0.25, z], i * 6); }
+const rainGeo = new THREE.BufferGeometry(); rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: '#8a9ab0', transparent: true, opacity: 0.45 })); scene.add(rain);
 
 // ================== ESCENA 2: la puerta de la pensión, Erica (x = 40) ==================
 const X2 = 40;
@@ -224,8 +269,13 @@ const hp = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.7, 0.06), [M({ color: '#2
 hp.position.set(0.7, 1.35, 0); hojaPuerta.add(hp);
 box(1.4, 2.7, 0.1, glow('#6a4a2a'), X2 - 0.35, 1.35, -0.42);                                       // pasillo iluminado
 box(1.6, 0.12, 0.2, M({ color: '#2a2a2a' }), X2 - 0.35, 2.76, -0.4);                                  // dintel
-const numero = textTex(16, 8, (g) => { g.fillStyle = '#d8ccb0'; g.fillRect(0, 0, 16, 8); g.fillStyle = '#2a1a10'; g.font = 'bold 7px monospace'; g.fillText('1347', 0, 7); });
+const numero = textTex(16, 8, (g) => { g.fillStyle = '#d8ccb0'; g.fillRect(0, 0, 16, 8); g.fillStyle = '#2a1a10'; g.font = 'bold 7px monospace'; g.fillText(' 12', 0, 7); });
 plane(0.5, 0.25, M({ map: numero }), X2 - 0.35, 3.05, -0.43);
+const hotel = textTex(12, 48, (g) => { g.fillStyle = '#1a1210'; g.fillRect(0, 0, 12, 48); g.fillStyle = '#e07040'; g.font = 'bold 9px monospace'; 'HOTEL'.split('').forEach((ch, i) => g.fillText(ch, 3, 9 + i * 9)); });
+box(0.5, 2.0, 0.15, M({ color: '#1a1210' }), X2 + 1.55, 3.75, -0.35);
+plane(0.42, 1.9, M({ map: hotel, emissive: '#ffffff', emissiveMap: hotel, emissiveIntensity: 1.0 }), X2 + 1.55, 3.75, -0.26);
+const neon = new THREE.PointLight('#ff7040', 3, 4, 1.5); neon.position.set(X2 + 1.55, 4.2, 0.4); scene.add(neon);
+for (let y = 3.9; y < 6; y += 1.5) { box(2.4, 0.06, 0.6, M({ color: '#1e1e22' }), X2 - 3.2, y, -0.15); box(2.4, 0.45, 0.03, M({ color: '#1e1e22' }), X2 - 3.2, y + 0.22, 0.14); }
 // lámpara de cuello de cisne sobre la puerta, con cono de luz
 box(0.06, 0.06, 0.5, M({ color: '#1e1e1e' }), X2 - 0.35, 3.6, -0.2);
 const pant = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.22, 8, 1, true), M({ color: '#1e1e1e', side: THREE.DoubleSide })); pant.position.set(X2 - 0.35, 3.5, 0.05); scene.add(pant);
@@ -357,7 +407,7 @@ const steps = [
   C('Su última carta venía de este barrio.', 'calle1', () => { p1.group.visible = true; p1.group.userData.walk = { to: v(X1 + 1.0, 0, 4.4), delay: 0.3 }; }),
   C('Un barrio donde los humanos están prohibidos.', 'cartel', () => { bus.userData.target = X1 + 22; }),
   C('Por suerte, nadie sabe lo que soy.', 'calle2'),
-  N('Erica', 'Así que usted es el del cuarto de arriba.', 'puerta'),
+  N('Erica', 'Bienvenido al Hotel Familiar. Usted es el del cuarto 12, ¿no?', 'puerta'),
   N('Erica', '¿Y de dónde viene, si se puede saber?', 'puerta'),
   N('Vos', '...Del sur.', 'puerta'),
   N('Erica', 'Mmm. Tiene un olor raro. Será el viaje.', 'puerta'),
@@ -426,7 +476,7 @@ px.renderer.setAnimationLoop(() => {
   if (bus.userData.target !== undefined) {
     const d = bus.userData.target - bus.position.x;
     bus.position.x += Math.sign(d) * Math.min(Math.abs(d), Math.abs(d) > 10 ? 0.25 : Math.max(0.02, Math.abs(d) * 0.04));
-    if (bus.userData.target > X1 + 1) bus.position.x += 0.12;
+    if (bus.userData.target > X1 + 1) bus.position.x += 0.1;
     bus.visible = bus.position.x < X1 + 20;
   }
   // caminar (con un balanceo simple)
@@ -453,6 +503,7 @@ px.renderer.setAnimationLoop(() => {
   }
   [p1, p2, erica, body3, mask3, sergio, p4].forEach((a) => a.update?.(t));
   mask3.group.updateMatrixWorld(); clipHead.copy(headLocal).applyMatrix4(mask3.group.matrixWorld);
+  { const pa = rain.geometry.attributes.position.array; for (let i = 0; i < pa.length; i += 3) { pa[i + 1] -= 0.22; if (pa[i + 1] < 0) pa[i + 1] += 10; } rain.geometry.attributes.position.needsUpdate = true; }
   roomLight.intensity = 9 + (Math.random() < 0.006 ? -5 : 0);
   px.render(scene, camera);
 });
