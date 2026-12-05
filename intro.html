@@ -403,28 +403,32 @@ let t0 = 0; // tiempo del paso actual
 const N = (who, text, shot, enter) => ({ who, text, shot, enter });
 const C = (text, shot, enter) => ({ who: null, text, shot, enter });
 const steps = [
+  // 1. llegada
   C('Hace tres semanas que no sé nada de ella.', 'calle1', () => { bus.userData.target = X1; }),
   C('Su última carta venía de este barrio.', 'calle1', () => { p1.group.visible = true; p1.group.userData.walk = { to: v(X1 + 1.0, 0, 4.4), delay: 0.3 }; }),
   C('Un barrio donde los humanos están prohibidos.', 'cartel', () => { bus.userData.target = X1 + 22; }),
-  C('Por suerte, nadie sabe lo que soy.', 'calle2'),
+  C('Por suerte, nadie sabe lo que soy. Primero lo primero: un trabajo.', 'calle2'),
+  // 2. el CV en la casa de empanadas
+  C('En la esquina había un cartel.', 'aviso'),
+  N('Sergio', '¿Y esto qué es?', 'local', () => { cv.visible = true; }),
+  N('Vos', 'Mi currículum.', 'local'),
+  N('Sergio', 'Experiencia en atención al público... Bien, bien.', 'sergio'),
+  N('Sergio', '¿Turno noche? Nadie quiere el turno noche.', 'sergio'),
+  N('Sergio', 'Arrancás mañana a las nueve. Y no te comas la mercadería, ¿eh? ¡Ja!', 'sergio'),
+  // 3. el hotel
   N('Erica', 'Bienvenido al Hotel Familiar. Usted es el del cuarto 12, ¿no?', 'puerta'),
   N('Erica', '¿Y de dónde viene, si se puede saber?', 'puerta'),
   N('Vos', '...Del sur.', 'puerta'),
   N('Erica', 'Mmm. Tiene un olor raro. Será el viaje.', 'puerta'),
   N('Erica', 'Pago adelantado y nada de ruidos después de medianoche.', 'puerta'),
   C('Me dio la llave sin dejar de mirarme las manos.', 'manos'),
+  // 4. el cuarto y el espejo
   C('Por fin solo.', 'espejo'),
   C('Tres semanas con esta cabeza puesta.', 'espejo', () => { mask3.group.userData.lift = 0; human.visible = true; }),
   C('...', 'espejo'),
   C('Te voy a encontrar. Te lo prometo.', 'foto'),
-  C('Mañana busco trabajo. Algo de noche, donde nadie mire mucho.', 'espejo', () => { mask3.group.userData.lift = 'back'; }),
-  C('Al otro día vi el cartel.', 'aviso'),
-  N('Sergio', '¿Y esto qué es?', 'local', () => { cv.visible = true; }),
-  N('Vos', 'Mi currículum.', 'local'),
-  N('Sergio', 'Experiencia en atención al público... Bien, bien.', 'sergio'),
-  N('Sergio', '¿Turno noche? Nadie quiere el turno noche.', 'sergio'),
-  N('Sergio', 'Arrancás mañana a las nueve. Y no te comas la mercadería, ¿eh? ¡Ja!', 'sergio'),
-  C('No tenía idea del hambre que iba a pasar.', 'local'),
+  C('Mañana arranco. Turno noche, donde nadie mire mucho.', 'espejo', () => { mask3.group.userData.lift = 'back'; }),
+  C('No tenía idea del hambre que iba a pasar.', 'espejo'),
 ];
 
 const $ = (id) => document.getElementById(id);
