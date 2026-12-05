@@ -84,136 +84,128 @@ const postScene = new THREE.Scene();
 postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post));
 const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
-// ---------- escena ----------
+// ---------- escena: local de empanadas que atiende hacia la vereda ----------
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#0a0708');
-scene.fog = new THREE.Fog('#0a0708', 7, 14);
+scene.background = new THREE.Color('#06080e');
+scene.fog = new THREE.Fog('#06080e', 8, 26);
 const camera = new THREE.PerspectiveCamera(46, W / H, 0.1, 40);
-camera.position.set(0, 2.45, 5.2);
-camera.lookAt(0, 1.95, 0);
+camera.position.set(0, 2.55, 5.4);
+camera.lookAt(0, 1.55, -1);
 
-scene.add(new THREE.AmbientLight('#5a4038', 1.1));
+scene.add(new THREE.AmbientLight('#4a4050', 0.9));
 const M = (opts) => ps1Material(opts);
 const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); scene.add(m); return m; };
-
-// Madera de tablas verticales
-const planks = makeTexture(32, 32, ({ rect, px }) => {
-  const r = rng(7);
-  rect(0, 0, 32, 32, '#4a2e22');
-  for (let x = 0; x < 32; x += 8) { rect(x, 0, 1, 32, '#2a1812'); for (let i = 0; i < 18; i++) px(x + 1 + Math.floor(r() * 7), Math.floor(r() * 32), r() < .5 ? '#3e261c' : '#56362a'); }
-});
-planks.wrapS = planks.wrapT = THREE.RepeatWrapping;
-const wallTex = planks.clone(); wallTex.repeat.set(10, 3); wallTex.needsUpdate = true;
-box(14, 6, 0.2, M({ map: wallTex }), 0, 3, -4.2);                 // pared del fondo
-const sideTex = planks.clone(); sideTex.repeat.set(6, 3); sideTex.needsUpdate = true;
-[-1, 1].forEach((s) => { const w = box(0.2, 6, 10, M({ map: sideTex }), s * 6.2, 3, 0.5); });
-// zócalo y techo
-box(14, 0.9, 0.25, M({ color: '#2a1a14' }), 0, 0.45, -4.05);
-box(14, 0.3, 10, M({ color: '#1c120e' }), 0, 5.4, 0.5);
-for (let x = -6; x <= 6; x += 1.5) box(0.18, 0.2, 10, M({ color: '#2e1e16' }), x, 5.2, 0.5);
-
-// Piso a cuadros
-const floorTex = makeTexture(16, 16, ({ rect, px }) => {
-  rect(0, 0, 16, 16, '#2c2224'); rect(0, 0, 8, 8, '#4a3a38'); rect(8, 8, 8, 8, '#4a3a38');
-  const r = rng(3); for (let i = 0; i < 30; i++) px(Math.floor(r() * 16), Math.floor(r() * 16), '#3a2e2e');
-});
-floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(7, 5);
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 10), M({ map: floorTex }));
-floor.rotation.x = -Math.PI / 2; floor.position.z = 0.5; scene.add(floor);
-
-// Puerta doble con vidrios y la noche afuera
-const night = makeTexture(16, 24, ({ rect, px }) => {
-  rect(0, 0, 16, 24, '#0e1420'); rect(0, 16, 16, 8, '#141a1c');
-  const r = rng(11);
-  for (let i = 0; i < 6; i++) px(Math.floor(r() * 16), Math.floor(r() * 10), '#8a8070');       // estrellas
-  rect(2, 12, 4, 5, '#1a1e26'); rect(10, 10, 5, 7, '#1a1e26');                                 // casas
-  px(3, 14, '#d8a24a'); px(12, 12, '#d8a24a'); px(13, 14, '#c88a3a');                           // ventanas encendidas
-});
-const doorFrame = M({ color: '#24150f' });
-box(3.4, 3.6, 0.3, doorFrame, 0, 1.8, -4.05);
-[-0.82, 0.82].forEach((x) => {
-  box(1.5, 3.3, 0.1, M({ color: '#3a2218' }), x, 1.7, -3.88);
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.9), M({ map: night, emissive: '#ffffff', emissiveMap: night, emissiveIntensity: .7 }));
-  glass.position.set(x, 2.25, -3.82); scene.add(glass);
-  box(1.1, 0.06, 0.04, doorFrame, x, 2.25, -3.8);
-});
-// Ventanas a los costados de la puerta
-[-3.5, 3.5].forEach((x) => {
-  box(1.6, 1.8, 0.2, doorFrame, x, 2.4, -4.05);
-  const g = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.5), M({ map: night, emissive: '#ffffff', emissiveMap: night, emissiveIntensity: .6 }));
-  g.position.set(x, 2.4, -3.93); scene.add(g);
-  box(0.05, 1.5, 0.05, doorFrame, x, 2.4, -3.9);
-});
-
-// Cuadro con empanada
-const poster = makeTexture(16, 20, ({ rect, px }) => {
-  rect(0, 0, 16, 20, '#c8b89a'); rect(1, 1, 14, 18, '#ddd0b4');
-  rect(3, 8, 10, 4, '#b8823e'); rect(4, 7, 8, 1, '#c8924a'); for (let x = 4; x < 12; x += 2) px(x, 7, '#8a5a2a');
-  rect(3, 14, 10, 1, '#6a5a4a'); rect(5, 16, 6, 1, '#6a5a4a');
-});
-box(1.0, 1.25, 0.08, M({ color: '#2a1810' }), -4.9, 3.6, -4.0);
-const pm = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 1.08), M({ map: poster })); pm.position.set(-4.9, 3.6, -3.95); scene.add(pm);
-
-// Reloj
-const clockTex = makeTexture(16, 16, ({ rect, px }) => {
-  rect(0, 0, 16, 16, '#d8ccb0');
-  for (let a = 0; a < 12; a++) px(Math.round(7.5 + Math.cos(a / 12 * 6.283) * 6), Math.round(7.5 + Math.sin(a / 12 * 6.283) * 6), '#3a2a20');
-  rect(7, 3, 1, 5, '#1a1210'); rect(7, 7, 4, 1, '#1a1210');
-});
-const clk = new THREE.Mesh(new THREE.CircleGeometry(0.45, 10), M({ map: clockTex })); clk.position.set(4.3, 3.3, -3.95); scene.add(clk);
-const rim = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.06, 4, 10), M({ color: '#2a1810' })); rim.position.copy(clk.position); scene.add(rim);
-
-// Estante con plantas
-box(1.6, 0.1, 0.5, M({ color: '#3a2418' }), 5.0, 4.0, -3.8);
-[4.6, 5.4].forEach((x, i) => {
-  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.3, 6), M({ color: '#8a4a2a' })); pot.position.set(x, 4.2, -3.75); scene.add(pot);
-  for (let k = 0; k < 7; k++) {
-    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.7, 3), M({ color: k % 2 ? '#3a5a2a' : '#2e4a22' }));
-    leaf.position.set(x + (k - 3) * 0.05, 4.0 - (k % 3) * 0.15, -3.7); leaf.rotation.z = Math.PI + (k - 3) * 0.25; scene.add(leaf);
-  }
-});
-
-// Lámparas colgantes con luz cálida
-const lamps = [];
-[-2.0, 2.0].forEach((x) => {
-  box(0.02, 1.8, 0.02, M({ color: '#111' }), x, 4.6, 0.3);
-  const shade = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.4, 8, 1, true), M({ color: '#2a2622', side: THREE.DoubleSide }));
-  shade.position.set(x, 3.65, 0.3); scene.add(shade);
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 4), new THREE.MeshBasicMaterial({ color: '#ffd890' }));
-  bulb.position.set(x, 3.47, 0.3); scene.add(bulb);
-  const light = new THREE.PointLight('#ffb870', 14, 9, 1.6);
-  light.position.set(x, 3.3, 0.6); scene.add(light);
-  lamps.push(light);
-});
-const fill = new THREE.DirectionalLight('#ffcc99', 0.6); fill.position.set(0, 3, 5); scene.add(fill);
-
-// ---------- mostrador (primer plano) ----------
-const counterTex = planks.clone(); counterTex.repeat.set(1, 6); counterTex.rotation = Math.PI / 2; counterTex.needsUpdate = true;
-box(10, 0.14, 1.3, M({ map: counterTex }), 0, 1.3, 2.4);                 // tapa
-box(10, 1.25, 0.1, M({ color: '#2a1812' }), 0, 0.65, 1.8);                // frente
-// Caja registradora a la izquierda
-box(1.2, 0.5, 0.8, M({ color: '#1e1a1c' }), -3.3, 1.62, 2.1);
-box(1.0, 0.45, 0.1, M({ color: '#2a2628' }), -3.3, 2.0, 1.8);
-// Timbre
-const bellBase = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.04, 8), M({ color: '#1a1414' })); bellBase.position.set(-1.7, 1.4, 2.4); scene.add(bellBase);
-const bell = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), M({ color: '#c8a050' })); bell.position.set(-1.7, 1.42, 2.4); scene.add(bell);
-// Vitrina con empanadas a la derecha
-const glassMat = new THREE.MeshBasicMaterial({ color: '#b8d0d0', transparent: true, opacity: 0.12, depthWrite: false });
-const vit = new THREE.Group(); vit.position.set(2.7, 1.37, 2.05); vit.rotation.y = -0.2; vit.scale.setScalar(0.85); scene.add(vit);
-const vbox = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.1, 1.0), glassMat); vbox.position.y = 0.55; vit.add(vbox);
-const edges = new THREE.LineSegments(new THREE.EdgesGeometry(vbox.geometry), new THREE.LineBasicMaterial({ color: '#c8c0b0' })); edges.position.y = 0.55; vit.add(edges);
-const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.03, 0.9), M({ color: '#8a8070' })); shelf.position.y = 0.55; vit.add(shelf);
-const empMat = M({ color: '#d8a050', emissive: '#3a2008' }), repMat = M({ color: '#b07838', emissive: '#2a1806' });
-function empanada() {
-  const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), empMat);
-  body.scale.set(0.5, 0.24, 0.32); g.add(body);
-  for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.05), repMat); b.position.set(-0.19 + i * 0.075, 0.09, 0.12); g.add(b); }  // repulgue
-  return g;
+const plane = (w, h, mat, x, y, z, rx = 0, ry = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); scene.add(m); return m; };
+function textTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); draw(g, w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }
-[[0.06, -0.55], [0.06, 0.0], [0.06, 0.55], [0.62, -0.4], [0.62, 0.25]].forEach(([y, x], i) => {
-  const e = empanada(); e.position.set(x, y, (i % 2) * 0.15 - 0.05); e.rotation.y = (i - 2) * 0.3; vit.add(e);
+
+// --- adentro (nuestro lado): azulejos blancos, techo con spots ---
+const tiles = makeTexture(16, 16, ({ rect }) => { rect(0, 0, 16, 16, '#c8c8c4'); rect(0, 0, 16, 1, '#8a8a88'); rect(0, 0, 1, 16, '#8a8a88'); rect(0, 8, 16, 1, '#8a8a88'); rect(8, 0, 1, 16, '#8a8a88'); });
+tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping; tiles.repeat.set(4, 3);
+[-1, 1].forEach((s) => box(0.2, 4.6, 5.2, M({ map: tiles }), s * 4.6, 2.3, 3.0));   // paredes laterales
+const floorIn = makeTexture(16, 16, ({ rect, px }) => { rect(0, 0, 16, 16, '#5a524e'); const r = rng(4); for (let i = 0; i < 40; i++) px(Math.floor(r() * 16), Math.floor(r() * 16), '#4a4440'); });
+floorIn.wrapS = floorIn.wrapT = THREE.RepeatWrapping; floorIn.repeat.set(6, 4);
+plane(9.4, 5.2, M({ map: floorIn }), 0, 0, 3.0, -Math.PI / 2);
+box(9.4, 0.25, 5.2, M({ color: '#d4d2cc' }), 0, 4.6, 3.0);                          // techo
+const spots = [];
+for (let x = -3; x <= 3; x += 2) {
+  const led = new THREE.Mesh(new THREE.CircleGeometry(0.1, 6), new THREE.MeshBasicMaterial({ color: '#fff4dc' }));
+  led.position.set(x, 4.46, 2.4); led.rotation.x = Math.PI / 2; scene.add(led);
+}
+const warm = new THREE.PointLight('#ffe2b0', 10, 7, 1.4); warm.position.set(0, 3.6, 2.6); scene.add(warm); spots.push(warm);
+
+// Heladera de gaseosas (sin marca) a la derecha
+const fridgeFront = textTex(32, 64, (g) => {
+  g.fillStyle = '#a8282a'; g.fillRect(0, 0, 32, 64);
+  g.fillStyle = '#f0e8d8'; g.font = 'bold 7px monospace'; g.fillText('GASEOSAS', 1, 8);
+  g.fillStyle = '#2a3a3c'; g.fillRect(3, 12, 26, 48);
+  const cols = ['#3a7a3a', '#c86a2a', '#2a2a2a', '#d8c84a'];
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) { g.fillStyle = cols[(x + y) % 4]; g.fillRect(5 + x * 4, 15 + y * 11, 2, 7); }
 });
+box(1.3, 3.0, 1.0, M({ color: '#8a2224' }), 3.85, 1.5, 0.9);
+plane(1.1, 2.6, M({ map: fridgeFront, emissive: '#ffffff', emissiveMap: fridgeFront, emissiveIntensity: 0.35 }), 3.2, 1.6, 0.9, 0, -Math.PI / 2);
+
+// --- la abertura hacia la calle: persiana metálica a medio subir ---
+const metal = makeTexture(8, 16, ({ rect }) => { for (let y = 0; y < 16; y++) rect(0, y, 8, 1, y % 2 ? '#5a5e62' : '#7a7e82'); });
+metal.wrapS = metal.wrapT = THREE.RepeatWrapping; metal.repeat.set(10, 3);
+box(9.4, 1.1, 0.3, M({ color: '#2a2a2e' }), 0, 4.05, 0.5);                 // dintel
+const persiana = box(8.6, 0.6, 0.08, M({ map: metal }), 0, 3.3, 0.42);      // la persiana asoma arriba
+box(0.4, 0.05, 0.08, M({ color: '#2a2a2a' }), 0, 3.0, 0.38);               // manija
+[-1, 1].forEach((s) => box(0.5, 4.6, 0.4, M({ map: tiles }), s * 4.35, 2.3, 0.5));   // columnas
+
+// --- la vitrina larga llena de empanadas (primer plano, como en los locales de acá) ---
+const steel = M({ color: '#3a3c40' });
+box(8.0, 0.8, 1.2, steel, 0, 0.4, 2.3);                                    // mueble
+box(8.0, 0.06, 1.2, M({ color: '#8a8a88' }), 0, 0.83, 2.3);               // bandeja
+box(0.06, 0.45, 1.2, steel, 0, 1.08, 2.3);                                  // separador del medio
+const glass = new THREE.MeshBasicMaterial({ color: '#c8dce0', transparent: true, opacity: 0.1, depthWrite: false });
+const gl1 = plane(8.0, 0.5, glass, 0, 1.08, 1.72, -0.35);                // vidrio frontal inclinado
+const rail = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(8.0, 0.45, 1.2)), new THREE.LineBasicMaterial({ color: '#b8b4ac' }));
+rail.position.set(0, 1.08, 2.3); scene.add(rail);
+const trayLight = new THREE.PointLight('#ffc070', 6, 3.2, 1.2); trayLight.position.set(0, 1.3, 2.3); scene.add(trayLight);
+
+// Empanadas en filas (instanciadas: muchas sin que se trabe el celu)
+const sabores = [
+  { n: 'CARNE', c: '#c07a38' }, { n: 'J Y Q', c: '#d8a858' }, { n: 'POLLO', c: '#c89048' },
+  { n: 'HUMITA', c: '#e0c078' }, { n: 'CAPRESE', c: '#d0a060' }, { n: 'VERDURA', c: '#b88a48' },
+];
+const POR = 9, FILAS = 3, cols = sabores.length * POR / 1;
+const bodyGeo = new THREE.SphereGeometry(0.5, 7, 3, 0, Math.PI * 2, 0, Math.PI / 2);
+const body = new THREE.InstancedMesh(bodyGeo, M({ color: '#ffffff' }), sabores.length * POR * FILAS);
+const ridge = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M({ color: '#ffffff' }), sabores.length * POR * FILAS);
+const dummy = new THREE.Object3D(), tmpC = new THREE.Color();
+let k = 0;
+sabores.forEach((s, si) => {
+  for (let i = 0; i < POR; i++) for (let f = 0; f < FILAS; f++) {
+    const x = -3.75 + (si * POR + i) * (7.5 / (sabores.length * POR)) + 0.07;
+    const z = 1.95 + f * 0.3 + (i % 2) * 0.04;
+    dummy.position.set(x, 0.86, z); dummy.rotation.set(0, (i * 37 % 7) * 0.05 - 0.15, 0);
+    dummy.scale.set(0.14, 0.1, 0.24); dummy.updateMatrix(); body.setMatrixAt(k, dummy.matrix);
+    tmpC.set(s.c).multiplyScalar(0.9 + ((i * 13 + f * 7) % 5) * 0.05); body.setColorAt(k, tmpC);
+    dummy.position.y = 0.9; dummy.scale.set(0.03, 0.05, 0.22); dummy.updateMatrix(); ridge.setMatrixAt(k, dummy.matrix);
+    tmpC.set(s.c).multiplyScalar(0.75); ridge.setColorAt(k, tmpC);
+    k++;
+  }
+  // cartelito del sabor clavado en la bandeja, mirando hacia nosotros
+  const tag = textTex(32, 10, (g) => { g.fillStyle = '#f0e8d4'; g.fillRect(0, 0, 32, 10); g.fillStyle = '#5a2a1a'; g.font = 'bold 7px monospace'; g.fillText(s.n, 1, 8); });
+  const xm = -3.75 + (si * POR + POR / 2) * (7.5 / (sabores.length * POR));
+  plane(0.42, 0.13, M({ map: tag, emissive: '#ffffff', emissiveMap: tag, emissiveIntensity: 0.3 }), xm, 1.0, 2.85, -0.3);
+});
+scene.add(body, ridge);
+
+// --- afuera: vereda, cordón, calle oscura, farol frío y casas del barrio ---
+const vereda = makeTexture(16, 16, ({ rect, px }) => { rect(0, 0, 16, 16, '#4a4a50'); for (let i = 0; i < 16; i += 4) { rect(i, 0, 1, 16, '#3a3a40'); rect(0, i, 16, 1, '#3a3a40'); } });
+vereda.wrapS = vereda.wrapT = THREE.RepeatWrapping; vereda.repeat.set(10, 4);
+plane(30, 4.4, M({ map: vereda }), 0, 0.12, -1.7, -Math.PI / 2);
+box(30, 0.14, 0.2, M({ color: '#6a6a6e' }), 0, 0.07, -3.9);               // cordón
+plane(30, 9, M({ color: '#16161c' }), 0, 0.0, -8.4, -Math.PI / 2);         // calle
+for (let x = -12; x < 12; x += 3) plane(1.4, 0.12, M({ color: '#6a6a50' }), x, 0.01, -7.4, -Math.PI / 2); // línea
+// farol de la esquina
+box(0.12, 4.4, 0.12, M({ color: '#2a2a30' }), -3.2, 2.2, -3.6);
+box(0.9, 0.08, 0.08, M({ color: '#2a2a30' }), -2.8, 4.35, -3.6);
+const farolBulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 5, 3), new THREE.MeshBasicMaterial({ color: '#d0e0ff' }));
+farolBulb.position.set(-2.4, 4.2, -3.6); scene.add(farolBulb);
+const farol = new THREE.PointLight('#8aa0d0', 9, 8, 1.4); farol.position.set(-2.4, 4.0, -3.6); scene.add(farol);
+// casas de enfrente
+const casa = (x, w, h, color, wins) => {
+  box(w, h, 0.4, M({ color }), x, h / 2, -13);
+  wins.forEach(([wx, wy, on]) => {
+    const mat = on ? new THREE.MeshBasicMaterial({ color: '#d8a24a' }) : M({ color: '#12141a' });
+    plane(0.6, 0.8, mat, x + wx, wy, -12.78);
+  });
+};
+casa(-6, 4, 3.6, '#2e2a30', [[-1, 2.2, 1], [1, 2.2, 0]]);
+casa(-1.5, 4.5, 4.4, '#28262c', [[-1.2, 2.6, 0], [0, 2.6, 0], [1.2, 2.6, 1]]);
+casa(3.5, 4, 3.2, '#302a2a', [[0.8, 2.0, 0]]);
+casa(8, 4, 4.0, '#2a2a30', [[-0.8, 2.4, 1]]);
+// la luz de nuestro local cae sobre la vereda: el que se acerca se ve, el que espera lejos, no tanto
+const spill = new THREE.PointLight('#ffd8a0', 12, 5.5, 1.5); spill.position.set(0, 3.2, 0.0); scene.add(spill); spots.push(spill);
+const lamps = spots;
 
 // ---------- clientes ----------
 const byId = Object.fromEntries(CHARACTERS.map((c) => [c.id, c]));
@@ -223,13 +215,14 @@ const spot = (id, x, z, ry = 0) => {
   return { id, inst, group: inst.group };
 };
 // Sergio (el dueño) mira desde la puerta de la cocina
-const sergio = spot('oso-ia', -4.6, -2.6, 0.35);
+// Sergio (el dueño) está en la cocina, atrás nuestro: por ahora no se ve
+const sergio = { inst: { update() {} } };
 const queue = [
-  { ...spot('perro-ia', 0, 0.1), name: 'Comisario Benítez', lines: ['Buenas noches. Ronda de rutina.', 'Dos de humita. Y abra bien la ventana, que quiero verle la cara.'] },
-  { ...spot('ernesto', -1.9, -1.4, 0.2), name: 'Ernesto', lines: ['¿Qué desea? ...Ah, no, perdón, el que pregunta soy yo.', 'Una de carne. Y dígame, ¿usted es nuevo? No me acuerdo de su olor.'] },
-  { ...spot('cuervo-ia', 1.9, -1.6, -0.25), name: 'Zahir', lines: ['Psst. Vos.', 'Tengo algo que te interesa... pero primero, una de jamón y queso.'] },
+  { ...spot('perro-ia', 0, -0.5), name: 'Comisario Benítez', lines: ['Buenas noches. Ronda de rutina.', 'Dos de humita. Y acérquese a la luz, que quiero verle la cara.'] },
+  { ...spot('ernesto', -1.6, -2.4, 0.25), name: 'Ernesto', lines: ['¿Qué desea? ...Ah, no, perdón, el que pregunta soy yo.', 'Una de carne. Y dígame, ¿usted es nuevo? No me acuerdo de su olor.'] },
+  { ...spot('cuervo-ia', 1.8, -2.9, -0.3), name: 'Zahir', lines: ['Psst. Vos.', 'Tengo algo que te interesa... pero primero, una de jamón y queso.'] },
 ];
-const slots = [[0, 0.1, 0], [-1.9, -1.4, 0.2], [1.9, -1.6, -0.25]];
+const slots = [[0, -0.5, 0], [-1.6, -2.4, 0.25], [1.8, -2.9, -0.3]];
 
 // ---------- diálogo ----------
 const $ = (id) => document.getElementById(id);
@@ -266,7 +259,7 @@ renderer.setAnimationLoop(() => {
   const t = clock.getElapsedTime();
   queue.forEach((c) => c.inst.update?.(t));
   sergio.inst.update?.(t);
-  lamps.forEach((l, i) => { l.intensity = 14 + Math.sin(t * 9 + i * 3) * 0.6 + (Math.random() < 0.004 ? -8 : 0); }); // parpadeo
+  farol.intensity = 9 + (Math.random() < 0.01 ? -7 : 0); // el farol de afuera parpadea
   if (walking) {
     walking.t += 1 / 60;
     walking.c.group.position.x += 0.06;
