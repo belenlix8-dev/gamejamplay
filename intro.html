@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Intro — Repulgue</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/vt323@5/index.css">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #07060a; color: #e8dcc4; font-family: "VT323", "Courier New", monospace; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; flex-direction: column; }
+  #stage { position: relative; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; cursor: pointer; user-select: none; }
+  #stage canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+  .box { position: absolute; border: 2px solid #8a7a6a; background: rgba(22, 16, 18, .86); border-radius: 6px;
+         box-shadow: inset 0 0 0 2px #2a2024; padding: .4em .7em; line-height: 1.05; letter-spacing: .04em; }
+  #dialog { left: 18%; right: 18%; bottom: 4%; min-height: 13%; font-size: clamp(13px, 3.8vmin, 34px); }
+  #dialog.caption { background: rgba(0, 0, 0, .55); border-color: transparent; box-shadow: none; text-align: center; font-style: italic; color: #d8ccb8; }
+  #who { color: #d8a24a; font-size: .8em; }
+  #dialog .arrow { position: absolute; right: .6em; bottom: .3em; font-size: .8em; animation: bob 1s infinite; }
+  @keyframes bob { 50% { transform: translateY(3px); } }
+  #skip { position: absolute; top: 3%; right: 2%; font: inherit; font-size: clamp(12px, 3vmin, 26px); color: #b8ac98; background: rgba(0,0,0,.5);
+          border: 1px solid #5a4e44; border-radius: 6px; padding: .1em .5em; cursor: pointer; }
+  #title { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 4%; background: #000; }
+  #title h1 { margin: 0; font-weight: normal; font-size: clamp(30px, 12vmin, 110px); letter-spacing: .15em; color: #d8a24a; }
+  #title a { font-size: clamp(16px, 5vmin, 40px); color: #e8dcc4; border: 2px solid #8a7a6a; border-radius: 6px; padding: .1em .8em; text-decoration: none; }
+  #rotate { display: none; padding: 12px; font-size: 20px; text-align: center; opacity: .8; }
+  @media (orientation: portrait) { #rotate { display: block; } }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="stage">
+  <button id="skip">Saltar ▸▸</button>
+  <div id="dialog" class="box"><div id="who"></div><div id="line"></div><div class="arrow">▼</div></div>
+  <div id="title"><h1>NOCHE 1</h1><a href="./local.html">Empezar turno</a></div>
+</div>
+<div id="rotate">Girá el celular para verlo mejor ↻</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { ps1Material } from './src/ps1.js';
+import { makeTexture, rng } from './src/textures.js';
+import { CHARACTERS } from './src/characters.js';
+import { createPixelRenderer, W, H } from './src/post.js';
+
+const stage = document.getElementById('stage');
+const px = createPixelRenderer(stage);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#06080e');
+scene.fog = new THREE.Fog('#06080e', 9, 28);
+scene.add(new THREE.AmbientLight('#6a5a58', 1.1));
+const camera = new THREE.PerspectiveCamera(46, W / H, 0.05, 60);
+
+const M = (o) => ps1Material(o);
+const add = (m, x, y, z) => { m.position.set(x, y, z); scene.add(m); return m; };
+const box = (w, h, d, mat, x, y, z) => add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat), x, y, z);
+const plane = (w, h, mat, x, y, z, rx = 0, ry = 0) => { const m = add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat), x, y, z); m.rotation.set(rx, ry, 0); return m; };
+const glow = (color) => new THREE.MeshBasicMaterial({ color });
+function textTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); draw(g, w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const byId = Object.fromEntries(CHARACTERS.map((c) => [c.id, c]));
+function actor(id, x, z, ry = 0) {
+  const inst = byId[id].build();
+  inst.group.position.set(x, 0, z); inst.group.rotation.y = ry; scene.add(inst.group);
+  return inst;
+}
+const asphalt = makeTexture(16, 16, ({ rect, px: p }) => { rect(0, 0, 16, 16, '#1a1a20'); const r = rng(9); for (let i = 0; i < 30; i++) p(Math.floor(r() * 16), Math.floor(r() * 16), '#24242a'); });
+asphalt.wrapS = asphalt.wrapT = THREE.RepeatWrapping; asphalt.repeat.set(12, 4);
+const vereda = makeTexture(16, 16, ({ rect }) => { rect(0, 0, 16, 16, '#4a4a50'); for (let i = 0; i < 16; i += 4) { rect(i, 0, 1, 16, '#3a3a40'); rect(0, i, 16, 1, '#3a3a40'); } });
+vereda.wrapS = vereda.wrapT = THREE.RepeatWrapping; vereda.repeat.set(12, 2);
+function casas(x0, z, n = 5) {
+  const r = rng(x0 + 3);
+  for (let i = 0; i < n; i++) {
+    const w = 3 + r() * 2, h = 3 + r() * 2, x = x0 - 10 + i * 4.6;
+    box(w, h, 0.4, M({ color: ['#2e2a30', '#28262c', '#302a2a', '#2a2a30'][i % 4] }), x, h / 2, z);
+    if (r() < 0.6) plane(0.6, 0.8, glow(r() < 0.5 ? '#d8a24a' : '#8a6a3a'), x + (r() - 0.5) * 2, h * 0.6, z + 0.22);
+  }
+}
+function farol(x, z) {
+  box(0.12, 4.4, 0.12, M({ color: '#2a2a30' }), x, 2.2, z);
+  add(new THREE.Mesh(new THREE.SphereGeometry(0.12, 5, 3), glow('#d0e0ff')), x + 0.4, 4.2, z);
+  const l = new THREE.PointLight('#8aa0d0', 9, 9, 1.4); l.position.set(x + 0.4, 4.0, z); scene.add(l);
+  return l;
+}
+
+// ================== ESCENA 1: el micro llega al barrio (x = 0) ==================
+const X1 = 0;
+plane(40, 6, M({ map: asphalt }), X1, 0, 0, -Math.PI / 2);
+plane(40, 3, M({ map: vereda }), X1, 0.12, 4.5, -Math.PI / 2);
+box(40, 0.14, 0.2, M({ color: '#6a6a6e' }), X1, 0.07, 3.0);
+casas(X1, -5, 6);
+const farol1 = farol(X1 + 3.5, 5.2);
+// cartel "PROHIBIDO HUMANOS"
+const prohibido = textTex(48, 40, (g) => {
+  g.fillStyle = '#e8e0cc'; g.fillRect(0, 0, 48, 40);
+  g.strokeStyle = '#a82020'; g.lineWidth = 3; g.beginPath(); g.arc(24, 15, 11, 0, 7); g.stroke();
+  g.fillStyle = '#1a1a1a'; g.fillRect(23, 9, 3, 3); g.fillRect(22, 12, 5, 7); g.fillRect(22, 19, 2, 5); g.fillRect(25, 19, 2, 5); // personita
+  g.strokeStyle = '#a82020'; g.beginPath(); g.moveTo(16, 7); g.lineTo(32, 23); g.stroke();
+  g.fillStyle = '#1a1a1a'; g.font = 'bold 7px monospace'; g.fillText('PROHIBIDO', 6, 33); g.fillText(' HUMANOS', 6, 39);
+});
+box(0.08, 2.6, 0.08, M({ color: '#3a3a40' }), X1 - 2.6, 1.3, 4.0);
+plane(0.9, 0.75, M({ map: prohibido, emissive: '#ffffff', emissiveMap: prohibido, emissiveIntensity: 0.25 }), X1 - 2.6, 2.6, 4.06);
+// el micro
+const bus = new THREE.Group(); scene.add(bus); bus.position.set(X1 - 30, 0, 0.3);
+const busBody = new THREE.Mesh(new THREE.BoxGeometry(8, 2.4, 2.4), M({ color: '#c8b88a' })); busBody.position.y = 1.6; bus.add(busBody);
+const busBand = new THREE.Mesh(new THREE.BoxGeometry(8.02, 0.4, 2.42), M({ color: '#3a5a4a' })); busBand.position.y = 0.9; bus.add(busBand);
+const busWin = new THREE.Mesh(new THREE.BoxGeometry(7, 0.7, 2.44), glow('#c8a050')); busWin.position.y = 2.1; bus.add(busWin);
+[-2.8, 2.8].forEach((x) => [-1.2, 1.2].forEach((z) => { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.3, 8), M({ color: '#151515' })); w.rotation.x = Math.PI / 2; w.position.set(x, 0.45, z); bus.add(w); }));
+const busDoor = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.9, 0.05), M({ color: '#2a2a2a' })); busDoor.position.set(2.6, 1.35, 1.22); bus.add(busDoor);
+const faro = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.3, 0.5), glow('#fff0c0')); faro.position.set(4.02, 0.9, 0.7); bus.add(faro);
+const busLight = new THREE.PointLight('#ffe0a0', 8, 8, 1.5); busLight.position.set(5, 1.2, 0); bus.add(busLight);
+const p1 = actor('lobo-ia', X1 + 2.6, 1.6, 0); p1.group.visible = false;
+
+// ================== ESCENA 2: la puerta de la pensión, Erica (x = 40) ==================
+const X2 = 40;
+plane(20, 8, M({ map: vereda }), X2, 0.0, 2, -Math.PI / 2);
+const ladrillo = makeTexture(16, 16, ({ rect }) => { rect(0, 0, 16, 16, '#5a3a30'); for (let y = 0; y < 16; y += 4) { rect(0, y, 16, 1, '#3a2620'); for (let x = (y / 4) % 2 * 4; x < 16; x += 8) rect(x, y, 1, 4, '#3a2620'); } });
+ladrillo.wrapS = ladrillo.wrapT = THREE.RepeatWrapping; ladrillo.repeat.set(6, 3);
+box(14, 6, 0.3, M({ map: ladrillo }), X2, 3, -0.6);
+box(1.6, 2.7, 0.1, glow('#6a4a2a'), X2 - 0.3, 1.35, -0.42);           // puerta abierta con luz
+const hall = new THREE.PointLight('#ffc880', 7, 5, 1.3); hall.position.set(X2 - 0.3, 2.4, 0.4); scene.add(hall);
+const numero = textTex(16, 8, (g) => { g.fillStyle = '#c8b88a'; g.fillRect(0, 0, 16, 8); g.fillStyle = '#2a1a10'; g.font = 'bold 7px monospace'; g.fillText('1347', 0, 7); });
+plane(0.5, 0.25, M({ map: numero }), X2 + 0.9, 2.6, -0.43);
+farol(X2 + 4, 3);
+const erica = actor('erica', X2 - 0.35, -0.1, 0.25);
+const p2 = actor('lobo-ia', X2 + 1.1, 2.0, Math.PI + 0.5);
+
+// ================== ESCENA 3: el cuarto y el espejo (x = 80) ==================
+const X3 = 80;
+const papel = makeTexture(16, 16, ({ rect, px: p }) => { rect(0, 0, 16, 16, '#5a4a3a'); for (let x = 0; x < 16; x += 4) rect(x, 0, 1, 16, '#4e3e30'); for (let i = 0; i < 16; i += 8) { p(2, i + 3, '#6a5a40'); p(10, i + 7, '#6a5a40'); } });
+papel.wrapS = papel.wrapT = THREE.RepeatWrapping; papel.repeat.set(4, 2);
+box(8, 4, 0.2, M({ map: papel }), X3, 2, -1.2);
+[-1, 1].forEach((s) => box(0.2, 4, 7, M({ map: papel }), X3 + s * 3.4, 2, 2.2));
+plane(8, 7, M({ color: '#3a2a22' }), X3, 0, 2.2, -Math.PI / 2);
+box(2.2, 0.5, 1.2, M({ color: '#6a5a6a' }), X3 - 2.0, 0.25, -0.4);   // cama
+box(2.2, 0.15, 1.2, M({ color: '#d8d0c0' }), X3 - 2.0, 0.55, -0.4);
+plane(1.0, 1.3, M({ color: '#0e1420', emissive: '#0e1420' }), X3 + 1.5, 2.4, -1.08);   // ventana
+box(0.06, 1.3, 0.05, M({ color: '#2a1a12' }), X3 + 1.5, 2.4, -1.05);
+box(0.9, 0.06, 0.7, M({ color: '#4a2e1e' }), X3 + 1.6, 0.9, 1.3);  // mesita
+[[-0.35, -0.25], [0.35, -0.25], [-0.35, 0.25], [0.35, 0.25]].forEach(([dx, dz]) => box(0.06, 0.9, 0.06, M({ color: '#3a2216' }), X3 + 1.6 + dx, 0.45, 1.3 + dz));
+// foto de ella (la va a dibujar Belen; por ahora un retrato pixel simple)
+const fotoTex = makeTexture(24, 30, ({ rect, px: p }) => {
+  rect(0, 0, 24, 30, '#e8e0cc'); rect(2, 2, 20, 22, '#6a7a6a');
+  rect(7, 9, 10, 10, '#9a6a44'); rect(4, 5, 4, 7, '#9a6a44'); rect(16, 5, 4, 7, '#9a6a44'); rect(5, 6, 2, 5, '#d8a0a0'); rect(17, 6, 2, 5, '#d8a0a0');
+  rect(9, 15, 6, 5, '#d8b890'); p(9, 12, '#1a1010'); p(14, 12, '#1a1010'); p(10, 12, '#1a1010'); p(15, 12, '#1a1010'); p(11, 16, '#2a1a14'); p(12, 16, '#2a1a14');
+  rect(6, 20, 12, 4, '#e0d4b8'); rect(4, 26, 16, 1, '#8a7a6a');
+});
+const foto = new THREE.Group(); scene.add(foto); foto.position.set(X3 + 1.45, 0.93, 1.25); foto.rotation.set(-0.25, -0.45, 0);
+const fm = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.4), M({ map: fotoTex })); fm.position.y = 0.2; foto.add(fm);
+const fb = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.44, 0.02), M({ color: '#5a3a20' })); fb.position.set(0, 0.2, -0.015); foto.add(fb);
+const bulb = add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 5, 3), glow('#ffe0a0')), X3, 3.7, 1.2);
+const roomLight = new THREE.PointLight('#ffd090', 9, 7, 1.3); roomLight.position.set(X3, 3.5, 1.8); scene.add(roomLight);
+// el protagonista en dos partes: cuerpo + cabeza del disfraz (para sacarse la máscara)
+const NECK = 1.62; // altura del corte entre cuerpo y cabeza del disfraz
+const clipBody = new THREE.Plane(new THREE.Vector3(0, -1, 0), NECK);
+const clipHead = new THREE.Plane(new THREE.Vector3(0, 1, 0), -NECK);
+const headLocal = new THREE.Plane(new THREE.Vector3(0, 1, 0), -NECK);   // en coordenadas de la máscara
+const BODY = [clipBody], HEAD = [clipHead];
+const body3 = actor('lobo-ia', X3, 1.0, 0);
+const mask3 = actor('lobo-ia', X3, 1.0, 0);
+function clipAll(group, planes) {
+  group.traverse((o) => { if (o.isMesh && o.material && o.material.clippingPlanes !== planes) { o.material = o.material.clone(); o.material.clippingPlanes = planes; } });
+}
+// cabeza humana: cansada, barba de días, pelo oscuro
+const human = new THREE.Group(); scene.add(human); human.position.set(X3, NECK, 1.0); human.visible = false;
+const skin = M({ color: '#c98a5e' }), hair = M({ color: '#2a1e18' });
+const hd = new THREE.Mesh(new THREE.SphereGeometry(0.5, 7, 5), skin); hd.scale.set(0.3, 0.38, 0.32); hd.position.y = 0.22; human.add(hd);
+const hr = new THREE.Mesh(new THREE.SphereGeometry(0.5, 7, 4, 0, Math.PI * 2, 0, Math.PI * 0.38), hair); hr.scale.set(0.32, 0.38, 0.34); hr.position.y = 0.25; human.add(hr);
+const beard = new THREE.Mesh(new THREE.SphereGeometry(0.5, 6, 3, 0, Math.PI * 2, Math.PI * 0.55, Math.PI * 0.45), M({ color: '#5a4030' })); beard.scale.set(0.3, 0.36, 0.32); beard.position.y = 0.22; human.add(beard);
+[-1, 1].forEach((s) => {
+  const e = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 0.02), M({ color: '#e8e0d0' })); e.position.set(s * 0.065, 0.27, 0.155); human.add(e);
+  const i = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.03, 0.02), M({ color: '#3a2214' })); i.position.set(s * 0.065, 0.27, 0.162); human.add(i);
+  const ojera = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.015, 0.02), M({ color: '#8a5a44' })); ojera.position.set(s * 0.065, 0.245, 0.152); human.add(ojera);
+  const ear = new THREE.Mesh(new THREE.SphereGeometry(0.04, 4, 3), skin); ear.position.set(s * 0.15, 0.23, 0); ear.scale.z = 0.5; human.add(ear);
+});
+const nose = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.08, 4), skin); nose.rotation.x = Math.PI / 2; nose.position.set(0, 0.22, 0.17); human.add(nose);
+const neck3 = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.14, 6), skin); neck3.position.y = 0.0; human.add(neck3);
+// marco del espejo (la cámara mira "desde" el espejo)
+const espejo = new THREE.Group(); scene.add(espejo);
+const frameMat = M({ color: '#4a3220' });
+[[0, 0.23, 0.9, 0.06], [0, -0.23, 0.9, 0.06], [-0.41, 0, 0.08, 0.5], [0.41, 0, 0.08, 0.5]].forEach(([x, y, w, h]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.02), frameMat); b.position.set(x, y, 0); espejo.add(b); });
+
+// ================== ESCENA 4: el cartel y el CV en la casa de empanadas (x = 120) ==================
+const X4 = 120;
+plane(30, 8, M({ map: vereda }), X4, 0.0, 2.5, -Math.PI / 2);
+plane(30, 8, M({ map: asphalt }), X4, -0.01, 9, -Math.PI / 2);
+const tiles = makeTexture(16, 16, ({ rect }) => { rect(0, 0, 16, 16, '#d8d4cc'); rect(0, 0, 16, 1, '#9a9a96'); rect(0, 0, 1, 16, '#9a9a96'); rect(0, 8, 16, 1, '#9a9a96'); rect(8, 0, 1, 16, '#9a9a96'); });
+tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping; tiles.repeat.set(5, 2);
+box(16, 1.4, 0.4, M({ color: '#2a2a2e' }), X4, 4.3, -0.8);                        // dintel
+[-1, 1].forEach((s) => box(4, 5, 0.4, M({ color: '#3a3438' }), X4 + s * 6, 2.5, -0.8));
+box(8.2, 0.12, 0.3, M({ color: '#6a6e72' }), X4, 3.55, -0.75);                     // persiana enrollada
+box(8, 4, 0.1, M({ map: tiles, emissive: '#ffffff', emissiveMap: tiles, emissiveIntensity: 0.55 }), X4, 2, -4.5);  // fondo iluminado
+plane(8, 4, M({ color: '#5a524e' }), X4, 0.01, -2.6, -Math.PI / 2);
+const insideL = new THREE.PointLight('#fff0d0', 12, 7, 1.2); insideL.position.set(X4, 3.2, -1.6); scene.add(insideL);
+box(7.6, 0.9, 1.0, M({ color: '#3a3c40' }), X4, 0.45, -1.1);                       // vitrina
+const vglass = new THREE.MeshBasicMaterial({ color: '#c8dce0', transparent: true, opacity: 0.12, depthWrite: false });
+box(7.6, 0.45, 1.0, vglass, X4, 1.13, -1.1);
+for (let i = 0; i < 26; i++) for (let f = 0; f < 2; f++) {
+  const e = new THREE.Mesh(new THREE.SphereGeometry(0.5, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2), M({ color: ['#c07a38', '#d8a858', '#e0c078'][(i + f) % 3] }));
+  e.scale.set(0.14, 0.1, 0.24); e.position.set(X4 - 3.5 + i * 0.28, 0.92, -1.35 + f * 0.4); e.rotation.y = 1.4; scene.add(e);
+}
+const sign = textTex(96, 14, (g) => { g.fillStyle = '#1a1210'; g.fillRect(0, 0, 96, 14); g.fillStyle = '#e8b04a'; g.font = 'bold 11px monospace'; g.fillText('CASA DE EMPANADAS', 2, 11); });
+plane(7, 1.0, M({ map: sign, emissive: '#ffffff', emissiveMap: sign, emissiveIntensity: 0.9 }), X4, 4.3, -0.58);
+const aviso = textTex(24, 32, (g) => {
+  g.fillStyle = '#ece6d6'; g.fillRect(0, 0, 24, 32); g.fillStyle = '#1a1a1a'; g.font = 'bold 6px monospace';
+  ['SE BUSCA', 'EMPLEADO', 'TURNO', 'NOCHE'].forEach((t, i) => g.fillText(t, 1, 8 + i * 7));
+});
+const avisoM = plane(0.5, 0.66, M({ map: aviso, emissive: '#ffffff', emissiveMap: aviso, emissiveIntensity: 0.3 }), X4 + 4.25, 2.1, -0.58);
+const sergio = actor('oso-ia', X4 - 0.3, -2.2, 0.1);
+const p4 = actor('lobo-ia', X4 + 0.5, 1.2, Math.PI - 0.2);
+// el CV en la mano
+const cv = box(0.22, 0.3, 0.01, M({ color: '#f0ece0' }), X4 + 0.35, 1.35, 0.6); cv.visible = false;
+farol(X4 - 7, 3.5);
+
+// ================== guion ==================
+const v = (x, y, z) => new THREE.Vector3(x, y, z);
+const shots = {
+  calle1: { pos: v(X1 + 5, 2.4, 12), look: v(X1, 1.6, 1) },
+  calle2: { pos: v(X1 + 3.5, 2.1, 9.5), look: v(X1 + 1.5, 1.6, 3.5) },
+  cartel: { pos: v(X1 - 1.8, 2.5, 6.3), look: v(X1 - 2.6, 2.5, 4) },
+  puerta: { pos: v(X2 - 2.4, 2.3, 5.8), look: v(X2 + 0.3, 1.8, 0.6) },
+  manos: { pos: v(X2 + 0.3, 1.45, 0.8), look: v(X2 + 1.15, 1.0, 2.05) },
+  espejo: { pos: v(X3, 2.05, 3.6), look: v(X3, 1.9, 1.0) },
+  foto: { pos: v(X3 + 1.8, 1.45, 2.05), look: v(X3 + 1.45, 1.1, 1.25) },
+  aviso: { pos: v(X4 + 3.4, 2.2, 1.6), look: v(X4 + 4.25, 2.1, -0.6) },
+  local: { pos: v(X4 - 2.6, 2.5, 6.5), look: v(X4, 1.7, -1.0) },
+  sergio: { pos: v(X4 + 1.2, 2.3, 2.4), look: v(X4 - 0.3, 2.0, -2.0) },
+};
+let t0 = 0; // tiempo del paso actual
+const N = (who, text, shot, enter) => ({ who, text, shot, enter });
+const C = (text, shot, enter) => ({ who: null, text, shot, enter });
+const steps = [
+  C('Hace tres semanas que no sé nada de ella.', 'calle1', () => { bus.userData.target = X1; }),
+  C('Su última carta venía de este barrio.', 'calle1', () => { p1.group.visible = true; p1.group.userData.walk = { to: v(X1 + 1.6, 0, 4.3), delay: 0.3 }; }),
+  C('Un barrio donde los humanos están prohibidos.', 'cartel', () => { bus.userData.target = X1 + 22; }),
+  C('Por suerte, nadie sabe lo que soy.', 'calle2'),
+  N('Erica', 'Así que usted es el del cuarto de arriba.', 'puerta'),
+  N('Erica', '¿Y de dónde viene, si se puede saber?', 'puerta'),
+  N('Vos', '...Del sur.', 'puerta'),
+  N('Erica', 'Mmm. Tiene un olor raro. Será el viaje.', 'puerta'),
+  N('Erica', 'Pago adelantado y nada de ruidos después de medianoche.', 'puerta'),
+  C('Me dio la llave sin dejar de mirarme las manos.', 'manos'),
+  C('Por fin solo.', 'espejo'),
+  C('Tres semanas con esta cabeza puesta.', 'espejo', () => { mask3.group.userData.lift = 0; human.visible = true; }),
+  C('...', 'espejo'),
+  C('Te voy a encontrar. Te lo prometo.', 'foto'),
+  C('Mañana busco trabajo. Algo de noche, donde nadie mire mucho.', 'espejo', () => { mask3.group.userData.lift = 'back'; }),
+  C('Al otro día vi el cartel.', 'aviso'),
+  N('Sergio', '¿Y esto qué es?', 'local', () => { cv.visible = true; }),
+  N('Vos', 'Mi currículum.', 'local'),
+  N('Sergio', 'Experiencia en atención al público... Bien, bien.', 'sergio'),
+  N('Sergio', '¿Turno noche? Nadie quiere el turno noche.', 'sergio'),
+  N('Sergio', 'Arrancás mañana a las nueve. Y no te comas la mercadería, ¿eh? ¡Ja!', 'sergio'),
+  C('No tenía idea del hambre que iba a pasar.', 'local'),
+];
+
+const $ = (id) => document.getElementById(id);
+let step = -1, fade = 1, fadeTarget = 0, pendingShot = null;
+const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+let curShot = null;
+function sceneOf(shot) { return Math.floor(shots[shot].pos.x / 40 + 0.5); }
+function go(i) {
+  if (i >= steps.length) return finish();
+  const prev = steps[step];
+  step = i; t0 = clock.getElapsedTime();
+  const s = steps[i];
+  $('who').textContent = s.who || '';
+  $('line').textContent = s.text;
+  $('dialog').className = 'box' + (s.who ? '' : ' caption');
+  const jump = !prev || sceneOf(prev.shot) !== sceneOf(s.shot);
+  if (jump) { fadeTarget = 1; pendingShot = s.shot; } else curShot = s.shot;
+  s.enter?.();
+}
+function finish() {
+  fadeTarget = 1;
+  setTimeout(() => { $('title').style.display = 'flex'; $('dialog').style.display = 'none'; $('skip').style.display = 'none'; }, 600);
+}
+stage.addEventListener('click', (e) => { if (e.target.id === 'skip' || e.target.tagName === 'A') return; go(step + 1); });
+$('skip').onclick = (e) => { e.stopPropagation(); step = steps.length; finish(); };
+
+// ================== loop ==================
+const clock = new THREE.Clock();
+let started = false;
+px.renderer.setAnimationLoop(() => {
+  const t = clock.getElapsedTime(), lt = t - t0;
+  if (!started && t > 0.3) { started = true; go(0); curShot = pendingShot; pendingShot = null; fadeTarget = 0; }
+  // fundidos entre escenas
+  fade += (fadeTarget - fade) * 0.12;
+  if (pendingShot && fade > 0.97) { curShot = pendingShot; pendingShot = null; const s = shots[curShot]; camPos.copy(s.pos); camLook.copy(s.look); fadeTarget = 0; }
+  px.setFade(Math.min(1, Math.max(0, fade)));
+  if (curShot) {
+    const s = shots[curShot];
+    if (camPos.lengthSq() === 0) { camPos.copy(s.pos); camLook.copy(s.look); }
+    camPos.lerp(s.pos, 0.04); camLook.lerp(s.look, 0.05);
+  }
+  camera.position.copy(camPos); camera.position.y += Math.sin(t * 0.7) * 0.015;
+  camera.lookAt(camLook);
+  // espejo pegado a la cámara
+  espejo.position.copy(camera.position); espejo.quaternion.copy(camera.quaternion); espejo.translateZ(-0.6);
+  espejo.visible = curShot === 'espejo';
+
+  // micro
+  if (bus.userData.target !== undefined) {
+    const d = bus.userData.target - bus.position.x;
+    bus.position.x += Math.sign(d) * Math.min(Math.abs(d), d > 10 ? 0.25 : Math.max(0.02, Math.abs(d) * 0.04));
+    if (bus.userData.target > X1 + 1) bus.position.x += 0.12;
+    bus.visible = bus.position.x < X1 + 20;
+  }
+  // caminar (con un balanceo simple)
+  [p1, p2, p4].forEach((p) => {
+    const w = p.group.userData.walk; if (!w) return;
+    if (lt < w.delay) return;
+    const d = w.to.clone().sub(p.group.position); d.y = 0;
+    if (d.length() < 0.03) { p.group.rotation.y = w.face ?? 0.3; p.group.position.y = 0; p.group.userData.walk = null; return; }
+    p.group.position.add(d.clampLength(0, 0.025));
+    p.group.rotation.y = Math.atan2(d.x, d.z);
+    p.group.position.y = Math.abs(Math.sin(t * 9)) * 0.04;
+  });
+  // máscara: sube, se corre a un costado; o vuelve
+  clipAll(body3.group, BODY);
+  clipAll(mask3.group, HEAD);
+  const L = mask3.group.userData.lift;
+  if (L !== undefined) {
+    const back = L === 'back';
+    const k = back ? Math.max(0, 1 - lt / 1.6) : Math.min(1, lt / 1.6);
+    const e = k * k * (3 - 2 * k);
+    mask3.group.position.set(X3 + e * 0.75, e * 0.55, 1.0 + e * 0.35);
+    mask3.group.rotation.set(0, -e * 0.9, e * 0.25);
+    human.visible = e > 0.02;
+  }
+  [p1, p2, erica, body3, mask3, sergio, p4].forEach((a) => a.update?.(t));
+  mask3.group.updateMatrixWorld(); clipHead.copy(headLocal).applyMatrix4(mask3.group.matrixWorld);
+  roomLight.intensity = 9 + (Math.random() < 0.006 ? -5 : 0);
+  px.render(scene, camera);
+});
+</script>
+</body>
+</html>
