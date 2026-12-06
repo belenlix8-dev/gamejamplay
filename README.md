@@ -31,3 +31,8 @@ y abrir `http://localhost:3000/personajes.html`.
 - Código: asistido por IA (Claude).
 - Arte: modelos y texturas dirigidos y editados a mano.
 - Música y sonido: sin IA.
+
+## Créditos de objetos 3D (packs gratis)
+- **PSX Style Cars** — GGBotNet (CC0): https://ggbot.itch.io/psx-style-cars
+- **Retro Psx Street Furniture** — Kkryy: https://kkryy.itch.io/streetfurniture
+- **Low Poly Household Items Pack** — LowPolyAssets (CC0): https://lowpolyassets.itch.io/low-poly-household-item-pack

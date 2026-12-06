@@ -45,15 +45,16 @@ import { makeTexture, rng } from './src/textures.js';
 import { CHARACTERS } from './src/characters.js';
 import { createPixelRenderer, textTexture, W, H } from './src/post.js';
 import { TEX, texMat } from './src/materiales.js';
+import { prop } from './src/props.js';
 
 const stage = document.getElementById('stage');
 const px = createPixelRenderer(stage);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#06080e');
-scene.background = new THREE.Color('#0e1424');
-scene.fog = new THREE.Fog('#121a2c', 12, 40);
+scene.background = new THREE.Color('#1a2440');
+scene.fog = new THREE.Fog('#1c2840', 16, 50);
 scene.add(new THREE.AmbientLight('#4a4658', 0.6));
-scene.add(new THREE.HemisphereLight('#5a6a90', '#3a2a22', 1.4));   // cielo azul de noche + rebote cálido del piso
+scene.add(new THREE.HemisphereLight('#7a8ab8', '#5a4030', 2.3));   // cielo azul de noche + rebote cálido del piso
 const camera = new THREE.PerspectiveCamera(46, W / H, 0.05, 60);
 
 const M = (o) => ps1Material(o);
@@ -101,7 +102,7 @@ function localCerrado(x, z, w, h, color, cartel) {
   }
   const r = rng(Math.floor(x * 7 + 50));
   for (let i = 0; i < 2; i++) plane(0.7, 0.9, r() < 0.4 ? glow('#a87a3a') : M({ color: '#14161c', roughness: 0.2 }), x - w * 0.25 + i * w * 0.5, h - 1.1, z + 0.26);
-  box(0.6, 0.45, 0.35, M({ color: '#b8b4ac' }), x + w * 0.3, h - 0.5, z + 0.42);               // aire acondicionado
+  prop(scene, 'aire', { x: x + w * 0.3, y: h - 0.8, z: z + 0.6, h: 0.6, ry: Math.PI / 2 });                                  // aire acondicionado
   const dish = new THREE.Mesh(new THREE.CircleGeometry(0.35, 7), M({ color: '#c8c4bc', side: THREE.DoubleSide }));
   dish.position.set(x - w * 0.3, h + 0.35, z); dish.rotation.set(-0.5, 0.5, 0); scene.add(dish); // antena
 }
@@ -159,8 +160,8 @@ localCerrado(X1 + 5.4, -5.8, 4.6, 6.4, '#5a4434', ['CERRAJERIA', '#6a5a2a']);
 localCerrado(X1 + 10.2, -5.8, 4.6, 4.0, '#30343a', null);
 farolCurvo(X1 - 6, -3.9, '#ffc880', 1); farolCurvo(X1 + 3, -3.9, '#ffc880', 1); farolCurvo(X1 + 12, -3.9, '#ffc880', 1);
 const farol1 = farolCurvo(X1 + 7.2, 5.6, '#a8c0e8', -1);
-auto(X1 - 6.5, -2.6, '#d8d4cc', 0);
-auto(X1 + 9.5, -2.6, '#c8a848', Math.PI);
+prop(scene, 'auto_rural', { x: X1 - 6.5, z: -2.6, l: 4.4, ry: Math.PI / 2 });
+prop(scene, 'auto_oxidado', { x: X1 + 9.5, z: -2.6, l: 4.3, ry: -Math.PI / 2 });
 arbol(X1 - 7.5, 6.2, 0.9);
 semaforo(X1 + 7.5, 3.4);
 moon.position.set(X1 + 3, 11, -26); scene.add(moon);
@@ -188,9 +189,11 @@ function prohibidoTex() {
 }
 // el micro
 // el remís que lo trae: sedán blanco de los 80, con interior rojo y faros prendidos
-const bus = auto(X1 - 30, 0.7, '#e2ded6', 0);
-const interior = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.3, 1.4), M({ color: '#7a1a1e' })); interior.position.set(-0.2, 1.05, 0); bus.add(interior);
-[-1, 1].forEach((s2) => { const f = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 0.35), glow('#fff4d0')); f.position.set(2.12, 0.68, s2 * 0.55); bus.add(f); });
+const bus = new THREE.Group(); bus.position.set(X1 - 30, 0, 0.7); scene.add(bus);
+prop(bus, 'auto_sedan', { l: 4.5, ry: Math.PI / 2 });
+prop(bus, 'sombra_auto', { l: 4.6, ry: Math.PI / 2, y: 0.02 });
+
+
 const busLight = new THREE.SpotLight('#fff0c8', 25, 14, 0.5, 0.5, 1.2); busLight.position.set(2.3, 0.8, 0); busLight.target.position.set(12, 0, 0); bus.add(busLight, busLight.target);
 const p1 = actor('lobo-ia', X1 + 0.3, 1.8, 0); p1.group.visible = false;
 
@@ -221,10 +224,14 @@ for (let i = 0; i <= 10; i++) { const k2 = i / 10; add(new THREE.Mesh(new THREE.
 // escalera de incendio en el ladrillo de la cerrajería
 for (let y = 2.2; y < 6; y += 1.5) { box(2.2, 0.06, 0.6, M({ color: '#1e1e22' }), X1 + 5.4, y, -5.2); box(2.2, 0.5, 0.03, M({ color: '#1e1e22' }), X1 + 5.4, y + 0.25, -4.92); }
 // escarabajo amarillo estacionado
-const vw = new THREE.Group(); vw.position.set(X1 + 2.5, 0, -2.6); scene.add(vw);
-const vwb = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 5), M({ color: '#d0a840' })); vwb.scale.set(1.8, 0.75, 0.85); vwb.position.y = 0.75; vw.add(vwb);
-const vwv = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), M({ color: '#1a1e24' })); vwv.scale.set(1.0, 0.55, 0.78); vwv.position.y = 1.05; vw.add(vwv);
-[-1.1, 1.1].forEach((px) => [-0.8, 0.8].forEach((pz) => { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 8), M({ color: '#111' })); w.rotation.x = Math.PI / 2; w.position.set(px, 0.3, pz); vw.add(w); }));
+prop(scene, 'camioneta', { x: X1 + 2.5, z: -2.7, l: 4.6, ry: -Math.PI / 2 });
+prop(scene, 'contenedor', { x: X1 - 11.8, z: -4.5, l: 1.9 });
+prop(scene, 'bolsa_basura', { x: X1 - 10.6, z: -4.2, h: 0.6, ry: 1 });
+prop(scene, 'bolsa_basura', { x: X1 - 10.2, z: -4.5, h: 0.5, ry: 2.4 });
+prop(scene, 'cajon', { x: X1 + 7.7, z: -4.8, h: 0.7, ry: 0.3 });
+prop(scene, 'tambor', { x: X1 + 8.5, z: -4.9, h: 1.0 });
+
+
 // farol de madera con farolito colgando, al lado de la cartelera
 const fm2 = M({ color: '#6a4428' }), fe = M({ color: '#3a3a3e' });
 box(0.22, 3.2, 0.22, fm2, X1 - 5.6, 1.6, 4.4);
@@ -287,8 +294,11 @@ const hall = new THREE.PointLight('#ffc880', 4, 4, 1.3); hall.position.set(X2 - 
 });
 // caja de luz, bolsas de basura, caja de cartón y banco
 box(0.5, 0.7, 0.25, M({ color: '#6a6a66' }), X2 - 2.0, 2.0, -0.33);
-[[1.2, 0.3], [1.65, 0.25]].forEach(([dx, r]) => { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), M({ color: '#16161a' })); b.position.set(X2 + dx, r * 0.75, -0.1); b.scale.y = 0.8; scene.add(b); });
-box(0.45, 0.4, 0.4, M({ color: '#a89070' }), X2 + 2.1, 0.3, -0.15);
+prop(scene, 'bolsa_basura', { x: X2 + 1.2, z: -0.1, h: 0.6, ry: 0.4 });
+prop(scene, 'bolsa_basura', { x: X2 + 1.7, z: 0.0, h: 0.5, ry: 2 });
+prop(scene, 'contenedor', { x: X2 + 5.6, z: 0.1, l: 1.9 });
+prop(scene, 'botellas', { x: X2 - 1.6, z: 0.2, h: 0.35 });
+prop(scene, 'cajon', { x: X2 + 2.2, z: -0.15, h: 0.5, ry: 0.5 });
 box(1.4, 0.08, 0.45, M({ color: '#6a5a48' }), X2 + 3.6, 0.55, -0.1);
 [3.0, 4.2].forEach((dx) => box(0.08, 0.5, 0.4, M({ color: '#4a3e32' }), X2 + dx, 0.28, -0.1));
 box(1.4, 0.4, 0.06, M({ color: '#6a5a48' }), X2 + 3.6, 0.9, -0.32);
@@ -302,12 +312,18 @@ papel.repeat.set(4, 2);
 box(8, 4, 0.2, M({ map: papel }), X3, 2, -1.2);
 [-1, 1].forEach((s) => box(0.2, 4, 7, M({ map: papel }), X3 + s * 3.4, 2, 2.2));
 plane(8, 7, texMat(TEX.madera('#5a3a26'), 4, 3), X3, 0, 2.2, -Math.PI / 2);
-box(2.2, 0.5, 1.2, M({ color: '#6a5a6a' }), X3 - 2.0, 0.25, -0.4);   // cama
-box(2.2, 0.15, 1.2, M({ color: '#d8d0c0' }), X3 - 2.0, 0.55, -0.4);
+prop(scene, 'cama', { x: X3 - 2.0, z: -0.3, l: 2.2, ry: Math.PI / 2 });
+prop(scene, 'alfombra', { x: X3 - 0.2, z: 1.2, l: 2.0, y: 0.01 });
+prop(scene, 'radiador', { x: X3 + 1.5, z: -1.0, h: 0.7 });
+prop(scene, 'reloj', { x: X3 - 1.2, y: 2.6, z: -1.05, h: 0.45 });
+prop(scene, 'lampara_pie', { x: X3 - 3.0, z: 1.4, h: 1.7 });
+prop(scene, 'silla', { x: X3 + 2.6, z: 0.4, h: 1.0, ry: -1.2 });
+prop(scene, 'planta', { x: X3 + 2.8, z: -0.8, h: 0.8 });
 plane(1.0, 1.3, M({ color: '#0e1420', emissive: '#0e1420' }), X3 + 1.5, 2.4, -1.08);   // ventana
+prop(scene, 'cortinas', { x: X3 + 1.5, y: 1.5, z: -0.95, h: 1.9 });
 box(0.06, 1.3, 0.05, M({ color: '#2a1a12' }), X3 + 1.5, 2.4, -1.05);
-box(0.9, 0.06, 0.7, M({ color: '#4a2e1e' }), X3 + 1.6, 0.9, 1.3);  // mesita
-[[-0.35, -0.25], [0.35, -0.25], [-0.35, 0.25], [0.35, 0.25]].forEach(([dx, dz]) => box(0.06, 0.9, 0.06, M({ color: '#3a2216' }), X3 + 1.6 + dx, 0.45, 1.3 + dz));
+prop(scene, 'comoda', { x: X3 + 1.6, z: 1.3, h: 0.9, ry: -Math.PI / 2 });  // mesita
+
 // foto de ella (la va a dibujar Belen; por ahora un retrato pixel simple)
 const fotoTex = makeTexture(24, 30, ({ rect, px: p }) => {
   rect(0, 0, 24, 30, '#e8e0cc'); rect(2, 2, 20, 22, '#6a7a6a');
@@ -319,8 +335,8 @@ const foto = new THREE.Group(); scene.add(foto); foto.position.set(X3 + 1.45, 0.
 const fm = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.4), M({ map: fotoTex })); fm.position.y = 0.2; foto.add(fm);
 const fb = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.44, 0.02), M({ color: '#5a3a20' })); fb.position.set(0, 0.2, -0.015); foto.add(fb);
 const bulb = add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 5, 3), glow('#ffe0a0')), X3, 3.7, 1.2);
-const roomLight = new THREE.PointLight('#ffd090', 9, 7, 1.3); roomLight.position.set(X3, 3.5, 1.8); scene.add(roomLight);
-const roomSpot = new THREE.SpotLight('#ffd8a0', 9, 8, 1.0, 0.8, 1.3); roomSpot.position.set(X3 + 0.2, 3.6, 2.6); roomSpot.target.position.set(X3, 0, 0.6); roomSpot.castShadow = true; roomSpot.shadow.mapSize.set(1024, 1024); roomSpot.shadow.bias = -0.002; scene.add(roomSpot, roomSpot.target);
+const roomLight = new THREE.PointLight('#ffd090', 6, 7, 1.3); roomLight.position.set(X3, 3.5, 1.8); scene.add(roomLight);
+const roomSpot = new THREE.SpotLight('#ffd8a0', 5, 8, 1.0, 0.8, 1.3); roomSpot.position.set(X3 + 0.2, 3.6, 2.6); roomSpot.target.position.set(X3, 0, 0.6); roomSpot.castShadow = true; roomSpot.shadow.mapSize.set(1024, 1024); roomSpot.shadow.bias = -0.002; scene.add(roomSpot, roomSpot.target);
 // el protagonista en dos partes: cuerpo + cabeza del disfraz (para sacarse la máscara)
 const NECK = 1.62; // altura del corte entre cuerpo y cabeza del disfraz
 const clipBody = new THREE.Plane(new THREE.Vector3(0, -1, 0), NECK);
@@ -557,7 +573,7 @@ px.renderer.setAnimationLoop(() => {
   [p1, p2, erica, body3, mask3, sergio, p4].forEach((a) => a.update?.(t));
   mask3.group.updateMatrixWorld(); clipHead.copy(headLocal).applyMatrix4(mask3.group.matrixWorld);
   { const pa = rain.geometry.attributes.position.array; for (let i = 0; i < pa.length; i += 3) { pa[i + 1] -= 0.22; if (pa[i + 1] < 0) pa[i + 1] += 10; } rain.geometry.attributes.position.needsUpdate = true; }
-  roomLight.intensity = 9 + (Math.random() < 0.006 ? -5 : 0);
+  roomLight.intensity = 6 + (Math.random() < 0.006 ? -5 : 0);
   px.render(scene, camera);
 });
 </script>
