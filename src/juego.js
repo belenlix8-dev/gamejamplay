@@ -21,7 +21,7 @@ const BEBIDAS = {
   lima: { n: 'Lima', c: '#c8e0a0', p: 1500, e: '🍋' },
   cerveza: { n: 'Cerveza', c: '#c8902a', p: 2500, e: '🍺' },
 };
-const ALQUILER = 6000;
+const ALQUILER = 6000, HOTEL = 2500;   // alquiler del local y la pieza del hotel (por noche)
 const S = {
   vitrina: { carne: 3, jyq: 2, cebolla: 0, verdura: 1 },
   tapas: 6,
@@ -30,7 +30,7 @@ const S = {
   crudas: [],          // empanadas armadas esperando horno
   horno: [],           // { sabor, t }
   bandeja: {},         // lo que vas a entregar
-  hoy: 0, ahorros: 3000, minutos: 21 * 60,
+  hoy: 0, ahorros: 5000, minutos: 21 * 60,
 };
 const precio = (k) => (SABORES[k] || BEBIDAS[k]).p;
 const nombre = (k) => (SABORES[k] || BEBIDAS[k]).n;
@@ -401,10 +401,10 @@ $('cash').onclick = () => {
 function irse() { if (!cliente) return; cliente.estado = 'se_va'; cliente.inst.group.rotation.y = -Math.PI / 2; setTimeout(() => { $('talk').style.display = 'none'; }, 1800); }
 
 function finDelTurno() {
-  const total = S.hoy - ALQUILER;
+  const total = S.hoy - ALQUILER - HOTEL;
   S.ahorros += total; updateMoney();
   const bien = S.ahorros >= 0;
-  openPanel('Fin del turno', `<p>Ventas de la noche: <b>${fmt(S.hoy)}</b></p><p>Alquiler del local: <b>-${fmt(ALQUILER)}</b></p><p>Resultado: <b>${fmt(total)}</b></p><p>Ahorros: <b>${fmt(S.ahorros)}</b></p>
+  openPanel('Fin del turno', `<p>Ventas de la noche: <b>${fmt(S.hoy)}</b></p><p>Alquiler del local: <b>-${fmt(ALQUILER)}</b></p><p>Hotel (cuarto 12): <b>-${fmt(HOTEL)}</b></p><p>Resultado: <b>${fmt(total)}</b></p><p>Ahorros: <b>${fmt(S.ahorros)}</b></p>
     <p class="tip">${bien ? 'Sobreviviste a la primera noche. El hambre… empieza mañana.' : 'No te alcanzó para el alquiler. Vas a tener que repetir la noche.'}</p>
     <button id="otra">${bien ? 'Noche 2 (próximamente)' : 'Repetir la noche'}</button>`, 'fin');
   $('otra').onclick = () => location.reload();
