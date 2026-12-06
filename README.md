@@ -36,3 +36,8 @@ y abrir `http://localhost:3000/personajes.html`.
 - **PSX Style Cars** — GGBotNet (CC0): https://ggbot.itch.io/psx-style-cars
 - **Retro Psx Street Furniture** — Kkryy: https://kkryy.itch.io/streetfurniture
 - **Low Poly Household Items Pack** — LowPolyAssets (CC0): https://lowpolyassets.itch.io/low-poly-household-item-pack
+- **PSX Prop asset pack** — Wosek_One: https://wosek-one.itch.io/psx-prop-asset-pack
+- **Awesome PSX Asset Collection** — BEDTIMESTORIES: https://bedtimestories.itch.io/awesome-psx-asset-collection
+- **PSX Kitchen Pack** — punga9: https://punga9.itch.io/psx-kitchen-pack
+- **Retro PSX Style Tree Pack** — Elegant Crow: https://elegantcrow.itch.io/psx-retro-style-tree-pack
+- **Retro Tree Pack (CC0)** — Pizza Doggy: https://pizzadoggy.itch.io/retro-tree-pack
