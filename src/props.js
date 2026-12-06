@@ -25,7 +25,7 @@ function load(name) {
 }
 
 // opciones: x, y, z, ry (giro), y el tamaño: h (alto), l (largo mayor) o s (escala directa)
-export function prop(scene, name, { x = 0, y = 0, z = 0, ry = 0, rx = 0, h, l, s, tint } = {}) {
+export function prop(scene, name, { x = 0, y = 0, z = 0, ry = 0, rx = 0, h, l, s, tint, onload } = {}) {
   const holder = new THREE.Group();
   holder.position.set(x, y, z); holder.rotation.set(rx, ry, 0);
   scene.add(holder);
@@ -37,6 +37,7 @@ export function prop(scene, name, { x = 0, y = 0, z = 0, ry = 0, rx = 0, h, l, s
     m.scale.setScalar(k);
     if (tint) m.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(tint)); } });
     holder.add(m);
+    onload?.(m, holder);
   });
   return holder;
 }

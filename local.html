@@ -54,6 +54,12 @@
   .tip { color: #c8b898; font-size: .95em; margin: .2em 0; }
   #cash { position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%); display: none; font-size: 1.4em; background: #3a6a3a; border-color: #b8e0a8; }
   #toast { position: absolute; left: 50%; top: 31%; transform: translateX(-50%); display: none; background: rgba(0, 0, 0, .75); padding: .2em .7em; border-radius: 6px; white-space: nowrap; }
+  #estacion { left: 1.5%; bottom: 3%; width: 34%; display: none; font-size: .9em; z-index: 3; }
+  #estacion h4 { margin: 0 0 .2em; font-weight: normal; color: #e8c062; font-size: 1.2em; }
+  #estacion p { margin: .2em 0; } #estacion button { margin-top: .3em; margin-right: .3em; }
+  #estacion .rejs { display: flex; gap: .4em; } #estacion .rej { flex: 1; text-align: center; background: #2a201c; border: 1px solid #6a5a4a; border-radius: 6px; padding: .2em; }
+  #rep2 { position: absolute; left: 36%; right: 2%; top: 20%; display: none; text-align: center; z-index: 4; touch-action: none; }
+  #rep2 svg { width: 100%; max-height: 60vh; touch-action: none; background: rgba(20,14,12,.55); border-radius: 10px; }
   #rotate { display: none; padding: 12px; font-size: 20px; text-align: center; opacity: .8; }
   @media (orientation: portrait) { #rotate { display: block; } }
 </style>
@@ -69,6 +75,8 @@
   <div id="hud" class="box">NOCHE 1 · <span id="clock">21:00</span><br>Caja: <b id="today">$0</b> · Ahorros: <span id="total">$0</span></div>
   <div id="ticket" class="box"><h4>PEDIDO</h4><div id="ticketList"></div><div id="pac"></div><div id="ticketOps"></div></div>
   <div id="negro"></div>
+  <div id="estacion" class="box"></div>
+  <div id="rep2"></div>
   <div id="tray" class="box"><span>Bandeja:</span><span id="trayItems">vacía</span><button id="deliver">Entregar</button><button id="clearTray">✕</button></div>
   <button id="cash"></button>
   <div id="toast"></div>

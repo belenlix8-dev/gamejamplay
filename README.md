@@ -51,3 +51,8 @@ y abrir `http://localhost:3000/personajes.html`.
 - PSX style modular fences — valsekamerplant (CC0): cercas de madera, muro de ladrillo, reja.
 - PS1 Style Road Barriers — Retroarchy (CC0): guardarrail.
 - Barriers Retro PSX — gataki (uso libre personal y comercial): valla, cono, barrera.
+- Animated Appliances PSX Style — indddx (CC BY 4.0): heladera con puertas que se abren.
+- PSX Style Low Poly Stove — Duhgless (CC0): horno.
+- PS1 Kitchen Pack (versión gratis) — Assets by Tyler at (Dazed Crow Games): muebles bajos y alacenas.
+- Retro Furniture Set with Dithering — chikievna (CC0): estante con frascos.
+- Old Retro Junk — heyitscdr (CC0): tacho de cocina, máquina expendedora, lata genérica.
