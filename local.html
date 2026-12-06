@@ -2,28 +2,56 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>Casa de empanadas — prueba de escena</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Repulgue — Noche 1</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/vt323@5/index.css">
 <style>
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: #07060a; color: #e8dcc4; font-family: "VT323", "Courier New", monospace; overflow: hidden; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #07060a; color: #efe4cc; font-family: "VT323", "Courier New", monospace; overflow: hidden; touch-action: none; }
   body { display: flex; align-items: center; justify-content: center; flex-direction: column; }
-  /* La escena siempre en 16:9, del ancho que entre */
-  #stage { position: relative; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; }
+  #stage { position: relative; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; user-select: none; font-size: clamp(11px, 2.6vmin, 26px); }
   #stage canvas { width: 100%; height: 100%; display: block; }
-  .box { position: absolute; border: 2px solid #8a7a6a; background: rgba(22, 16, 18, .85); border-radius: 6px;
-         box-shadow: inset 0 0 0 2px #2a2024; padding: .4em .7em; line-height: 1.05; letter-spacing: .04em; }
-  #hud-day { top: 3%; left: 2%; font-size: clamp(12px, 3.4vmin, 30px); }
-  #hud-emp { top: 3%; right: 2%; font-size: clamp(12px, 3.4vmin, 30px); }
-  #dialog { left: 26%; right: 26%; bottom: 4%; min-height: 13%; font-size: clamp(13px, 3.8vmin, 34px); cursor: pointer; }
-  #dialog .who { color: #d8a24a; font-size: .8em; }
-  #dialog .arrow { position: absolute; right: .6em; bottom: .3em; font-size: .8em; animation: bob 1s infinite; }
+  .box { position: absolute; border: 2px solid #9a8a72; background: rgba(24, 18, 20, .9); border-radius: 6px; box-shadow: inset 0 0 0 2px #2a2024; padding: .35em .6em; line-height: 1.05; }
+  button { font: inherit; color: #efe4cc; background: rgba(46, 32, 30, .95); border: 2px solid #9a8a72; border-radius: 6px; padding: .15em .5em; cursor: pointer; }
+  button:active { background: #7a5232; }
+  button:disabled { opacity: .4; }
+  #hud { top: 2%; left: 1.5%; font-size: 1.1em; }
+  #money { top: 2%; right: 1.5%; font-size: 1.1em; text-align: right; }
+  #money b { color: #e8c062; }
+  #ticket { bottom: 3%; right: 1.5%; min-width: 19%; display: none; background: #efe6d2; color: #2a1a12; border-color: #6a5a4a; }
+  #ticket h4 { margin: 0 0 .2em; font-weight: normal; color: #8a2a1a; }
+  #pac { height: .4em; background: #c84a3a; margin-top: .3em; border-radius: 3px; }
+  #tray { top: 17%; left: 1.5%; max-width: 34%; display: flex; flex-wrap: wrap; gap: .3em; align-items: center; }
+  #tray .chip { background: #3a2a22; border: 1px solid #8a7a6a; border-radius: 4px; padding: 0 .35em; }
+  #sergio { left: 20%; right: 20%; top: 2%; display: none; cursor: pointer; border-color: #e8a84a; }
+  #sergio .who { color: #e8a84a; font-size: .85em; }
+  #sergio .next { text-align: right; font-size: .8em; }
+  #talk { left: 22%; right: 22%; bottom: 3%; min-height: 15%; display: none; cursor: pointer; }
+  #talk .who { color: #e8a84a; font-size: .85em; }
+  #talk .opts { display: flex; gap: .4em; flex-wrap: wrap; margin-top: .4em; }
+  #talk .next { position: absolute; right: .5em; bottom: .2em; font-size: .8em; animation: bob 1s infinite; }
   @keyframes bob { 50% { transform: translateY(3px); } }
-  #choices { position: absolute; left: 26%; right: 26%; bottom: 22%; display: none; gap: 2%; }
-  #choices button { flex: 1; font: inherit; font-size: clamp(12px, 3.2vmin, 28px); color: #e8dcc4; background: rgba(40, 28, 28, .92);
-         border: 2px solid #8a7a6a; border-radius: 6px; padding: .2em .3em; cursor: pointer; }
-  #choices button:active { background: #6a4a30; }
+  .hot { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; padding: .1em .45em; background: rgba(30, 22, 20, .82); }
+  .hot.hl, .arrow.hl, #deliver.hl, #cash.hl { animation: pulse 1s infinite; border-color: #ffd36a; color: #ffe8a8; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 .35em rgba(255, 211, 106, .35); } }
+  .arrow { position: absolute; top: 46%; font-size: 1.6em; padding: .1em .4em; }
+  #toKitchen { right: 1%; } #toWindow { left: 1%; }
+  #panel { position: absolute; inset: 7% 8% 7% 8%; display: none; flex-direction: column; background: rgba(28, 20, 18, .96); border: 3px solid #9a8a72; border-radius: 8px; padding: .6em .8em; }
+  #panel h3 { margin: 0 0 .3em; font-weight: normal; font-size: 1.4em; color: #e8c062; }
+  #panel .body { flex: 1; overflow: auto; }
+  #panel .close { position: absolute; top: .4em; right: .5em; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5em, 1fr)); gap: .5em; }
+  .card { background: #3a2a24; border: 2px solid #7a6a5a; border-radius: 6px; padding: .4em; text-align: center; cursor: pointer; }
+  .card.empty { opacity: .45; }
+  .card .big { font-size: 1.9em; line-height: 1; }
+  .card .n { color: #e8c062; }
+  .card.hl { animation: pulse 1s infinite; border-color: #ffd36a; }
+  .bar { height: .55em; background: #2a1a14; border: 1px solid #6a5a4a; border-radius: 3px; overflow: hidden; margin-top: .25em; }
+  .bar > i { display: block; height: 100%; background: #d88a3a; }
+  #rep { width: 100%; max-height: 60%; touch-action: none; display: block; margin: 0 auto; }
+  .tip { color: #c8b898; font-size: .95em; margin: .2em 0; }
+  #cash { position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%); display: none; font-size: 1.4em; background: #3a6a3a; border-color: #b8e0a8; }
+  #toast { position: absolute; left: 50%; top: 11%; transform: translateX(-50%); display: none; background: rgba(0, 0, 0, .75); padding: .2em .7em; border-radius: 6px; white-space: nowrap; }
   #rotate { display: none; padding: 12px; font-size: 20px; text-align: center; opacity: .8; }
   @media (orientation: portrait) { #rotate { display: block; } }
 </style>
@@ -33,215 +61,20 @@
 </head>
 <body>
 <div id="stage">
-  <div id="hud-day" class="box">DÍA 1<br><span id="clock">21:45</span></div>
-  <div id="hud-emp" class="box">EMPANADAS: <span id="emp">0</span></div>
-  <div id="choices"><button id="sell">Vender empanada</button><button id="look">Mirarlo bien</button></div>
-  <div id="dialog" class="box"><div class="who" id="who"></div><div id="line"></div><div class="arrow">▼</div></div>
+  <div id="hot"></div>
+  <button id="toKitchen" class="arrow" title="Ir a la cocina">→</button>
+  <button id="toWindow" class="arrow" title="Volver a la ventanilla">←</button>
+  <div id="hud" class="box">NOCHE 1<br><span id="clock">21:00</span></div>
+  <div id="money" class="box">Caja de hoy: <b id="today">$0</b><br>Ahorros: <span id="total">$0</span></div>
+  <div id="ticket" class="box"><h4>PEDIDO</h4><div id="ticketList"></div><div id="pac"></div></div>
+  <div id="tray" class="box"><span>Bandeja:</span><span id="trayItems">vacía</span><button id="deliver">Entregar</button><button id="clearTray">✕</button></div>
+  <button id="cash"></button>
+  <div id="toast"></div>
+  <div id="sergio" class="box"><div class="who">Sergio (el dueño)</div><div id="sline"></div><div class="next" id="snext">▼ tocá</div></div>
+  <div id="talk" class="box"><div class="who" id="who"></div><div id="line"></div><div class="opts" id="opts"></div><div class="next" id="next">▼</div></div>
+  <div id="panel"><h3 id="ptitle"></h3><button class="close" id="pclose">← Volver</button><div class="body" id="pbody"></div></div>
 </div>
-<div id="rotate">Girá el celular para verlo mejor ↻</div>
-
-<script type="module">
-import * as THREE from 'three';
-import { ps1Material } from './src/ps1.js';
-import { makeTexture, rng } from './src/textures.js';
-import { CHARACTERS } from './src/characters.js';
-import { createPixelRenderer, textTexture, W, H } from './src/post.js';
-import { TEX, texMat } from './src/materiales.js';
-
-// ---------- render: estilo nuevo (más resolución, luz de cine, grano suave) ----------
-const stage = document.getElementById('stage');
-const px = createPixelRenderer(stage);
-const renderer = px.renderer;
-
-// ---------- escena: local de empanadas que atiende hacia la vereda ----------
-const scene = new THREE.Scene();
-scene.background = new THREE.Color('#0e1424');
-scene.fog = new THREE.Fog('#121a2c', 10, 34);
-const camera = new THREE.PerspectiveCamera(46, W / H, 0.1, 40);
-camera.position.set(0, 2.55, 5.4);
-camera.lookAt(0, 1.55, -1);
-
-scene.add(new THREE.AmbientLight('#4a4658', 0.5));
-scene.add(new THREE.HemisphereLight('#5a6a90', '#3a2a22', 1.3));
-const M = (opts) => ps1Material(opts);
-const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); scene.add(m); return m; };
-const plane = (w, h, mat, x, y, z, rx = 0, ry = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); scene.add(m); return m; };
-const textTex = textTexture;
-
-// --- adentro (nuestro lado): azulejos blancos, techo con spots ---
-const tiles = TEX.azulejos().clone(); tiles.needsUpdate = true; tiles.repeat.set(5, 4);
-[-1, 1].forEach((s) => box(0.2, 4.6, 5.2, M({ map: tiles }), s * 4.6, 2.3, 3.0));   // paredes laterales
-const floorIn = TEX.baldosas('#8a5a48').clone(); floorIn.needsUpdate = true; floorIn.repeat.set(6, 3);
-plane(9.4, 5.2, M({ map: floorIn }), 0, 0, 3.0, -Math.PI / 2);
-box(9.4, 0.25, 5.2, M({ color: '#d4d2cc' }), 0, 4.6, 3.0);                          // techo
-const spots = [];
-for (let x = -3; x <= 3; x += 2) {
-  const led = new THREE.Mesh(new THREE.CircleGeometry(0.1, 6), new THREE.MeshBasicMaterial({ color: '#fff4dc' }));
-  led.position.set(x, 4.46, 2.4); led.rotation.x = Math.PI / 2; scene.add(led);
-}
-const warm = new THREE.PointLight('#ffe2b0', 10, 7, 1.4); warm.position.set(0, 3.6, 2.6); scene.add(warm); spots.push(warm);
-
-// Heladera de gaseosas (sin marca) a la derecha
-const fridgeFront = textTex(32, 64, (g) => {
-  g.fillStyle = '#a8282a'; g.fillRect(0, 0, 32, 64);
-  g.fillStyle = '#f0e8d8'; g.font = 'bold 7px monospace'; g.fillText('GASEOSAS', 1, 8);
-  g.fillStyle = '#2a3a3c'; g.fillRect(3, 12, 26, 48);
-  const cols = ['#3a7a3a', '#c86a2a', '#2a2a2a', '#d8c84a'];
-  for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) { g.fillStyle = cols[(x + y) % 4]; g.fillRect(5 + x * 4, 15 + y * 11, 2, 7); }
-});
-box(1.3, 3.0, 1.0, M({ color: '#8a2224' }), 3.85, 1.5, 0.9);
-plane(1.1, 2.6, M({ map: fridgeFront, emissive: '#ffffff', emissiveMap: fridgeFront, emissiveIntensity: 0.35 }), 3.2, 1.6, 0.9, 0, -Math.PI / 2);
-
-// --- la abertura hacia la calle: persiana metálica a medio subir ---
-const metal = TEX.chapa().clone(); metal.needsUpdate = true; metal.repeat.set(4, 0.5);
-box(9.4, 1.1, 0.3, M({ color: '#2a2a2e' }), 0, 4.05, 0.5);                 // dintel
-const persiana = box(8.6, 0.6, 0.08, M({ map: metal }), 0, 3.3, 0.42);      // la persiana asoma arriba
-box(0.4, 0.05, 0.08, M({ color: '#2a2a2a' }), 0, 3.0, 0.38);               // manija
-[-1, 1].forEach((s) => box(0.5, 4.6, 0.4, M({ map: tiles }), s * 4.35, 2.3, 0.5));   // columnas
-
-// --- la vitrina larga llena de empanadas (primer plano, como en los locales de acá) ---
-const steel = M({ color: '#3a3c40' });
-box(8.0, 0.8, 1.2, steel, 0, 0.4, 2.3);                                    // mueble
-box(8.0, 0.06, 1.2, M({ color: '#8a8a88' }), 0, 0.83, 2.3);               // bandeja
-box(0.06, 0.45, 1.2, steel, 0, 1.08, 2.3);                                  // separador del medio
-const glass = new THREE.MeshBasicMaterial({ color: '#c8dce0', transparent: true, opacity: 0.1, depthWrite: false });
-const gl1 = plane(8.0, 0.5, glass, 0, 1.08, 1.72, -0.35);                // vidrio frontal inclinado
-const rail = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(8.0, 0.45, 1.2)), new THREE.LineBasicMaterial({ color: '#b8b4ac' }));
-rail.position.set(0, 1.08, 2.3); scene.add(rail);
-const trayLight = new THREE.PointLight('#ffc070', 6, 3.2, 1.2); trayLight.position.set(0, 1.3, 2.3); scene.add(trayLight);
-
-// Empanadas en filas (instanciadas: muchas sin que se trabe el celu)
-const sabores = [
-  { n: 'CARNE', c: '#c07a38' }, { n: 'J Y Q', c: '#d8a858' }, { n: 'POLLO', c: '#c89048' },
-  { n: 'HUMITA', c: '#e0c078' }, { n: 'CAPRESE', c: '#d0a060' }, { n: 'VERDURA', c: '#b88a48' },
-];
-const POR = 9, FILAS = 3, cols = sabores.length * POR / 1;
-const bodyGeo = new THREE.SphereGeometry(0.5, 7, 3, 0, Math.PI * 2, 0, Math.PI / 2);
-const body = new THREE.InstancedMesh(bodyGeo, M({ color: '#ffffff' }), sabores.length * POR * FILAS);
-const ridge = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M({ color: '#ffffff' }), sabores.length * POR * FILAS);
-const dummy = new THREE.Object3D(), tmpC = new THREE.Color();
-let k = 0;
-sabores.forEach((s, si) => {
-  for (let i = 0; i < POR; i++) for (let f = 0; f < FILAS; f++) {
-    const x = -3.75 + (si * POR + i) * (7.5 / (sabores.length * POR)) + 0.07;
-    const z = 1.95 + f * 0.3 + (i % 2) * 0.04;
-    dummy.position.set(x, 0.86, z); dummy.rotation.set(0, (i * 37 % 7) * 0.05 - 0.15, 0);
-    dummy.scale.set(0.14, 0.1, 0.24); dummy.updateMatrix(); body.setMatrixAt(k, dummy.matrix);
-    tmpC.set(s.c).multiplyScalar(0.9 + ((i * 13 + f * 7) % 5) * 0.05); body.setColorAt(k, tmpC);
-    dummy.position.y = 0.9; dummy.scale.set(0.03, 0.05, 0.22); dummy.updateMatrix(); ridge.setMatrixAt(k, dummy.matrix);
-    tmpC.set(s.c).multiplyScalar(0.75); ridge.setColorAt(k, tmpC);
-    k++;
-  }
-  // cartelito del sabor clavado en la bandeja, mirando hacia nosotros
-  const tag = textTex(32, 10, (g) => { g.fillStyle = '#f0e8d4'; g.fillRect(0, 0, 32, 10); g.fillStyle = '#5a2a1a'; g.font = 'bold 7px monospace'; g.fillText(s.n, 1, 8); });
-  const xm = -3.75 + (si * POR + POR / 2) * (7.5 / (sabores.length * POR));
-  plane(0.42, 0.13, M({ map: tag, emissive: '#ffffff', emissiveMap: tag, emissiveIntensity: 0.3 }), xm, 1.0, 2.85, -0.3);
-});
-scene.add(body, ridge);
-
-// --- afuera: vereda, cordón, calle oscura, farol frío y casas del barrio ---
-const vereda = TEX.baldosas('#7a746c').clone(); vereda.needsUpdate = true; vereda.repeat.set(15, 2.2);
-plane(30, 4.4, M({ map: vereda }), 0, 0.12, -1.7, -Math.PI / 2);
-box(30, 0.14, 0.2, M({ color: '#6a6a6e' }), 0, 0.07, -3.9);               // cordón
-plane(30, 9, texMat(TEX.asfalto(), 10, 3), 0, 0.0, -8.4, -Math.PI / 2);         // calle
-for (let x = -12; x < 12; x += 3) plane(1.4, 0.12, M({ color: '#6a6a50' }), x, 0.01, -7.4, -Math.PI / 2); // línea
-// farol de la esquina
-box(0.12, 4.4, 0.12, M({ color: '#2a2a30' }), -3.2, 2.2, -3.6);
-box(0.9, 0.08, 0.08, M({ color: '#2a2a30' }), -2.8, 4.35, -3.6);
-const farolBulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 5, 3), new THREE.MeshBasicMaterial({ color: '#d0e0ff' }));
-farolBulb.position.set(-2.4, 4.2, -3.6); scene.add(farolBulb);
-const farol = new THREE.PointLight('#8aa0d0', 9, 8, 1.4); farol.position.set(-2.4, 4.0, -3.6); scene.add(farol);
-// casas de enfrente
-const casa = (x, w, h, color, wins) => {
-  box(w, h, 0.4, M({ color }), x, h / 2, -13);
-  wins.forEach(([wx, wy, on]) => {
-    const mat = on ? new THREE.MeshBasicMaterial({ color: '#d8a24a' }) : M({ color: '#12141a' });
-    plane(0.6, 0.8, mat, x + wx, wy, -12.78);
-  });
-};
-casa(-6, 4, 3.6, '#2e2a30', [[-1, 2.2, 1], [1, 2.2, 0]]);
-casa(-1.5, 4.5, 4.4, '#28262c', [[-1.2, 2.6, 0], [0, 2.6, 0], [1.2, 2.6, 1]]);
-casa(3.5, 4, 3.2, '#302a2a', [[0.8, 2.0, 0]]);
-casa(8, 4, 4.0, '#2a2a30', [[-0.8, 2.4, 1]]);
-// la luz de nuestro local cae sobre la vereda: el que se acerca se ve, el que espera lejos, no tanto
-const spill = new THREE.SpotLight('#ffe0b0', 16, 10, 1.0, 0.7, 1.3); spill.position.set(0, 4.2, 2.2); spill.target.position.set(0, 0, -2); spill.castShadow = true; spill.shadow.mapSize.set(1024, 1024); spill.shadow.bias = -0.002; scene.add(spill, spill.target); spots.push(spill);
-scene.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
-const lamps = spots;
-
-// ---------- clientes ----------
-const byId = Object.fromEntries(CHARACTERS.map((c) => [c.id, c]));
-const spot = (id, x, z, ry = 0) => {
-  const inst = byId[id].build();
-  inst.group.position.set(x, 0, z); inst.group.rotation.y = ry; scene.add(inst.group);
-  return { id, inst, group: inst.group };
-};
-// Sergio (el dueño) mira desde la puerta de la cocina
-// Sergio (el dueño) está en la cocina, atrás nuestro: por ahora no se ve
-const sergio = { inst: { update() {} } };
-const queue = [
-  { ...spot('perro-ia', 0, -0.5), name: 'Comisario Benítez', lines: ['Buenas noches. Ronda de rutina.', 'Dos de humita. Y acérquese a la luz, que quiero verle la cara.'] },
-  { ...spot('ernesto', -1.6, -2.4, 0.25), name: 'Ernesto', lines: ['¿Qué desea? ...Ah, no, perdón, el que pregunta soy yo.', 'Una de carne. Y dígame, ¿usted es nuevo? No me acuerdo de su olor.'] },
-  { ...spot('cuervo-ia', 1.8, -2.9, -0.3), name: 'Zahir', lines: ['Psst. Vos.', 'Tengo algo que te interesa... pero primero, una de jamón y queso.'] },
-];
-const slots = [[0, -0.5, 0], [-1.6, -2.4, 0.25], [1.8, -2.9, -0.3]];
-
-// ---------- diálogo ----------
-const $ = (id) => document.getElementById(id);
-let cur = 0, lineIdx = 0, sold = 0, minutes = 21 * 60 + 45, walking = null;
-function showLine() {
-  const c = queue[cur];
-  if (!c) { $('who').textContent = ''; $('line').textContent = 'No queda nadie... por ahora.'; $('choices').style.display = 'none'; return; }
-  $('who').textContent = c.name;
-  $('line').textContent = c.lines[lineIdx];
-  $('choices').style.display = lineIdx === c.lines.length - 1 ? 'flex' : 'none';
-}
-$('dialog').onclick = () => {
-  const c = queue[cur];
-  if (c && lineIdx < c.lines.length - 1) { lineIdx++; showLine(); }
-};
-$('look').onclick = () => {
-  $('line').textContent = ['Te mira las manos. Demasiado.', 'Huele algo. Arruga la nariz.', 'Sonríe. No le llega a los ojos.'][cur] || '...';
-  $('choices').style.display = 'flex';
-};
-$('sell').onclick = () => {
-  const c = queue[cur];
-  if (!c || walking) return;
-  sold++; $('emp').textContent = sold;
-  minutes += 7; $('clock').textContent = `${Math.floor(minutes / 60) % 24}:${String(minutes % 60).padStart(2, '0')}`;
-  walking = { c, t: 0 };
-  $('choices').style.display = 'none';
-  $('line').textContent = '"Gracias." Se va sin dar la espalda.';
-};
-showLine();
-
-// ---------- loop ----------
-const clock = new THREE.Clock();
-renderer.setAnimationLoop(() => {
-  const t = clock.getElapsedTime();
-  queue.forEach((c) => c.inst.update?.(t));
-  sergio.inst.update?.(t);
-  farol.intensity = 9 + (Math.random() < 0.01 ? -7 : 0); // el farol de afuera parpadea
-  if (walking) {
-    walking.t += 1 / 60;
-    walking.c.group.position.x += 0.06;
-    walking.c.group.rotation.y = -0.4;
-    if (walking.t > 1.6) {
-      scene.remove(walking.c.group);
-      walking = null; cur++; lineIdx = 0;
-      // el resto de la fila avanza un lugar
-      queue.slice(cur).forEach((c, i) => { c.target = slots[i]; });
-      showLine();
-    }
-  }
-  queue.slice(cur).forEach((c) => {
-    if (!c.target) return;
-    const g = c.group;
-    g.position.x += (c.target[0] - g.position.x) * 0.05;
-    g.position.z += (c.target[1] - g.position.z) * 0.05;
-    g.rotation.y += (c.target[2] - g.rotation.y) * 0.05;
-  });
-  px.render(scene, camera);
-});
-</script>
+<div id="rotate">Girá el celular para jugar ↻</div>
+<script type="module" src="./src/juego.js"></script>
 </body>
 </html>
