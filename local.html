@@ -34,7 +34,9 @@
   .hot { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; padding: .1em .45em; background: rgba(30, 22, 20, .82); }
   .hot.hl, .arrow.hl, #deliver.hl, #cash.hl { animation: pulse 1s infinite; border-color: #ffd36a; color: #ffe8a8; }
   @keyframes pulse { 50% { box-shadow: 0 0 0 .35em rgba(255, 211, 106, .35); } }
-  .arrow { position: absolute; top: 46%; font-size: 1.6em; padding: .1em .4em; }
+  .arrow { position: absolute; top: 46%; font-size: 1.05em; padding: .2em .5em; }
+  #ticketOps { display: flex; gap: .3em; margin-top: .35em; flex-wrap: wrap; } #ticketOps button { font-size: .85em; color: #2a1a12; background: #f8f0dc; border-color: #8a7a6a; }
+  #negro { position: absolute; inset: 0; background: #000; display: none; align-items: center; justify-content: center; text-align: center; padding: 10%; font-size: 1.5em; color: #d8ccb8; font-style: italic; }
   #toKitchen { right: 1%; } #toWindow { left: 1%; }
   #panel { position: absolute; inset: 7% 8% 7% 8%; display: none; flex-direction: column; background: rgba(28, 20, 18, .96); border: 3px solid #9a8a72; border-radius: 8px; padding: .6em .8em; }
   #panel h3 { margin: 0 0 .3em; font-weight: normal; font-size: 1.4em; color: #e8c062; }
@@ -62,10 +64,11 @@
 <body>
 <div id="stage">
   <div id="hot"></div>
-  <button id="toKitchen" class="arrow" title="Ir a la cocina">→</button>
-  <button id="toWindow" class="arrow" title="Volver a la ventanilla">←</button>
+  <button id="toKitchen" class="arrow" title="Darse vuelta a la cocina">↻ Cocina</button>
+  <button id="toWindow" class="arrow" title="Darse vuelta a la ventanilla">↻ Ventanilla</button>
   <div id="hud" class="box">NOCHE 1 · <span id="clock">21:00</span><br>Caja: <b id="today">$0</b> · Ahorros: <span id="total">$0</span></div>
-  <div id="ticket" class="box"><h4>PEDIDO</h4><div id="ticketList"></div><div id="pac"></div></div>
+  <div id="ticket" class="box"><h4>PEDIDO</h4><div id="ticketList"></div><div id="pac"></div><div id="ticketOps"></div></div>
+  <div id="negro"></div>
   <div id="tray" class="box"><span>Bandeja:</span><span id="trayItems">vacía</span><button id="deliver">Entregar</button><button id="clearTray">✕</button></div>
   <button id="cash"></button>
   <div id="toast"></div>

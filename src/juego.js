@@ -24,10 +24,10 @@ const BEBIDAS = {
 const ALQUILER = 6000, HOTEL = 2500;   // alquiler del local y la pieza del hotel (por noche)
 const S = {
   vitrina: { carne: 1, jyq: 0, cebolla: 0, verdura: 0 },   // arranca casi vacía: el día 1 se aprende todo
-  congeladas: { carne: 2, jyq: 2, cebolla: 0, verdura: 2 },  // en el freezer, para recalentar
-  tapas: 6,
-  relleno: { carne: 3, jyq: 3, cebolla: 3, verdura: 3 },
-  bebidas: { agua: 3, cola: 4, naranja: 2, lima: 2, cerveza: 3 },
+  congeladas: { carne: 0, jyq: 2, cebolla: 0, verdura: 0 },  // en el freezer, para recalentar
+  tapas: 4,
+  relleno: { carne: 1, jyq: 1, cebolla: 1, verdura: 2 },        // porciones: alcanzan justo para la noche 1
+  bebidas: { agua: 1, cola: 1, naranja: 1, lima: 1, cerveza: 1 },
   crudas: [],          // { sabor, cong } esperando horno (armadas o congeladas)
   horno: [],           // { sabor, t, ok }
   bandeja: {},         // lo que vas a entregar
@@ -41,8 +41,8 @@ const stage = document.getElementById('stage');
 const px = createPixelRenderer(stage);
 px.setExposure(1.75);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#1e2846');
-scene.fog = new THREE.Fog('#24304c', 14, 40);
+scene.background = new THREE.Color('#0a0e1a');
+scene.fog = new THREE.Fog('#0c1120', 9, 30);   // el barrio queda en penumbra: lo importante es el cliente
 scene.add(new THREE.AmbientLight('#5a5468', 0.8));
 scene.add(new THREE.HemisphereLight('#8a9ac8', '#6a5040', 2.4));
 const camera = new THREE.PerspectiveCamera(48, W / H, 0.05, 80);
@@ -145,43 +145,62 @@ box(40, 0.14, 0.2, M({ color: '#8a3a30' }), 0, 0.07, -4.6);
 plane(40, 9, texMat(TEX.asfalto(), 12, 3), 0, 0, -9, -Math.PI / 2);
 [-8.9, -8.75].forEach((z) => plane(40, 0.07, M({ color: '#b89a30' }), 0, 0.01, z, -Math.PI / 2));
 prop(scene, 'farol_calle', { x: -5, z: -4.2, h: 4.9, ry: Math.PI / 2 });
-const farol = new THREE.PointLight('#ffc880', 8, 9, 1.4); farol.position.set(-5, 4.3, -3.4); scene.add(farol);
+const farol = new THREE.PointLight('#ffc880', 5, 9, 1.4); farol.position.set(-5, 4.3, -3.4); scene.add(farol);
 prop(scene, 'casa1', { x: -7, z: -16, l: 8, ry: 0.1 });
-prop(scene, 'edificio_ladrillo', { x: 3, z: -17, l: 9 });
+prop(scene, 'casa5', { x: 2.5, z: -17, l: 8, ry: 0.05 }); prop(scene, 'casa6', { x: -14, z: -15, l: 8, ry: 0.2 });
 prop(scene, 'casa2', { x: 12, z: -16, l: 8, ry: -0.2 });
 prop(scene, 'arbol1', { x: 6.5, z: -3.6, h: 5 });
 prop(scene, 'auto_rural', { x: -4, z: -6.2, l: 4.4, ry: Math.PI / 2 });
 prop(scene, 'tacho_verde', { x: 3.2, z: -3.9, h: 1.1 });
 prop(scene, 'banco2', { x: -2.6, z: -3.7, l: 1.8 });
 
-// --- la cocina (a la derecha) ---
-const K = 9;                                                       // centro de la cocina
-// exhibidora de bebidas (puerta de vidrio con latas y botellas)
-box(1.2, 2.2, 0.8, M({ color: '#b02a2a' }), K - 3.2, 1.1, 0.55);
-box(1.0, 1.7, 0.02, M({ color: '#203034', emissive: '#304448' }), K - 3.2, 1.2, 0.96);
+// --- la cocina: contra la pared de atrás, todo junto (te das vuelta desde la ventanilla) ---
+const ZK = 5.55;                                                    // frente de los muebles
+box(0.2, 4, 6.2, azul, 4.5, 2, 3);                                  // pared que cierra el local a la derecha
+// heladera de bebidas con puerta de vidrio: latitas y botellas
+const hb = new THREE.Group(); hb.position.set(-3.0, 0, ZK + 0.3); scene.add(hb);
+const hbBody = M({ color: '#e8e4dc' });
+[[1.15, 0.12, 0.75, 0, 0.06], [1.15, 0.25, 0.75, 0, 2.08], [0.07, 2.2, 0.75, -0.54, 1.1], [0.07, 2.2, 0.75, 0.54, 1.1], [1.15, 2.2, 0.05, 0, 1.1, 0.35]].forEach(([w, h, d, x, y, z = 0]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), hbBody); m.position.set(x, y, z); hb.add(m); });
+const hbIn = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.9), M({ color: '#cfe4ea', emissive: '#a8d0dc', emissiveIntensity: 0.6 })); hbIn.position.set(0, 1.1, 0.3); hbIn.rotation.y = Math.PI; hb.add(hbIn);
+for (let i = 0; i < 5; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.02, 0.6), M({ color: '#b8c0c4' })); st.position.set(0, 0.35 + i * 0.36, 0); hb.add(st); }
+const vidrio = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 1.95), new THREE.MeshBasicMaterial({ color: '#d8f0f8', transparent: true, opacity: 0.14, depthWrite: false })); vidrio.position.set(0, 1.1, -0.37); vidrio.rotation.y = Math.PI; hb.add(vidrio);
+const manija = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.6, 0.05), M({ color: '#8a8a8a' })); manija.position.set(0.42, 1.2, -0.4); hb.add(manija);
+const cartelHel = textTexture(40, 8, (g) => { g.fillStyle = '#2a6ab0'; g.fillRect(0, 0, 40, 8); g.fillStyle = '#fff'; g.font = 'bold 7px monospace'; g.textAlign = 'center'; g.fillText('BEBIDAS', 20, 7); });
+const ch = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.2), M({ map: cartelHel, emissive: '#ffffff', emissiveMap: cartelHel, emissiveIntensity: 0.5 })); ch.position.set(0, 2.08, -0.38); ch.rotation.y = Math.PI; hb.add(ch);
+const hbLuz = new THREE.PointLight('#d8f0ff', 2, 2.2, 1.5); hbLuz.position.set(-3.0, 1.2, ZK - 0.3); scene.add(hbLuz);
 const latas = new THREE.Group(); scene.add(latas);
-function drawLatas() {
+function drawLatas() {   // cada fila es una bebida: botellas (agua, cerveza) o latitas
   latas.clear();
   Object.entries(BEBIDAS).forEach(([k, b], fila) => {
+    const botella = k === 'agua' || k === 'cerveza';
     for (let i = 0; i < Math.min(5, S.bebidas[k]); i++) {
-      const lata = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, k === 'cerveza' ? 0.26 : 0.18, 8), M({ color: b.c, emissive: b.c, emissiveIntensity: 0.2 }));
-      lata.position.set(K - 3.55 + i * 0.17, 1.95 - fila * 0.32, 0.92); latas.add(lata);
+      const g = new THREE.Group(), mat = M({ color: b.c, emissive: b.c, emissiveIntensity: 0.15, ...(k === 'agua' ? { transparent: true, opacity: 0.75 } : {}) });
+      if (botella) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.22, 8), mat); c.position.y = 0.11; g.add(c); const cu = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.045, 0.09, 6), mat); cu.position.y = 0.26; g.add(cu); }
+      else { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.15, 8), mat); c.position.y = 0.075; g.add(c); const tapa = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.01, 8), M({ color: '#c8c8c8' })); tapa.position.y = 0.155; g.add(tapa); }
+      g.position.set(-3.38 + i * 0.18, 0.37 + (4 - fila) * 0.36, ZK + 0.12); latas.add(g);
     }
   });
 }
-const cartelHel = textTexture(40, 8, (g) => { g.fillStyle = '#b02a2a'; g.fillRect(0, 0, 40, 8); g.fillStyle = '#fff'; g.font = 'bold 7px monospace'; g.fillText('BEBIDAS', 6, 7); });
-plane(1.0, 0.2, M({ map: cartelHel, emissive: '#ffffff', emissiveMap: cartelHel, emissiveIntensity: 0.5 }), K - 3.2, 2.12, 0.97);
-prop(scene, 'cocina_horno', { x: K - 1.8, z: 0.55, h: 1.05 });
-prop(scene, 'mesada', { x: K, z: 0.55, h: 1.0, l: 1.5 });
-prop(scene, 'alacena', { x: K, y: 2.1, z: 0.35, l: 1.6 });
-box(0.45, 0.12, 0.3, M({ color: '#d8c8a0' }), K - 0.35, 1.08, 0.6);            // paquete de tapas
-[['#b8702e', -0.05], ['#d8b060', 0.12], ['#e0c88a', 0.29], ['#a89048', 0.46]].forEach(([c, dx]) => box(0.14, 0.16, 0.14, M({ color: c }), K + dx, 1.1, 0.55));  // paquetes de relleno
-prop(scene, 'mesa_trabajo', { x: K + 2.0, z: 0.6, h: 0.95, l: 1.4 });
-prop(scene, 'monitor', { x: K + 2.0, y: 0.95, z: 0.55, h: 0.45 });
-prop(scene, 'teclado', { x: K + 2.0, y: 0.95, z: 0.85, l: 0.45 });
-prop(scene, 'heladera2', { x: K + 3.4, z: 0.55, h: 2.1 });                      // freezer
-prop(scene, 'estante_metal', { x: K + 3.8, z: 4.5, h: 2 });
-const kLight = new THREE.PointLight('#fff4e0', 12, 9, 1.2); kLight.position.set(K, 3.5, 2.5); scene.add(kLight);
+// heladera común: rellenos, tapas y empanadas congeladas
+prop(scene, 'heladera2', { x: -1.85, z: ZK + 0.3, h: 2.1, ry: Math.PI });
+// mesada larga de acero con la tabla en el medio
+prop(scene, 'mesada', { x: -0.55, z: ZK + 0.25, h: 1.0, l: 1.5, ry: Math.PI });
+box(1.9, 0.95, 0.7, M({ color: '#8a8c90', metalness: 0.35, roughness: 0.45 }), 1.15, 0.475, ZK + 0.3);
+box(3.5, 0.06, 0.75, M({ color: '#c8cacc', metalness: 0.5, roughness: 0.35 }), 0.4, 1.0, ZK + 0.28);   // tapa de acero continua
+box(0.7, 0.04, 0.45, M({ color: '#b8925a' }), 0.4, 1.05, ZK + 0.2);                                        // tabla de madera
+box(0.4, 0.08, 0.28, M({ color: '#e4d8b8' }), -0.35, 1.07, ZK + 0.25);                                     // pila de tapas
+[['#b8702e', 0.95], ['#d8b060', 1.15], ['#e0c88a', 1.35], ['#a89048', 1.55]].forEach(([c, x]) => {        // bowls de relleno
+  const bw = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.07, 8), M({ color: '#d8d8d8' })); bw.position.set(x, 1.065, ZK + 0.2); scene.add(bw);
+  const rl = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.02, 8), M({ color: c })); rl.position.set(x, 1.1, ZK + 0.2); scene.add(rl);
+});
+prop(scene, 'alacena', { x: 0.4, y: 2.1, z: ZK + 0.45, l: 1.8, ry: Math.PI });
+// horno al lado de la mesada
+prop(scene, 'cocina_horno', { x: 2.65, z: ZK + 0.25, h: 1.05, ry: Math.PI });
+// compu para pedir mercadería
+prop(scene, 'mesa_trabajo', { x: 3.75, z: ZK + 0.3, h: 0.95, l: 1.0, ry: Math.PI });
+prop(scene, 'monitor', { x: 3.75, y: 0.95, z: ZK + 0.35, h: 0.42, ry: Math.PI });
+prop(scene, 'teclado', { x: 3.75, y: 0.95, z: ZK + 0.05, l: 0.42, ry: Math.PI });
+const kLight = new THREE.PointLight('#fff4e0', 12, 8, 1.2); kLight.position.set(0.4, 3.5, 4.3); scene.add(kLight);
 
 // --- Sergio, el dueño ---
 const byId = Object.fromEntries(CHARACTERS.map((c) => [c.id, c]));
@@ -197,11 +216,13 @@ const VIEWS = {
   afuera: { pos: v3(0, 2.7, -9.5), look: v3(0, 1.7, 0), vel: 0.6 },
   ventana: { pos: v3(0, 2.3, 3.3), look: v3(0, 1.35, -0.6) },
   jefe: { pos: v3(-0.4, 2.2, 4.6), look: v3(-3.0, 1.9, 2.5), vel: 1.2 },
-  cocina: { pos: v3(K, 2.45, 5.9), look: v3(K, 1.3, 0.7) },
+  cocina: { pos: v3(0.4, 2.45, 0.45), look: v3(0.4, 1.2, 6.0) },
 };
 let view = 'afuera';
-const camPos = VIEWS.afuera.pos.clone(), camLook = VIEWS.afuera.look.clone();
-function goView(v) { view = v; emit('view:' + v); refreshHot(); }
+const camPos = VIEWS.afuera.pos.clone();
+const dirDe = (V) => { const d = V.look.clone().sub(V.pos); return { yaw: Math.atan2(d.x, d.z), pitch: Math.atan2(d.y, Math.hypot(d.x, d.z)) }; };
+let camYaw = dirDe(VIEWS.afuera).yaw, camPitch = dirDe(VIEWS.afuera).pitch;
+function goView(v) { view = v; if (v !== 'ventana' && !onNext) $('talk').style.display = 'none'; emit('view:' + v); refreshHot(); }
 
 // ================== interfaz ==================
 const $ = (id) => document.getElementById(id);
@@ -221,11 +242,11 @@ function addTray(k) { S.bandeja[k] = (S.bandeja[k] || 0) + 1; updateTray(); setT
 
 // --- puntos tocables sobre la escena ---
 const HOTS = {
-  heladera: { view: 'cocina', at: v3(K - 3.2, 2.4, 0.9), label: '🥤 Bebidas', open: () => openHeladera() },
-  horno: { view: 'cocina', at: v3(K - 1.8, 1.35, 0.9), label: '🔥 Horno', open: () => openHorno() },
-  mesada: { view: 'cocina', at: v3(K, 1.45, 0.8), label: '🫓 Mesada', open: () => openMesada() },
-  compu: { view: 'cocina', at: v3(K + 2.0, 1.75, 0.6), label: '💻 Compu', open: () => openCompu() },
-  freezer: { view: 'cocina', at: v3(K + 3.4, 2.3, 0.8), label: '🧊 Freezer', open: () => openFreezer() },
+  heladera: { view: 'cocina', at: v3(-3.0, 2.35, ZK - 0.1), label: '🥤 Bebidas', open: () => openHeladera() },
+  horno: { view: 'cocina', at: v3(2.65, 1.35, ZK - 0.1), label: '🔥 Horno', open: () => openHorno() },
+  mesada: { view: 'cocina', at: v3(0.4, 1.4, ZK - 0.1), label: '🫓 Mesada', open: () => openMesada() },
+  compu: { view: 'cocina', at: v3(3.75, 1.7, ZK), label: '💻 Compu', open: () => openCompu() },
+  freezer: { view: 'cocina', at: v3(-1.85, 2.25, ZK - 0.1), label: '🧊 Heladera', open: () => openFreezer() },
 };
 let highlight = null;
 const hotEls = {};
@@ -397,13 +418,13 @@ function openCompu() {
 // ================== clientes ==================
 const CLIENTES = [
   { id: 'ernesto', nombre: 'Ernesto', pedido: { carne: 1, cebolla: 1, cola: 1 }, paciencia: Infinity,
-    hola: 'Buenas noches… ¿Usted es nuevo? No me acuerdo de su olor.', pide: 'Una de carne, una de cebolla y una cola, por favor.',
+    hola: 'Buenas noches… ¿Usted es nuevo? No me acuerdo de su olor.', pide: 'Deme una de carne, una de cebolla y una cola.',
     gracias: 'Gracias. Muy… prolijo el repulgue.', mal: 'Esto no es lo que pedí. Pero bueno, sos nuevo.' },
   { id: 'perro-ia', nombre: 'Comisario Benítez', pedido: { jyq: 2, agua: 1 }, paciencia: 70,
-    hola: 'Buenas. Ronda de rutina.', pide: 'Dos de jamón y queso y un agua. Y míreme a los ojos cuando le hablo.',
+    hola: 'Buenas. Ronda de rutina.', pide: 'Dos de jamón y queso y un agua. Y míreme a los ojos.',
     gracias: 'Bien. Lo tengo en la mira, ¿eh? Es un decir.', mal: 'Mmm. Esto no es lo que le pedí. Anotado.' },
-  { id: 'cuervo-ia', nombre: 'Zahir', pedido: { verdura: 2, cerveza: 1 }, paciencia: 80,
-    hola: 'Psst. Vos. El nuevo.', pide: 'Dos de verdura y una cerveza. Y no le cuentes a nadie que vine.',
+  { id: 'cuervo-ia', nombre: 'Zahir', misterioso: true, pedido: { verdura: 2, cerveza: 1 }, paciencia: 80,
+    hola: 'Psst. Vos. El nuevo. ¿Sabés lo que quiero?', pide: 'Dos de verdura y una cerveza. Y no le cuentes a nadie que vine.',
     gracias: 'Te debo una. O vos me debés una. Ya vamos a ver.', mal: '¿Me estás cargando? Esto no es lo mío.' },
 ];
 let cliente = null, colaIdx = 0;
@@ -417,12 +438,13 @@ function nuevoCliente() {
 }
 function clienteEnVentana() {
   cliente.estado = 'ventana'; cliente.inst.group.rotation.y = 0;
-  decir(cliente.d.nombre, cliente.d.hola, opcionesCliente());
+  if (cliente.d.misterioso) decir(cliente.d.nombre, cliente.d.hola, opcionesCliente());   // los raros hay que sacarles el pedido
+  else { cliente.preguntado = true; mostrarTicket(); decir(cliente.d.nombre, `${cliente.d.hola} ${cliente.d.pide}`, [], null, 6500); }
   emit('cliente:ventana');
 }
 function opcionesCliente() {
   const o = [];
-  if (!cliente.preguntado) o.push(['¿Qué va a llevar?', () => { cliente.preguntado = true; mostrarTicket(); decir(cliente.d.nombre, cliente.d.pide, opcionesCliente()); emit('preguntar'); }]);
+  if (!cliente.preguntado) o.push(['¿Qué va a llevar?', () => { cliente.preguntado = true; mostrarTicket(); decir(cliente.d.nombre, cliente.d.pide, [], null, 6500); emit('preguntar'); }]);
   else {
     if (!cliente.espero) o.push(['Espere un momentito', () => { cliente.espero = true; cliente.paciencia += 40; decir(cliente.d.nombre, 'Bueno… pero no tarde mucho.', opcionesCliente()); emit('esperar'); }]);
     o.push(['No hay de eso', () => {
@@ -437,7 +459,17 @@ function opcionesCliente() {
 }
 function mostrarTicket() {
   $('ticket').style.display = 'block';
-  $('ticketList').innerHTML = Object.entries(cliente.pedido).map(([k, n]) => `${n}× ${nombre(k)}`).join('<br>');
+  $('ticketList').innerHTML = `<b>${cliente.d.nombre}</b><br>` + Object.entries(cliente.pedido).map(([k, n]) => `${n}× ${nombre(k)}`).join('<br>');
+  const ops = $('ticketOps'); ops.innerHTML = '';
+  if (!cliente.espero) { const b = document.createElement('button'); b.textContent = '✋ Que espere'; b.onclick = (e) => { e.stopPropagation(); cliente.espero = true; cliente.paciencia += 40; decir(cliente.d.nombre, 'Bueno… pero no tarde mucho.', [], null, 2500); mostrarTicket(); emit('esperar'); }; ops.appendChild(b); }
+  const nh = document.createElement('button'); nh.textContent = '🚫 No hay'; nh.onclick = (e) => {
+    e.stopPropagation();
+    const falta = Object.keys(cliente.pedido).filter((k) => SABORES[k] && !S.vitrina[k] && !(S.bandeja[k] >= cliente.pedido[k]));
+    if (!falta.length) return decir(cliente.d.nombre, '¿Cómo que no? Si lo veo desde acá.', [], null, 2500);
+    falta.forEach((k) => delete cliente.pedido[k]);
+    if (!Object.keys(cliente.pedido).length) { $('ticket').style.display = 'none'; decir(cliente.d.nombre, 'Entonces nada. Chau.', [], null, 2500); return irse(false); }
+    mostrarTicket(); decir(cliente.d.nombre, 'Ufa. Bueno, entonces lo otro nomás.', [], null, 2500);
+  }; ops.appendChild(nh);
 }
 $('deliver').onclick = () => {
   if (!cliente || cliente.estado !== 'ventana') return toast('No hay nadie en la ventanilla');
@@ -447,7 +479,7 @@ $('deliver').onclick = () => {
   for (const [k, n] of Object.entries(cliente.pedido)) { const dado = Math.min(n, S.bandeja[k] || 0); cobro += dado * precio(k); if (dado < n) ok = false; }
   for (const [k, n] of Object.entries(S.bandeja)) if (n > (cliente.pedido[k] || 0)) ok = false;
   S.bandeja = {}; updateTray(); drawPlato(); $('ticket').style.display = 'none';
-  decir(cliente.d.nombre, ok ? cliente.d.gracias : cliente.d.mal, []);
+  decir(cliente.d.nombre, ok ? cliente.d.gracias : cliente.d.mal, [], null, 3500);
   if (!ok) cobro = Math.round(cobro * 0.6);
   cliente.cobro = cobro; cliente.estado = 'paga';
   const c = $('cash'); c.textContent = `💵 ${fmt(cobro)} — tocá para cobrar`; c.style.display = 'block';
@@ -457,9 +489,19 @@ $('cash').onclick = () => {
   $('cash').style.display = 'none'; S.hoy += cliente.cobro; updateMoney(); toast(`+${fmt(cliente.cobro)} a la caja`);
   emit('cobrar'); irse(true);
 };
-function irse() { if (!cliente) return; cliente.estado = 'se_va'; cliente.inst.group.rotation.y = -Math.PI / 2; setTimeout(() => { $('talk').style.display = 'none'; }, 1800); }
+function irse() { if (!cliente) return; cliente.estado = 'se_va'; cliente.inst.group.rotation.y = -Math.PI / 2; }
 
+// persiana de la ventanilla (al final del turno se baja)
+const persiana = box(3.4, 1.4, 0.05, texMat(TEX.chapa(), 2, 1, { metalness: 0.3, roughness: 0.6 }), 0, 3.4, -0.17);
+let cierreT0 = null;
 function finDelTurno() {
+  if (cierreT0 === null) {   // primero: bajar la persiana, apagar y volver al hotel
+    goView('ventana'); $('ticket').style.display = 'none'; $('tray').style.display = 'none'; $('talk').style.display = 'none';
+    toast('Fin del turno: bajás la persiana…', 2600); cierreT0 = clock.getElapsedTime();
+    setTimeout(() => { $('negro').style.display = 'flex'; $('negro').textContent = 'Bajé la persiana, apagué las luces y volví caminando al hotel.'; }, 3200);
+    setTimeout(() => { $('negro').style.display = 'none'; finDelTurno(); }, 7200);
+    return;
+  }
   const total = S.hoy - ALQUILER - HOTEL;
   S.ahorros += total; updateMoney();
   const bien = S.ahorros >= 0;
@@ -471,7 +513,9 @@ function finDelTurno() {
 
 // ================== diálogo y tutorial de Sergio ==================
 let onNext = null, locked = true;
-function decir(who, text, opts = [], next = null) {
+let talkTimer = null;
+function decir(who, text, opts = [], next = null, ms = 0) {   // ms: se borra sola (la charla es en el momento)
+  clearTimeout(talkTimer); if (ms) talkTimer = setTimeout(() => { if (!onNext) $('talk').style.display = 'none'; }, ms);
   $('talk').style.display = 'block'; $('who').textContent = who; $('line').textContent = text;
   $('opts').innerHTML = ''; opts.forEach(([label, fn]) => { const b = document.createElement('button'); b.textContent = label; b.onclick = (e) => { e.stopPropagation(); fn(); }; $('opts').appendChild(b); });
   onNext = next; $('next').style.display = next ? '' : 'none';
@@ -527,19 +571,18 @@ async function tutorial() {
   await jefe('¡Llegaste! Bienvenido a la Casa de Empanadas. Yo soy Sergio, el dueño.');
   await jefe('Vos atendés por la ventanilla. Abajo está la vitrina… casi vacía: queda UNA de carne. Hoy te enseño todo: armar, hornear y recalentar.', { vista: 'ventana' });
   nuevoCliente();
-  await jefe('Ahí viene tu primer cliente. Esperá que llegue a la ventanilla.', { vista: 'ventana', until: 'cliente:ventana', pista: 'Esperá: el cliente está caminando hasta la ventanilla.' });
-  await jefe('Preguntale qué quiere.', { vista: null, until: 'preguntar', pista: 'Tocá "¿Qué va a llevar?" abajo.' });
+  await jefe('Ahí viene tu primer cliente. Escuchá lo que pide: queda anotado en el ticket de arriba.', { vista: 'ventana', until: 'cliente:ventana', pista: 'Esperá: el cliente está caminando hasta la ventanilla.' });
   await jefe('La de carne está en la vitrina: tocala (o arrastrala) y va a la bandeja de arriba del mostrador.', { vista: null, hl: 'vitrina', until: 'tray:carne', pista: 'Tocá la empanada de carne de la vitrina.' });
-  await jefe('De cebolla no hay. Pedile que espere: la vas a hacer vos.', { vista: null, until: 'esperar', pista: 'Tocá "Espere un momentito".' });
-  await jefe('Vamos a la cocina, con la flecha de la derecha.', { vista: null, hl: 'toKitchen', until: 'view:cocina', pista: 'Tocá la flecha → de la derecha.' });
+  await jefe('De cebolla no hay. Pedile que espere: la vas a hacer vos.', { vista: null, until: 'esperar', pista: 'Tocá "✋ Que espere" en el ticket de arriba a la derecha.' });
+  await jefe('La cocina está atrás tuyo: date vuelta con el botón de la derecha.', { vista: null, hl: 'toKitchen', until: 'view:cocina', pista: 'Tocá el botón ↻ de la derecha.' });
   await jefe('En la mesada se arman las empanadas. Tocá la mesada.', { vista: null, hl: 'mesada', until: 'open:mesada', pista: 'Tocá el botón "Mesada".' });
   await jefe('Agarrá una tapa…', { vista: null, until: 'tapa', pista: 'Tocá el paquete de tapas.' });
   await jefe('…ponele relleno de cebolla…', { vista: null, until: 'relleno:cebolla', pista: 'Tocá "Cebolla y queso".' });
   await jefe('…y hacé el repulgue pasando el dedo por el borde.', { vista: null, until: 'armada', pista: 'Pasá el dedo por los puntitos del borde, o tocalos uno por uno.' });
   await jefe('¡Linda! Ahora al horno: metela.', { vista: null, hl: 'horno', until: 'horno:meter', pista: 'Tocá "Horno" y después la empanada de cebolla.' });
   closePanel();
-  await jefe('Mientras se cocina: en el freezer hay empanadas congeladas. Sacá una de jamón y queso.', { vista: null, hl: 'freezer', until: 'freezer:jyq', pista: 'Tocá "Freezer" y después "Jamón y queso".' });
-  await jefe('Otra más, así llenamos la vitrina.', { vista: null, until: 'freezer:jyq', pista: 'Tocá otra vez "Jamón y queso" en el freezer.' });
+  await jefe('Mientras se cocina: en la heladera hay empanadas congeladas. Sacá una de jamón y queso.', { vista: null, hl: 'freezer', until: 'freezer:jyq', pista: 'Tocá "Heladera" y después "Jamón y queso".' });
+  await jefe('Otra más, así llenamos la vitrina.', { vista: null, until: 'freezer:jyq', pista: 'Tocá otra vez "Jamón y queso" en la heladera.' });
   closePanel();
   await jefe('Las congeladas se recalientan en el horno. Metelas.', { vista: null, hl: 'horno', until: 'horno:meter', pista: 'Tocá "Horno" y metelas.', cond: () => !S.crudas.some((c) => c.cong) });
   closePanel();
@@ -547,7 +590,7 @@ async function tutorial() {
   closePanel();
   if (!S.vitrina.cebolla) await jefe('Fijate el horno: sacá las que estén doradas. Van directo a la vitrina.', { vista: null, hl: 'horno', until: 'horno:sacar', pista: 'Tocá "Horno" y sacá la de cebolla cuando diga ¡Lista!', cond: () => S.vitrina.cebolla > 0 });
   closePanel();
-  await jefe('Ahora volvé a la ventanilla con la flecha de la izquierda.', { vista: null, hl: 'toWindow', until: 'view:ventana', pista: 'Tocá la flecha ← de la izquierda.' });
+  await jefe('Ahora date vuelta a la ventanilla.', { vista: null, hl: 'toWindow', until: 'view:ventana', pista: 'Tocá el botón ↻ de la izquierda.' });
   await jefe('Poné la de cebolla en la bandeja y tocá "Entregar".', { vista: null, hl: 'vitrina', until: 'entregar', pista: 'Tocá la empanada de cebolla de la vitrina y después "Entregar" arriba a la izquierda.' });
   await jefe('Ahora cobrale: tocá la plata y va a la caja.', { vista: null, until: 'cobrar', pista: 'Tocá el botón verde con la plata.' });
   await jefe('¡Muy bien! Al final de la noche se paga el alquiler del local y tu pieza del hotel con lo que hiciste. Si no te alcanza… repetís la noche.', { vista: 'jefe' });
@@ -565,8 +608,12 @@ px.renderer.setAnimationLoop(() => {
   const t = clock.getElapsedTime(), dt = Math.min(0.1, t - last); last = t;
   // cámara
   const V = VIEWS[view];
-  const vv = V.vel ?? 3; camPos.lerp(V.pos, Math.min(1, dt * vv)); camLook.lerp(V.look, Math.min(1, dt * vv * 1.15));
-  camera.position.copy(camPos); camera.position.y += Math.sin(t * 0.8) * 0.01; camera.lookAt(camLook);
+  const vv = V.vel ?? 3, td = dirDe(V);
+  camPos.lerp(V.pos, Math.min(1, dt * vv));
+  let dy = td.yaw - camYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+  camYaw += dy * Math.min(1, dt * vv * 1.15); camPitch += (td.pitch - camPitch) * Math.min(1, dt * vv * 1.15);
+  camera.position.copy(camPos); camera.position.y += Math.sin(t * 0.8) * 0.01;
+  camera.lookAt(camera.position.x + Math.sin(camYaw) * Math.cos(camPitch), camera.position.y + Math.sin(camPitch), camera.position.z + Math.cos(camYaw) * Math.cos(camPitch));
   // horno
   for (const h of S.horno) h.t += dt;
   if (panelOpen === 'horno') {
@@ -589,7 +636,7 @@ px.renderer.setAnimationLoop(() => {
     } else if (cliente.estado === 'ventana' && cliente.paciencia !== Infinity && cliente.preguntado) {
       cliente.paciencia -= dt;
       $('pac').style.width = Math.max(0, cliente.paciencia / 80 * 100) + '%';
-      if (cliente.paciencia <= 0) { $('ticket').style.display = 'none'; decir(cliente.d.nombre, '¡Me cansé de esperar! Me voy.', []); irse(false); }
+      if (cliente.paciencia <= 0) { $('ticket').style.display = 'none'; decir(cliente.d.nombre, '¡Me cansé de esperar! Me voy.', [], null, 3000); irse(false); }
     }
     cliente?.inst.update?.(t);
   }
@@ -600,16 +647,18 @@ px.renderer.setAnimationLoop(() => {
   for (const [id, h] of Object.entries(HOTS)) {
     if (hotEls[id].style.display === 'none') continue;
     tmp.copy(h.at).project(camera);
-    hotEls[id].style.left = Math.min(93, Math.max(7, (tmp.x + 1) / 2 * 100)) + '%'; hotEls[id].style.top = Math.min(85, Math.max(18, (1 - tmp.y) / 2 * 100)) + '%';
+    const L = Math.round(Math.min(93, Math.max(7, (tmp.x + 1) / 2 * 100)) * 2) / 2 + '%', T = Math.round(Math.min(85, Math.max(18, (1 - tmp.y) / 2 * 100)) * 2) / 2 + '%';   // redondeado: los botones no tiemblan
+    if (hotEls[id].style.left !== L) hotEls[id].style.left = L; if (hotEls[id].style.top !== T) hotEls[id].style.top = T;
   }
   if (Math.floor(t * 2) !== Math.floor((t - dt) * 2)) refreshHot();
-  farol.intensity = 8 + (Math.random() < 0.01 ? -6 : 0);
+  farol.intensity = 5 + (Math.random() < 0.01 ? -4 : 0);
+  if (cierreT0 !== null) { const k = Math.min(1, (t - cierreT0) / 2.2); persiana.position.y = 3.4 - (3.4 - 1.85) * k * k * (3 - 2 * k); }
   px.render(scene, camera);
 });
 updateMoney(); updateTray(); refreshHot(); drawPlato();
 $('hud').style.display = 'none';
 tutorial();
-window.debug = { S, emit, goView, dondeEmpanada(k) {   // para las pruebas: dónde está en pantalla una empanada de la vitrina
+window.debug = { S, emit, goView, fin: () => finDelTurno(), dondeEmpanada(k) {   // para las pruebas: dónde está en pantalla una empanada de la vitrina
   const e = vitrinaGroup.children.find((o) => o.userData.sabor === k); if (!e) return null;
   const p = e.getWorldPosition(new THREE.Vector3()).project(camera), r = px.renderer.domElement.getBoundingClientRect();
   return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height };
