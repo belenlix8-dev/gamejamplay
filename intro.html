@@ -23,6 +23,8 @@
   #title { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 4%; background: #000; }
   #title h1 { margin: 0; font-weight: normal; font-size: clamp(30px, 12vmin, 110px); letter-spacing: .15em; color: #d8a24a; }
   #title a { font-size: clamp(16px, 5vmin, 40px); color: #e8dcc4; border: 2px solid #8a7a6a; border-radius: 6px; padding: .1em .8em; text-decoration: none; }
+  #polaroid { position: absolute; inset: 0; width: 100%; height: 100%; display: none; image-rendering: pixelated; pointer-events: none; animation: sube .9s ease-out; }
+  @keyframes sube { from { transform: translateY(30%) rotate(-6deg); opacity: 0; } }
   #rotate { display: none; padding: 12px; font-size: 20px; text-align: center; opacity: .8; }
   @media (orientation: portrait) { #rotate { display: block; } }
 </style>
@@ -33,6 +35,7 @@
 <body>
 <div id="stage">
   <button id="skip">Saltar ▸▸</button>
+  <canvas id="polaroid"></canvas>
   <div id="dialog" class="box"><div id="who"></div><div id="line"></div><div class="arrow">▼</div></div>
   <div id="title"><h1>NOCHE 1</h1><a href="./local.html">Empezar turno</a></div>
 </div>
@@ -161,6 +164,7 @@ for (let i = 0; i < 26; i++) {
   pasan.push(g);
 }
 for (let i = 0; i < 14; i++) { const poste = box(0.1, 1.0, 0.1, M({ color: '#6a5a4a' }), X0 - 50 + i * 8, 0.5, 3.9); pasan.push(poste); }
+for (let i = 0; i < 28; i++) pasan.push(prop(scene, 'guardarrail', { x: X0 - 55 + i * 4, z: -3.9, l: 4.05 }));
 // montañas a lo lejos y la luna
 for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.ConeGeometry(9 + i % 3 * 3, 6 + i % 2 * 3, 5), M({ color: '#1c2236', fog: false })); m.position.set(X0 - 40 + i * 17, 2.5, -34); scene.add(m); }
 const luna0 = new THREE.Mesh(new THREE.CircleGeometry(2.2, 14), new THREE.MeshBasicMaterial({ color: '#c8d8d4', fog: false })); luna0.position.set(X0 + 10, 10, -30); scene.add(luna0);
@@ -195,17 +199,71 @@ let cartelLlega = false, velRuta = 9;
   });
   const pn = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 1.1), M({ map: nombre })); pn.position.set(0, 2.7, 0.06); bienv.add(pn);
   b(2.9, 1.05, 0.06, madOsc, 0, 1.45, 0);                                                 // tablero de avisos
-  const aviso = (w, h, draw, x, y, rz) => { const t = textTex(Math.round(w * 80), Math.round(h * 80), draw); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), M({ map: t })); m.position.set(x, y, 0.04); m.rotation.z = rz; bienv.add(m); };
-  const papel = (bg, lines) => (g, W2, H2) => { g.fillStyle = bg; g.fillRect(0, 0, W2, H2); g.textAlign = 'center'; lines.forEach(([t, c, sz, y]) => { g.fillStyle = c; g.font = `bold ${sz}px monospace`; g.fillText(t, W2 / 2, y); }); };
-  aviso(0.62, 0.62, (g, w, h) => { g.drawImage(prohibidoTex().image, 0, 0, w, h); }, -1.0, 1.5, 0.05);
-  aviso(0.6, 0.72, papel('#f0d8a0', [['GRAN FIESTA', '#a82020', 7, 10], ['DE LA', '#2a1a10', 6, 19], ['EMPANADA', '#a82020', 8, 29], ['Sáb 14 · Plaza', '#2a1a10', 5, 41], ['banda en vivo', '#2a1a10', 5, 49], ['¡traiga hambre!', '#2a1a10', 5, 55]]), -0.3, 1.45, -0.04);
-  aviso(0.58, 0.5, papel('#d8e0e8', [['FERIADO', '#2a4a8a', 8, 11], ['Día del Hocico', '#1a1a1a', 5, 21], ['lunes 16', '#1a1a1a', 5, 29], ['comercios cerrados', '#1a1a1a', 4, 36]]), 0.38, 1.62, 0.03);
-  aviso(0.48, 0.6, (g) => {
-    g.fillStyle = '#e4dcc4'; g.fillRect(0, 0, 38, 48); g.fillStyle = '#2a1a10'; g.font = 'bold 7px monospace'; g.textAlign = 'center'; g.fillText('SE BUSCA', 19, 8);
-    g.fillStyle = '#c8b898'; g.fillRect(9, 11, 20, 20); g.fillStyle = '#2a2420'; g.fillRect(16, 13, 6, 6); g.fillRect(14, 19, 10, 12);
-    g.fillStyle = '#a82020'; g.font = 'bold 6px monospace'; g.fillText('HUMANO', 19, 39); g.fillStyle = '#2a1a10'; g.fillText('$ 500', 19, 46);
+  const aviso = (w, h, draw, x, y, rz) => { const t = textTex(Math.round(w * 100), Math.round(h * 100), draw); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), M({ map: t })); m.position.set(x, y, 0.04); m.rotation.z = rz; bienv.add(m); };
+  // papel con sombra, borde, cinta y chinche
+  const base = (g, W2, H2, bg, borde) => {
+    g.fillStyle = bg; g.fillRect(0, 0, W2, H2);
+    g.fillStyle = 'rgba(0,0,0,.08)'; for (let i = 0; i < 40; i++) g.fillRect((i * 37) % W2, (i * 53) % H2, 1, 1);   // manchitas
+    g.strokeStyle = borde; g.lineWidth = 1.5; g.strokeRect(2.5, 2.5, W2 - 5, H2 - 5);
+    g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, H2 - 2, W2, 2); g.fillRect(W2 - 2, 0, 2, H2);
+  };
+  const cinta = (g, x, y, rot) => { g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = 'rgba(225,215,170,.75)'; g.fillRect(-7, -2.5, 14, 5); g.restore(); };
+  const chinche = (g, x, y, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, 2, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(x - 1, y - 1, 1, 1); };
+  const txt = (g, t, x, y, sz, c, font = 'monospace', bold = true) => { g.fillStyle = c; g.font = `${bold ? 'bold ' : ''}${sz}px ${font}`; g.textAlign = 'center'; g.fillText(t, x, y); };
+  // 1) PROHIBIDO HUMANOS: cartel municipal
+  aviso(0.6, 0.66, (g, W2, H2) => {
+    base(g, W2, H2, '#efe6cf', '#8a2018');
+    g.fillStyle = '#8a2018'; g.fillRect(4, 4, W2 - 8, 11); txt(g, 'MUNICIPALIDAD', W2 / 2, 12, 6, '#f6ecd4');
+    g.strokeStyle = '#c02a1e'; g.lineWidth = 3.5; g.beginPath(); g.arc(W2 / 2, 33, 12, 0, 7); g.stroke();
+    g.fillStyle = '#1c1a1a'; g.beginPath(); g.arc(W2 / 2, 26, 2.6, 0, 7); g.fill(); g.fillRect(W2 / 2 - 3, 29, 6, 8); g.fillRect(W2 / 2 - 3, 37, 2, 6); g.fillRect(W2 / 2 + 1, 37, 2, 6);
+    g.strokeStyle = '#c02a1e'; g.beginPath(); g.moveTo(W2 / 2 - 8, 25); g.lineTo(W2 / 2 + 8, 41); g.stroke();
+    txt(g, 'PROHIBIDO', W2 / 2, 53, 8, '#1c1a1a'); txt(g, 'HUMANOS', W2 / 2, 61, 7, '#c02a1e');
+    chinche(g, 7, 7, '#d8d0b0'); chinche(g, W2 - 7, 7, '#d8d0b0');
+  }, -1.0, 1.5, 0.05);
+  // 2) Fiesta de la Empanada: guirnalda, empanada sonriente, estrellas
+  aviso(0.62, 0.78, (g, W2, H2) => {
+    const gr = g.createLinearGradient(0, 0, 0, H2); gr.addColorStop(0, '#f6d27a'); gr.addColorStop(1, '#e89a4a'); g.fillStyle = gr; g.fillRect(0, 0, W2, H2);
+    const cols = ['#c0302a', '#2a6ab0', '#3a9a4a', '#f0e0b0'];
+    for (let i = 0; i < 9; i++) { const x = 3 + i * 7; g.fillStyle = cols[i % 4]; g.beginPath(); g.moveTo(x, 4 + Math.sin(i / 8 * 3.14) * 3); g.lineTo(x + 6, 4 + Math.sin((i + 1) / 8 * 3.14) * 3); g.lineTo(x + 3, 11 + Math.sin(i / 8 * 3.14) * 3); g.fill(); }
+    txt(g, '¡GRAN FIESTA!', W2 / 2, 23, 8, '#8a1a14');
+    txt(g, 'de la Empanada', W2 / 2, 31, 6, '#3a1a10', 'serif');
+    g.fillStyle = '#c88a3a'; g.beginPath(); g.arc(W2 / 2, 48, 11, Math.PI, 0); g.fill(); g.fillRect(W2 / 2 - 11, 47, 22, 2);
+    g.fillStyle = '#a0682a'; for (let i = 0; i < 7; i++) g.fillRect(W2 / 2 - 10 + i * 3.2, 37 + Math.abs(i - 3) * 0.9, 2, 3);
+    g.fillStyle = '#2a1408'; g.fillRect(W2 / 2 - 4, 43, 2, 2); g.fillRect(W2 / 2 + 2, 43, 2, 2); g.fillRect(W2 / 2 - 2, 46, 4, 1);
+    g.fillStyle = '#fff4c0'; [[8, 40], [W2 - 9, 44], [12, 55], [W2 - 12, 58]].forEach(([x, y]) => { g.fillRect(x - 2, y, 5, 1); g.fillRect(x, y - 2, 1, 5); });
+    g.fillStyle = '#8a1a14'; g.fillRect(4, 58, W2 - 8, 10); txt(g, 'SÁB 14 · PLAZA', W2 / 2, 65, 6, '#fff0d0');
+    txt(g, 'banda en vivo · ¡traiga hambre!', W2 / 2, 75, 4.2, '#3a1a10');
+    cinta(g, W2 / 2, 1, 0.05);
+  }, -0.3, 1.45, -0.04);
+  // 3) Feriado: hoja de calendario
+  aviso(0.56, 0.56, (g, W2, H2) => {
+    base(g, W2, H2, '#f4f0e6', '#3a5a9a');
+    g.fillStyle = '#3a5a9a'; g.fillRect(3, 3, W2 - 6, 12); txt(g, 'FERIADO', W2 / 2, 12, 7.5, '#f4f0e6');
+    for (let i = 0; i < 4; i++) { g.fillStyle = '#8a8a8a'; g.fillRect(9 + i * 12, 1, 2, 5); }
+    txt(g, '16', W2 / 2, 36, 18, '#c02a1e', 'serif');
+    txt(g, 'LUNES', W2 / 2, 43, 5, '#3a3a3a');
+    txt(g, 'Día del Hocico', W2 / 2, 50, 5, '#1a1a1a', 'serif');
+    txt(g, 'comercios cerrados', W2 / 2, 54.5, 3.6, '#5a5a5a', 'monospace', false);
+  }, 0.38, 1.62, 0.03);
+  // 4) Se busca humano: cartel viejo con recompensa
+  aviso(0.5, 0.64, (g, W2, H2) => {
+    base(g, W2, H2, '#e2d4b0', '#4a3020');
+    g.fillStyle = 'rgba(120,80,40,.25)'; g.fillRect(0, 0, W2, 4); g.fillRect(0, H2 - 6, W2, 6);
+    txt(g, 'SE BUSCA', W2 / 2, 11, 8, '#2a1408', 'serif');
+    g.fillStyle = '#b8a47e'; g.fillRect(9, 14, W2 - 18, 26); g.strokeStyle = '#4a3020'; g.lineWidth = 1; g.strokeRect(9.5, 14.5, W2 - 19, 25);
+    g.fillStyle = '#2a2420'; g.beginPath(); g.arc(W2 / 2, 22, 4.5, 0, 7); g.fill(); g.beginPath(); g.ellipse(W2 / 2, 38, 9, 9, 0, Math.PI, 0); g.fill();
+    txt(g, '?', W2 / 2, 25, 6, '#b8a47e');
+    txt(g, 'HUMANO', W2 / 2, 48, 7, '#a01a14');
+    txt(g, 'RECOMPENSA $500', W2 / 2, 55, 4, '#2a1408');
+    txt(g, 'Patrulla Anti-Humanos', W2 / 2, 60.5, 3.2, '#4a3020', 'monospace', false);
+    chinche(g, W2 / 2, 3, '#c02a1e');
   }, 1.0, 1.45, -0.06);
-  aviso(0.5, 0.22, papel('#e8e4d8', [['TOQUE DE QUEDA', '#1a1a1a', 4, 8], ['para forasteros 3 AM', '#1a1a1a', 3, 15]]), 0.4, 1.15, 0.02);
+  // 5) Toque de queda
+  aviso(0.52, 0.24, (g, W2, H2) => {
+    base(g, W2, H2, '#1e1e22', '#e8c040');
+    for (let x = -10; x < W2; x += 8) { g.fillStyle = '#e8c040'; g.beginPath(); g.moveTo(x, H2); g.lineTo(x + 4, H2); g.lineTo(x + 8, H2 - 4); g.lineTo(x + 4, H2 - 4); g.fill(); }
+    txt(g, 'TOQUE DE QUEDA', W2 / 2, 10, 5.5, '#e8c040'); txt(g, 'forasteros: 3 AM', W2 / 2, 16.5, 4, '#e8e0d0', 'monospace', false);
+  }, 0.4, 1.12, 0.02);
   // farolito arriba del cartel
   b(0.08, 0.08, 0.7, hierro, 0, 3.45, 0.3); b(0.08, 0.35, 0.08, hierro, 0, 3.3, -0.02);
   const pant = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.18, 8, 1, true), M({ color: '#1e1e1e', side: THREE.DoubleSide })); pant.position.set(0, 3.38, 0.62); bienv.add(pant);
@@ -213,7 +271,7 @@ let cartelLlega = false, velRuta = 9;
   const luz = new THREE.SpotLight('#ffc070', 7, 6, 0.9, 0.7, 1.4); luz.position.set(0, 3.25, 0.65); luz.target.position.set(0, 1.6, 0); luz.userData.sceneId = -5; bienv.add(luz, luz.target);
   const halo = new THREE.PointLight('#ffb060', 1.2, 3.5, 1.5); halo.position.set(0, 2.6, 1.0); halo.userData.sceneId = -5; bienv.add(halo);
   // pastito y piedras al pie
-  prop(bienv, 'arbusto2', { x: -1.9, z: 0.2, h: 0.9 }); prop(bienv, 'arbusto1', { x: 1.8, z: 0.3, h: 0.7 });
+  prop(bienv, 'arbusto2', { x: -1.9, z: 0.2, h: 0.9 }); prop(bienv, 'cono', { x: 2.4, z: 0.9, h: 0.55, ry: 0.4 }); prop(bienv, 'cono', { x: 2.9, z: 0.5, h: 0.55 }); prop(bienv, 'valla', { x: -2.9, z: 0.6, l: 1.3, ry: 0.2 }); prop(bienv, 'arbusto1', { x: 1.8, z: 0.3, h: 0.7 });
 }
 
 // ================== ESCENA 1: el auto llega al barrio (x = 0) ==================
@@ -225,7 +283,25 @@ box(40, 0.14, 0.2, M({ color: '#8a3a30' }), X1, 0.07, 2.9);                     
 plane(40, 2, M({ map: vereda }), X1, 0.12, -4.4, -Math.PI / 2);                                         // vereda de enfrente
 box(40, 0.14, 0.2, M({ color: '#6a6a6e' }), X1, 0.07, -3.4);
 // casas del pueblo enfrente (nada de edificios: es un pueblo)
-[['casa4', -15, 0.05], ['casa1', -7.5, -0.04], ['casa5', 0.5, 0.03], ['casa6', 8.5, -0.05], ['casa3', 16.5, 0.04]].forEach(([n, x, ry]) => prop(scene, n, { x: X1 + x, z: -8.6, l: 6.6, ry }));
+[['casa4', -15, 0.05], ['casa1', -7.5, -0.04], ['casa6', 8.5, -0.05], ['casa3', 16.5, 0.04]].forEach(([n, x, ry]) => prop(scene, n, { x: X1 + x, z: -8.6, l: 6.6, ry }));
+// almacén y kiosco de barrio, de una planta, en el hueco del medio
+function almacen(x, w, nombre, colPared, colCartel) {
+  const h = 3.2, z = -6.2;
+  box(w, h, 2.6, texMat(TEX.revoque(colPared), w / 2.5, h / 2.5), x, h / 2, z - 1.0);
+  box(w + 0.3, 0.25, 2.9, M({ color: '#3a2e26' }), x, h + 0.12, z - 1.0);                                  // techito
+  plane(w * 0.78, 2.0, texMat(TEX.chapa(), w / 2.5, 1, { metalness: 0.3, roughness: 0.6 }), x - 0.3, 1.05, z + 0.31);  // persiana baja
+  plane(0.8, 2.0, M({ color: '#3a2a1e' }), x + w / 2 - 0.6, 1.0, z + 0.31);                                 // puerta
+  const t = textTex(80, 14, (g) => { g.fillStyle = colCartel; g.fillRect(0, 0, 80, 14); g.strokeStyle = '#f0e4c8'; g.strokeRect(1.5, 1.5, 77, 11); g.fillStyle = '#f6ecd4'; g.font = 'bold 9px monospace'; g.textAlign = 'center'; g.fillText(nombre, 40, 10.5); });
+  plane(w * 0.9, 0.55, M({ map: t, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.35 }), x, 2.55, z + 0.33);
+  const l = new THREE.PointLight('#ffd8a0', 2.5, 4, 1.5); l.position.set(x, 2.9, z + 1.2); scene.add(l);
+  add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 5, 3), glow('#ffe8b0')), x, 2.95, z + 0.5);
+}
+almacen(X1 - 1.4, 3.6, 'ALMACÉN DON TITO', '#7a6a52', '#2a4a3a');
+almacen(X1 + 2.7, 2.6, 'KIOSCO', '#6a4a44', '#7a2a24');
+prop(scene, 'cajon', { x: X1 - 2.9, z: -5.4, h: 0.5 }); prop(scene, 'cajon', { x: X1 - 2.4, z: -5.5, h: 0.45, ry: 0.6 });
+// cercas de madera frente a las casas y un buzón
+[-15, -7.5, 8.5, 16.5].forEach((x) => { for (let i = -1; i <= 1; i++) if (i) prop(scene, 'cerca_madera', { x: X1 + x + i * 2.1, z: -4.9, l: 1.9 }); });
+box(0.08, 1.0, 0.08, M({ color: '#2a2a2a' }), X1 + 6.3, 0.5, -4.7); box(0.35, 0.3, 0.45, M({ color: '#8a2a20' }), X1 + 6.3, 1.1, -4.7);
 // segunda fila, más atrás, entre los árboles
 [['casa7', -11, 0.2], ['casa8', -2.5, -0.15], ['casa2', 5, 0.1], ['casa9', 13, -0.2], ['casa4', 21, 0.15]].forEach(([n, x, ry]) => prop(scene, n, { x: X1 + x, z: -18, l: 6.4, ry }));
 // ventanas con luz cálida (alguien despierto) y un par de luces de porche
@@ -311,7 +387,7 @@ const puertaTex = makeTexture(16, 32, ({ rect, px: p }) => {
 const hojaPuerta = new THREE.Group(); hojaPuerta.position.set(X2 - 1.05, 0, -0.42); hojaPuerta.rotation.y = 0; scene.add(hojaPuerta);   // arranca cerrada
 const hp = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.7, 0.06), [M({ color: '#2e4a2e' }), M({ color: '#2e4a2e' }), M({ color: '#2e4a2e' }), M({ color: '#2e4a2e' }), M({ map: puertaTex }), M({ map: puertaTex })]);
 hp.position.set(0.7, 1.35, 0); hojaPuerta.add(hp);
-box(1.4, 2.7, 0.1, glow('#6a4a2a'), X2 - 0.35, 1.35, -0.42);                                       // pasillo iluminado
+box(1.4, 2.7, 0.02, glow('#6a4a2a'), X2 - 0.35, 1.35, -0.445);                                       // pasillo iluminado
 box(1.6, 0.12, 0.2, M({ color: '#2a2a2a' }), X2 - 0.35, 2.76, -0.4);                                  // dintel
 const numero = textTex(16, 8, (g) => { g.fillStyle = '#d8ccb0'; g.fillRect(0, 0, 16, 8); g.fillStyle = '#2a1a10'; g.font = 'bold 7px monospace'; g.fillText(' 12', 0, 7); });
 plane(0.5, 0.25, M({ map: numero }), X2 - 0.35, 3.05, -0.43);
@@ -375,9 +451,96 @@ const fotoTex = makeTexture(24, 30, ({ rect, px: p }) => {
   rect(9, 15, 6, 5, '#d8b890'); p(9, 12, '#1a1010'); p(14, 12, '#1a1010'); p(10, 12, '#1a1010'); p(15, 12, '#1a1010'); p(11, 16, '#2a1a14'); p(12, 16, '#2a1a14');
   rect(6, 20, 12, 4, '#e0d4b8'); rect(4, 26, 16, 1, '#8a7a6a');
 });
-const foto = new THREE.Group(); scene.add(foto); foto.position.set(X3 + 1.45, 0.93, 1.25); foto.rotation.set(-0.25, -0.45, 0);
-const fm = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.4), M({ map: fotoTex })); fm.position.y = 0.2; foto.add(fm);
-const fb = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.44, 0.02), M({ color: '#5a3a20' })); fb.position.set(0, 0.2, -0.015); foto.add(fb);
+// ---- la foto de ellos dos, en pixel art (la uso en el libro y en primer plano) ----
+function dibujarFoto(g, ox, oy) {   // foto de 56x52
+  const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(ox + x, oy + y, w, h); };
+  for (let y = 0; y < 32; y++) { const k = y / 31; R(0, y, 56, 1, `rgb(${154 + k * 92},${208 - k * 0},${240 - k * 72})`); }
+  g.fillStyle = '#fff2a0'; g.beginPath(); g.arc(ox + 10, oy + 9, 5, 0, 7); g.fill(); R(9, 2, 2, 1, '#fff8d0');
+  for (let x = 0; x < 56; x++) { const top = 27 + Math.round(Math.sin(x / 9) * 2 + Math.sin(x / 4) * 0.6); R(x, top, 1, 32 - top + 1, '#6aa860'); }
+  R(0, 32, 56, 20, '#5a9a48'); for (let y = 34; y < 52; y += 4) R(0, y, 56, 1, '#64a452');
+  const fl = ['#e84a4a', '#f2d040', '#f6f0f0', '#e890b0']; let sd = 7;
+  for (let i = 0; i < 34; i++) { sd = (sd * 73 + 41) % 997; const x = sd % 56, y = 34 + (sd >> 3) % 17; R(x, y, 1, 1, fl[i % 4]); R(x, y + 1, 1, 1, '#3a7a30'); }
+  // él (humano): camisa, cara, pelo, barba, sonrisa
+  R(12, 33, 15, 19, '#3a7a9a'); R(12, 33, 15, 2, '#2e6680'); R(18, 30, 3, 3, '#d49a72');
+  R(15, 18, 9, 13, '#e0a880'); R(14, 19, 11, 11, '#e0a880'); R(14, 16, 11, 4, '#2a1e18'); R(13, 18, 1, 5, '#2a1e18'); R(25, 18, 1, 5, '#2a1e18'); R(16, 15, 6, 1, '#2a1e18');
+  R(15, 26, 9, 4, '#5a4030'); R(16, 30, 7, 1, '#5a4030'); R(17, 27, 5, 1, '#f0d0c0'); R(17, 27, 1, 1, '#8a3a2a'); R(21, 27, 1, 1, '#8a3a2a');
+  R(17, 22, 1, 2, '#1a1010'); R(22, 22, 1, 2, '#1a1010'); R(16, 21, 2, 1, '#2a1e18'); R(21, 21, 2, 1, '#2a1e18');
+  R(26, 35, 6, 3, '#3a7a9a');   // brazo sobre el hombro de ella
+  // ella (cierva): orejas, cabeza, hocico, ojos grandes, blusa crema y pollera rosa vieja
+  R(28, 14, 3, 8, '#a8744a'); R(29, 15, 1, 6, '#e0a0a0'); R(44, 14, 3, 8, '#a8744a'); R(45, 15, 1, 6, '#e0a0a0');
+  R(32, 20, 11, 13, '#a8744a'); R(31, 21, 13, 11, '#a8744a'); R(33, 26, 9, 6, '#f2e6d6'); R(36, 26, 3, 2, '#2a1a14'); R(36, 30, 3, 1, '#7a3a2a'); R(35, 29, 1, 1, '#7a3a2a'); R(39, 29, 1, 1, '#7a3a2a');
+  R(33, 22, 3, 3, '#1a1010'); R(39, 22, 3, 3, '#1a1010'); R(33, 22, 1, 1, '#ffffff'); R(39, 22, 1, 1, '#ffffff'); R(33, 21, 3, 1, '#6a4428'); R(39, 21, 3, 1, '#6a4428');
+  R(36, 33, 3, 2, '#a8744a'); R(30, 35, 15, 9, '#efe3c4'); R(30, 35, 15, 1, '#d8cbaa'); R(29, 44, 17, 8, '#c88a96'); R(29, 44, 17, 1, '#b07480');
+  // ramo de flores
+  R(36, 37, 1, 6, '#3a7a30'); R(38, 36, 1, 7, '#3a7a30'); R(40, 37, 1, 6, '#3a7a30');
+  R(35, 35, 2, 2, '#e84a4a'); R(37, 34, 2, 2, '#f2d040'); R(40, 35, 2, 2, '#f6f0f0'); R(38, 36, 2, 1, '#e890b0'); R(34, 37, 2, 1, '#e890b0');
+  // corazoncito
+  R(26, 11, 2, 1, '#e84a4a'); R(29, 11, 2, 1, '#e84a4a'); R(26, 12, 5, 1, '#e84a4a'); R(27, 13, 3, 1, '#e84a4a'); R(28, 14, 1, 1, '#e84a4a');
+}
+function dibujarPolaroid(g, x, y) {   // marco blanco de 64x76 con la foto y la dedicatoria
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x + 2, y + 2, 64, 76);
+  g.fillStyle = '#f4f0e6'; g.fillRect(x, y, 64, 76); g.fillStyle = '#e4ded0'; g.fillRect(x, y + 74, 64, 2);
+  dibujarFoto(g, x + 4, y + 4);
+  g.fillStyle = '#2a3a6a'; g.font = 'italic 5px serif'; g.textAlign = 'center'; g.fillText('los dos, aquel verano ♥', x + 32, y + 67);
+}
+const fotoLibroTex = textTex(64, 76, (g) => dibujarPolaroid(g, 0, 0));
+// la foto en primer plano, sostenida por su mano (la mano del disfraz es humana)
+{
+  const c = document.getElementById('polaroid'); c.width = 192; c.height = 108; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  const vg = g.createRadialGradient(96, 54, 20, 96, 54, 110); vg.addColorStop(0, 'rgba(20,14,12,.55)'); vg.addColorStop(1, 'rgba(0,0,0,.92)'); g.fillStyle = vg; g.fillRect(0, 0, 192, 108);
+  g.save(); g.translate(96, 50); g.rotate(-0.06); dibujarPolaroid(g, -32, -40); g.restore();
+  const R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  // manga peluda gris del disfraz
+  for (let i = 0; i < 40; i++) R(116 + (i * 7) % 40, 92 + (i * 5) % 16, 3, 2, i % 3 ? '#5a5a62' : '#74747c');
+  R(118, 96, 40, 12, '#5a5a62');
+  // mano humana agarrando la esquina de abajo
+  R(108, 80, 14, 16, '#d8a07a'); R(106, 84, 4, 10, '#d8a07a'); R(110, 94, 12, 4, '#c08a64'); R(120, 82, 3, 13, '#c08a64');
+  R(103, 76, 9, 5, '#d8a07a'); R(103, 80, 9, 1, '#b8805a'); R(102, 76, 2, 3, '#e8b890');   // pulgar sobre la foto
+  R(112, 88, 6, 1, '#b8805a'); R(112, 91, 6, 1, '#b8805a');
+}
+// ---- pared de adelante del cuarto con la puerta 12, y un pasillo ----
+const papelF = TEX.papel('#7a6248').clone(); papelF.needsUpdate = true; papelF.repeat.set(3, 2);
+box(5.1, 4, 0.2, M({ map: papelF }), X3 - 0.85, 2, 5.8); box(0.7, 4, 0.2, M({ map: papelF }), X3 + 3.05, 2, 5.8); box(1.0, 1.8, 0.2, M({ map: papelF }), X3 + 2.2, 3.1, 5.8);
+plane(8, 4, texMat(TEX.madera('#4a3020'), 4, 2), X3, 0.01, 7.9, -Math.PI / 2);                    // piso del pasillo
+box(8, 1.0, 0.1, M({ color: '#4a3a2e' }), X3, 0.5, 5.92);                                          // zócalo del pasillo
+const puerta12 = new THREE.Group(); puerta12.position.set(X3 + 1.7, 0, 5.8); scene.add(puerta12);
+const pmad = TEX.madera('#6a4a30').clone(); pmad.needsUpdate = true;
+const hoja12 = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.2, 0.06), M({ map: pmad })); hoja12.position.set(0.5, 1.1, 0); puerta12.add(hoja12);
+const n12 = textTex(14, 8, (g) => { g.fillStyle = '#c8a050'; g.fillRect(0, 0, 14, 8); g.fillStyle = '#2a1a10'; g.font = 'bold 7px serif'; g.textAlign = 'center'; g.fillText('12', 7, 7); });
+const placa = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.12), M({ map: n12 })); placa.position.set(0.5, 1.75, 0.035); puerta12.add(placa);
+const bocallave = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.2, 0.02), M({ color: '#b89a50', metalness: 0.6, roughness: 0.4 })); bocallave.position.set(0.85, 1.05, 0.04); puerta12.add(bocallave);
+const pomo = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 4), M({ color: '#c8a858', metalness: 0.6, roughness: 0.35 })); pomo.position.set(0.85, 1.17, 0.07); puerta12.add(pomo);
+const pasilloL = new THREE.PointLight('#ffd8a0', 3, 5, 1.4); pasilloL.position.set(X3 + 2.4, 2.6, 7.4); scene.add(pasilloL);
+// la llave (con llavero) y la mano que la gira
+function hacerLlave() {
+  const k = new THREE.Group(), oro = M({ color: '#d0b060', metalness: 0.7, roughness: 0.35 });
+  const hoja = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.035, 0.13), oro); hoja.position.z = -0.065; k.add(hoja);
+  const ojo = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.01, 4, 8), oro); ojo.position.z = 0.03; ojo.rotation.y = Math.PI / 2; k.add(ojo);
+  const tag = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.07, 0.09), M({ color: '#8a2a20' })); tag.position.set(0, -0.05, 0.1); k.add(tag);
+  return k;
+}
+const llave = hacerLlave(); llave.scale.setScalar(1.6); scene.add(llave); llave.visible = false;
+const mano = new THREE.Group(); llave.add(mano);
+const piel = M({ color: '#d8a07a' });
+const palma = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.1, 0.08), piel); palma.position.set(0.01, -0.075, 0.07); mano.add(palma);
+const pulgar = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.06), piel); pulgar.position.set(-0.035, -0.035, 0.05); mano.add(pulgar);
+const manga = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.09, 0.18), M({ color: '#5a5a62' })); manga.position.set(0.03, -0.09, 0.19); mano.add(manga);
+const llaveHotel = hacerLlave(); llaveHotel.scale.setScalar(1.3); scene.add(llaveHotel); llaveHotel.visible = false;
+// la mochila y el libro con la foto adentro
+const mochila = new THREE.Group(); mochila.position.set(X3 + 2.15, 0, 1.95); mochila.scale.setScalar(0.8); scene.add(mochila);
+const lona = M({ color: '#5a5a3a' }), lonaO = M({ color: '#46462c' });
+const mcuerpo = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.42, 0.2), lona); mcuerpo.position.y = 0.21; mochila.add(mcuerpo);
+const bolsillo = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.05), lonaO); bolsillo.position.set(0, 0.13, 0.12); mochila.add(bolsillo);
+const solapa = new THREE.Group(); solapa.position.set(0, 0.42, -0.1); mochila.add(solapa);
+const sol = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.03, 0.24), lonaO); sol.position.set(0, 0, 0.11); solapa.add(sol);
+const libro = new THREE.Group(); scene.add(libro); libro.visible = false;
+const tapaMat = M({ color: '#6a2a24' });
+const contra = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.012, 0.27), tapaMat); contra.position.set(0.1, 0.006, 0); libro.add(contra);
+const hojas = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.03, 0.26), M({ color: '#e8e0cc' })); hojas.position.set(0.1, 0.027, 0); libro.add(hojas);
+const fotoLibro = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.14), M({ map: fotoLibroTex })); fotoLibro.rotation.set(-Math.PI / 2, 0, -0.08); fotoLibro.position.set(0.1, 0.044, 0); libro.add(fotoLibro);
+const tapa = new THREE.Group(); tapa.position.set(0, 0.045, 0); libro.add(tapa);
+const tapaM = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.012, 0.27), tapaMat); tapaM.position.set(0.1, 0, 0); tapa.add(tapaM);
+const titulo = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.03), M({ color: '#c8a050' })); titulo.rotation.x = -Math.PI / 2; titulo.position.set(0.1, 0.007, -0.05); tapa.add(titulo);
 const bulb = add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 5, 3), glow('#ffe0a0')), X3, 3.7, 1.2);
 const roomLight = new THREE.PointLight('#ffd090', 4, 7, 1.3); roomLight.position.set(X3, 3.5, 1.8); scene.add(roomLight);
 const roomSpot = new THREE.SpotLight('#ffd8a0', 2.5, 8, 1.0, 0.8, 1.3); roomSpot.position.set(X3 + 0.2, 3.6, 2.6); roomSpot.target.position.set(X3, 0, 0.6); roomSpot.castShadow = true; roomSpot.shadow.mapSize.set(1024, 1024); roomSpot.shadow.bias = -0.002; scene.add(roomSpot, roomSpot.target);
@@ -469,9 +632,10 @@ function lightsFor(sc) {
 // ================== guion ==================
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 const shots = {   // dr = hacia dónde se desliza la cámara; dl = hacia dónde se mueve la mirada
-  ruta: { pos: v(X0 - 6, 2.0, 5.2), look: v(X0 + 1.5, 0.9, 0), dr: v(1.5, 0.2, -0.8) },
-  ruta2: { pos: v(X0 + 3.2, 0.7, 3.6), look: v(X0 - 0.5, 0.6, 0.6), dr: v(-0.6, 0.1, 0) },
+  ruta: { pos: v(X0 - 1.5, 7.5, 11), look: v(X0 + 0.5, 0.4, 0.9), dr: v(2.5, -1.5, -1.5) },          // desde arriba, de costado
+  ruta2: { pos: v(X0 + 0.3, 1.25, 7.2), look: v(X0 + 0.3, 0.75, 0.9), dr: v(-0.8, 0, -0.8) },        // de costado, a la altura del auto
   llegada: { pos: v(X1 + 0.4, 6.5, 12), look: v(X1, 0.6, 0.5), dr: v(0, -1.3, -1.6) },
+  bajada: { pos: v(X1 + 2.3, 0.35, 8.8), look: v(X1 + 0.3, 1.9, 3.6), dr: v(-0.5, 0.05, -0.5) },       // contrapicada: desde el piso, mirando para arriba
   ruta3: { pos: v(X0 - 4.5, 1.5, 2.4), look: v(X0 + 14, 1.4, -2.5), dr: v(1.2, 0, -0.3) },
   cartelLejos: { pos: v(STOP - 7, 1.7, -1.2), look: v(STOP, 2.0, -4.6), dr: v(2.2, 0.15, -1.2), dl: v(0, 0.3, 0) },
   cartelGrande: { pos: v(STOP - 5.2, 2.3, -4.6), look: v(STOP, 2.25, -4.6), dr: v(1.6, -0.05, 0) },
@@ -479,11 +643,17 @@ const shots = {   // dr = hacia dónde se desliza la cámara; dl = hacia dónde 
   localSolo: { pos: v(X4, 3.0, 10.5), look: v(X4, 2.2, -1.0), dr: v(0, -0.4, -2.5) },
   avisoGrande: { pos: v(X4 + 4.25, 2.2, 0.85), look: v(X4 + 4.25, 2.2, -0.6), dr: v(0, 0, -0.15) },
   mostrador: { pos: v(X4 + 1.3, 2.2, 3.0), look: v(X4 - 0.2, 1.6, -1.5), dr: v(-0.3, 0, -0.4) },
+  cvMano: { pos: v(X4 + 2.3, 1.55, 0.2), look: v(X4 + 0.05, 1.3, -0.75), dr: v(-0.25, 0, 0.1) },     // de costado: se ve el papel pasar de mano
   negro: { pos: v(400, 0, 0), look: v(400, 0, -1), black: true },
   hotelSube: { pos: v(X2 - 0.2, 0.9, 7.8), look: v(X2 - 0.3, 0.9, 0), dr: v(0, 1.3, -1.6), dl: v(0, 3.2, 0) },
-  golpe: { pos: v(X2 + 1.0, 2.0, 4.2), look: v(X2 - 0.35, 1.5, -0.4), dr: v(-0.2, 0, -0.5) },
+  golpe: { pos: v(X2 + 0.85, 1.45, -0.12), look: v(X2 - 0.4, 1.4, 0.0), dr: v(-0.05, 0, 0.05) },          // primer plano: la mano contra la puerta
+  charla: { pos: v(X2 + 1.5, 1.7, 2.3), look: v(X2 - 0.3, 1.35, -0.1), dr: v(-0.2, 0, -0.3) },
+  llaveMano: { pos: v(X2 + 1.75, 1.45, 0.45), look: v(X2 - 0.3, 1.25, 0.15), dr: v(-0.1, 0, 0) },
   manos: { pos: v(X2 - 1.1, 1.15, 0.05), look: v(X2 - 0.15, 0.8, 1.5), dr: v(0.05, 0, 0.05) },
   espejo: { pos: v(X3, 2.05, 3.7), look: v(X3, 1.9, 1.0), dr: v(0, 0, -0.25) },
+  cerradura: { pos: v(X3 + 3.0, 1.3, 7.1), look: v(X3 + 2.4, 1.05, 5.85), dr: v(-0.05, 0, -0.2) },     // primer plano de la llave
+  cuarto: { pos: v(X3 + 2.3, 1.7, 5.1), look: v(X3 - 0.5, 1.05, 4.7), pan: [-1.45, 0.35], panY: 1.05 },                              // giro mostrando la habitación
+  mesa: { pos: v(X3 + 2.45, 1.75, 2.35), look: v(X3 + 1.55, 0.95, 1.3), dr: v(-0.15, -0.1, -0.15) },
   foto: { pos: v(X3 + 1.85, 1.45, 2.1), look: v(X3 + 1.45, 1.1, 1.25), dr: v(-0.1, -0.05, -0.15) },
 };
 let t0 = 0; // tiempo del paso actual
@@ -499,15 +669,15 @@ const steps = [
   C('Un pueblo donde los humanos están prohibidos.', 'avisosCerca'),
   // 1. llegada al pueblo
   C('…', 'llegada', () => { bus.userData.target = X1; }),
-  C('Llegué.', 'llegada', () => { p1.group.visible = true; p1.group.userData.walk = { to: v(X1 + 0.4, 0, 4.5), delay: 0.2, face: Math.PI - 0.5 }; }),
-  N('Vos', 'Necesito trabajo. Con lo que traje no duro ni una semana acá.', 'llegada'),
+  C('Llegué.', 'bajada', () => { p1.group.visible = true; p1.group.userData.walk = { to: v(X1 + 0.4, 0, 4.5), delay: 0.2, face: Math.PI - 0.5 }; }),
+  N('Vos', 'Necesito trabajo. Con lo que traje no duro ni una semana acá.', 'bajada'),
   N('Vos', 'Trabajar, pasar desapercibido… y buscarla.', 'llegada', () => { bus.userData.target = X1 + 22; }),
   // 2. el local
   C('…', 'localSolo'),
   C('SE BUSCA EMPLEADO. Turno noche.', 'avisoGrande'),
   N('Vos', 'Esta es mi oportunidad.', 'avisoGrande'),
-  N('Vos', 'Buenas noches. Vi el cartel… le traigo mi currículum.', 'mostrador', () => { p4.group.visible = true; cv.visible = true; cvPhase = 'mano'; }),
-  N('Sergio', 'A ver, a ver…', 'mostrador', () => { cvT0 = clock.getElapsedTime(); cvPhase = 'pasa'; }),
+  N('Vos', 'Buenas noches. Vi el cartel… le traigo mi currículum.', 'cvMano', () => { p4.group.visible = true; cv.visible = true; cvPhase = 'mano'; }),
+  N('Sergio', 'A ver, a ver…', 'cvMano', () => { cvT0 = clock.getElapsedTime(); cvPhase = 'pasa'; }),
   N('Sergio', 'Experiencia en atención al público… Bien, bien.', 'mostrador'),
   N('Sergio', 'Estás contratado. Necesito gente urgente: el anterior se fue del país.', 'mostrador'),
   N('Sergio', 'Una noche dejó el delantal colgado y no volvió más. Dicen que se fue lejos. Muy lejos.', 'mostrador'),
@@ -515,23 +685,26 @@ const steps = [
   // 3. corte
   C('Ahora necesitaba un lugar donde dormir. No podía seguir durmiendo en el auto.', 'negro'),
   // 4. el hotel
-  C('Hotel Familiar.', 'hotelSube'),
-  C('*toc, toc, toc*', 'golpe', () => { knockT0 = clock.getElapsedTime(); }),
-  N('Erica', 'Hola, ¿cómo le va? ¿Qué necesita?', 'golpe', () => { doorT0 = clock.getElapsedTime(); erica.group.visible = true; }),
-  N('Vos', 'Necesito quedarme unos días. Vengo de un pueblo del sur.', 'golpe'),
-  N('Erica', 'Mmm. Tiene un olor raro. Será el viaje.', 'golpe'),
-  N('Erica', 'La habitación sale $2.500 la noche. Se paga todos los días, por adelantado.', 'golpe'),
-  N('Erica', 'Cuarto 12. Y nada de ruidos después de medianoche.', 'golpe'),
+  C('Hotel Familiar.', 'hotelSube', () => { p2.group.userData.walk = { to: v(X2 - 0.3, 0, 0.12), delay: 1.2, face: Math.PI }; }),
+  C('*toc, toc, toc*', 'golpe', () => { p2.group.position.set(X2 - 0.3, 0, 0.12); p2.group.rotation.y = Math.PI; p2.group.userData.walk = null; knockT0 = clock.getElapsedTime(); }),
+  N('Erica', 'Hola, ¿cómo le va? ¿Qué necesita?', 'charla', () => { p2.group.userData.walk = { to: v(X2 - 0.3, 0, 0.55), delay: 0, face: Math.PI }; doorT0 = clock.getElapsedTime(); erica.group.visible = true; }),
+  N('Vos', 'Necesito quedarme unos días. Vengo de un pueblo del sur.', 'charla'),
+  N('Erica', 'Mmm. Tiene un olor raro. Será el viaje.', 'charla'),
+  N('Erica', 'La habitación sale $2.500 la noche. Se paga todos los días, por adelantado.', 'charla'),
+  N('Erica', 'Tome la llave. Cuarto 12. Y nada de ruidos después de medianoche.', 'llaveMano', () => { llaveT0 = clock.getElapsedTime(); }),
   C('Me dio la llave sin dejar de mirarme las manos.', 'manos'),
-  // 5. el cuarto y el espejo
-  C('Por fin solo.', 'espejo'),
+  // 5. el cuarto
+  C('…', 'cerradura', () => { puertaT0 = clock.getElapsedTime(); body3.group.visible = mask3.group.visible = false; }),
+  C('Cuarto 12. Una cama, un ropero, una ventana. Alcanza.', 'cuarto'),
+  C('Por fin solo.', 'espejo', () => { body3.group.visible = mask3.group.visible = true; }),
   C('Tres semanas con esta cabeza puesta.', 'espejo', () => { maskT0 = clock.getElapsedTime(); }),
   C('…', 'espejo'),
-  C('Te voy a encontrar. Te lo prometo.', 'foto'),
+  C('…', 'mesa', () => { libroT0 = clock.getElapsedTime(); }),
+  C('Te voy a encontrar. Te lo prometo.', 'mesa', () => { $('polaroid').style.display = 'block'; }),
   C('Mañana arranco. Turno noche, donde nadie mire mucho.', 'espejo'),
   C('No tenía idea del hambre que iba a pasar.', 'espejo'),
 ];
-let cvPhase = null, cvT0 = 0, knockT0 = null, doorT0 = null;
+let ericaBrazo = 0, cvPhase = null, cvT0 = 0, knockT0 = null, doorT0 = null, llaveT0 = null, puertaT0 = null, libroT0 = null;
 
 const $ = (id) => document.getElementById(id);
 let maskT0 = null, maskGrab = null; const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
@@ -574,6 +747,7 @@ function go(i) {
   step = i; t0 = clock.getElapsedTime();
   const s = steps[i];
   $('who').textContent = s.who || '';
+  if (!s.text.startsWith('Te voy a encontrar')) $('polaroid').style.display = 'none';
   typing = { text: s.text, n: 0 };
   $('line').textContent = '';
   for (const a of speakers) a.setMode?.('idle');
@@ -614,7 +788,10 @@ px.renderer.setAnimationLoop(() => {
     if (camPos.lengthSq() === 0) { camPos.copy(s.pos); camLook.copy(s.look); }
     const k = Math.min(1, lt / 12), ease = k * (2 - k);
     const target = s.pos.clone().addScaledVector(s.dr || v(0, 0, 0), ease);
-    camPos.lerp(target, Math.min(1, dt * 1.1)); camLook.lerp(s.look.clone().addScaledVector(s.dl || v(0, 0, 0), ease), Math.min(1, dt * 1.2));
+    if (s.pan) {   // giro de cámara en el lugar
+      const kp = Math.min(1, lt / 7), ep = kp * kp * (3 - 2 * kp), ang = s.pan[0] + (s.pan[1] - s.pan[0]) * ep;
+      camPos.copy(s.pos); camLook.set(s.pos.x + Math.sin(ang) * 3, s.panY, s.pos.z - Math.cos(ang) * 3);
+    } else { camPos.lerp(target, Math.min(1, dt * 1.1)); camLook.lerp(s.look.clone().addScaledVector(s.dl || v(0, 0, 0), ease), Math.min(1, dt * 1.2)); }
   }
   camera.position.copy(camPos); camera.position.y += Math.sin(t * 0.7) * 0.015;
   camera.lookAt(camLook);
@@ -653,6 +830,33 @@ px.renderer.setAnimationLoop(() => {
     for (const at of [0.35, 0.65, 0.95]) if (kt >= at && kt - dt < at) knock();
   }
   if (doorT0 !== null) { const k = Math.min(1, (t - doorT0) / 1.0); hojaPuerta.rotation.y = 1.25 * k * k * (3 - 2 * k); }
+  const sm = (x, a, b) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+  // Erica le da la llave
+  if (llaveT0 !== null) {
+    const lt2 = t - llaveT0, e = sm(lt2, 0.4, 1.6);
+    ericaBrazo = sm(lt2, 0, 0.5) * (1 - sm(lt2, 2.0, 2.6));
+    p2.state.custom = (B) => { const u = sm(lt2, 0.6, 1.2); B.armR.rotation.set(-1.0 * u, 0, -0.15 * u); B.foreR.rotation.set(-0.7 * u, 0, 0); };
+    const a = erica.parts.arms[0].localToWorld(tmpA.set(0, -0.62, 0.05)), b2 = p2.hand('R', tmpB);
+    if (a && b2) { llaveHotel.visible = true; llaveHotel.position.copy(a).lerp(b2, e); llaveHotel.position.y += Math.sin(e * Math.PI) * 0.12; llaveHotel.rotation.set(0.3, t * 0.8, 0); }
+  }
+  // la llave entra, gira y la puerta 12 se abre
+  if (puertaT0 !== null) {
+    const pt = t - puertaT0, eIn = sm(pt, 0.2, 1.3), eGiro = sm(pt, 1.5, 2.1), eAbre = sm(pt, 2.5, 3.6);
+    llave.visible = pt < 2.4;
+    llave.position.set(X3 + 2.55, 1.05, 6.35 - 0.45 * eIn);
+    llave.rotation.set(0, 0, -Math.PI / 2 * eGiro);
+    puerta12.rotation.y = 1.3 * eAbre;
+  }
+  // mochila a la mesa, se abre, sale el libro y se abre con la foto
+  if (libroT0 !== null) {
+    const bt = t - libroT0, eSube = sm(bt, 0.1, 1.0), eSol = sm(bt, 1.1, 1.6), eSale = sm(bt, 1.7, 2.5), eAbre = sm(bt, 2.7, 3.5);
+    mochila.position.set(X3 + 2.15 - 0.2 * eSube, 0.92 * eSube + Math.sin(eSube * Math.PI) * 0.25, 1.95 - 1.0 * eSube);
+    mochila.rotation.y = -0.6 * eSube;
+    solapa.rotation.x = -2.0 * eSol;
+    libro.visible = bt > 1.7;
+    libro.position.set(X3 + 1.75 - 0.3 * eSale, 0.93 + 0.25 * (1 - eSale), 1.15 + 0.15 * eSale); libro.rotation.y = -0.15;
+    tapa.rotation.z = Math.PI * 0.97 * eAbre; fotoLibro.visible = eAbre > 0.5;
+  }
   // caminar (con un balanceo simple)
   [p1, p2, p4].forEach((p) => {
     const w = p.group.userData.walk; if (!w) return;
@@ -671,13 +875,15 @@ px.renderer.setAnimationLoop(() => {
   if (maskT0 !== null) {
     const mt = t - maskT0;
     const sm = (a, b) => { const k = Math.min(1, Math.max(0, (mt - a) / (b - a))); return k * k * (3 - 2 * k); };
-    const kHead = sm(0, 1.3), kUp = sm(1.5, 2.7), kHold = sm(2.9, 4.2);
+    const kHead = sm(0, 1.3), kUp = sm(1.5, 2.7), kHold = sm(2.9, 4.2), kDrop = sm(4.6, 5.5), kRet = sm(4.8, 6.0);
     body3.state.custom = (Bn) => {
       for (const [side, s] of [['L', 1], ['R', -1]]) {
         const pose = (a, b, c) => a + (b - a) * kHead + (c - b) * kUp;   // reposo → cabeza → arriba
         let ax = pose(Bn['arm' + side].rotation.x, POSE.head.ax, POSE.up.ax), az = pose(Bn['arm' + side].rotation.z, s * POSE.head.az, s * POSE.up.az);
         let fx = pose(Bn['fore' + side].rotation.x, POSE.head.fx, POSE.up.fx), fz = pose(Bn['fore' + side].rotation.z, -s * POSE.head.fz, -s * POSE.up.fz);
         ax += (POSE.hold.ax - ax) * kHold; az += (s * POSE.hold.az - az) * kHold; fx += (POSE.hold.fx - fx) * kHold; fz += (-s * POSE.hold.fz - fz) * kHold;
+        const r0 = [Bn['arm' + side].rotation.x, Bn['arm' + side].rotation.z, Bn['fore' + side].rotation.x, Bn['fore' + side].rotation.z];
+        ax += (r0[0] - ax) * kRet; az += (r0[1] - az) * kRet; fx += (r0[2] - fx) * kRet; fz += (r0[3] - fz) * kRet;
         Bn['arm' + side].rotation.set(ax, 0, az); Bn['fore' + side].rotation.set(fx, 0, fz);
       }
       Bn.head.rotation.x = 0.15 * kUp * (1 - kHold);   // mira un poco para abajo mientras la saca
@@ -690,11 +896,14 @@ px.renderer.setAnimationLoop(() => {
       const held = v(mid.x, mid.y - 1.75, mid.z + 0.05 - 1.0 + 1.0);   // la cabeza (a ~1.95 m) queda entre las manos
       up.lerp(held, kHold);
     }
+    up.y -= kDrop * kDrop * 2.2; up.z += kDrop * 0.25;                    // la suelta: cae al piso
     mask3.group.position.copy(up);
-    mask3.group.rotation.set(-0.35 * kHold, 0, 0.05 * kUp);
+    mask3.group.rotation.set(-0.35 * kHold - 1.2 * kDrop, 0, 0.05 * kUp + 0.6 * kDrop);
+    mask3.group.visible = kDrop < 0.98;
     human.visible = kUp > 0.15;
   }
   [p1, p2, erica, body3, mask3, sergio, p4].forEach((a) => a.update?.(t));
+  if (ericaBrazo) erica.parts.arms[0].rotation.x = -0.85 * ericaBrazo;
   mask3.group.updateMatrixWorld(); clipHead.copy(headLocal).applyMatrix4(mask3.group.matrixWorld);
   roomLight.intensity = 4 + (Math.random() < 0.006 ? -5 : 0);
   px.render(scene, camera);

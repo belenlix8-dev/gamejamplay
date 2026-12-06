@@ -391,7 +391,7 @@ export function buildCharacter(spec, seed = 1) {
   if (s.extras) s.extras(group, parts, M, shade);
 
   return {
-    group,
+    group, parts,
     update(t) {
       const ph = seed * 1.7;
       torso.scale.y = 1 + Math.sin(t * 2 + ph) * 0.012;
