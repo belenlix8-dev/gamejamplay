@@ -6,11 +6,13 @@ export const RES_W = 320;
 export const RES_H = 240;
 
 // Cuánto se "redondean" los vértices en pantalla. Más bajo = más tembleque PS1.
-const SNAP = new THREE.Vector2(RES_W / 2, RES_H / 2);
+// Estilo nuevo: tembleque casi imperceptible (más "real sin ser real").
+const SNAP = new THREE.Vector2(640, 360);
 
-// Material con iluminación simple + vértices ajustados a una grilla (el "wobble" de la PS1).
+// Material del juego: luz suave (sin caras planas marcadas) + un poquito de tembleque retro.
 export function ps1Material(opts = {}) {
-  const mat = new THREE.MeshLambertMaterial({ flatShading: true, ...opts });
+  const { flatShading = false, ...rest } = opts;
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0, flatShading, ...rest });
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uSnap = { value: SNAP };
     shader.vertexShader = 'uniform vec2 uSnap;\n' + shader.vertexShader.replace(

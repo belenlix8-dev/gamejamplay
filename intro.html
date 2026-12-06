@@ -10,7 +10,7 @@
   html, body { margin: 0; height: 100%; background: #07060a; color: #e8dcc4; font-family: "VT323", "Courier New", monospace; overflow: hidden; }
   body { display: flex; align-items: center; justify-content: center; flex-direction: column; }
   #stage { position: relative; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; cursor: pointer; user-select: none; }
-  #stage canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+  #stage canvas { width: 100%; height: 100%; display: block; }
   .box { position: absolute; border: 2px solid #8a7a6a; background: rgba(22, 16, 18, .86); border-radius: 6px;
          box-shadow: inset 0 0 0 2px #2a2024; padding: .4em .7em; line-height: 1.05; letter-spacing: .04em; }
   #dialog { left: 18%; right: 18%; bottom: 4%; min-height: 13%; font-size: clamp(13px, 3.8vmin, 34px); }
@@ -43,14 +43,17 @@ import * as THREE from 'three';
 import { ps1Material } from './src/ps1.js';
 import { makeTexture, rng } from './src/textures.js';
 import { CHARACTERS } from './src/characters.js';
-import { createPixelRenderer, W, H } from './src/post.js';
+import { createPixelRenderer, textTexture, W, H } from './src/post.js';
+import { TEX, texMat } from './src/materiales.js';
 
 const stage = document.getElementById('stage');
 const px = createPixelRenderer(stage);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#06080e');
-scene.fog = new THREE.Fog('#06080e', 9, 28);
-scene.add(new THREE.AmbientLight('#6a5a58', 1.1));
+scene.background = new THREE.Color('#0e1424');
+scene.fog = new THREE.Fog('#121a2c', 12, 40);
+scene.add(new THREE.AmbientLight('#4a4658', 0.6));
+scene.add(new THREE.HemisphereLight('#5a6a90', '#3a2a22', 1.4));   // cielo azul de noche + rebote cálido del piso
 const camera = new THREE.PerspectiveCamera(46, W / H, 0.05, 60);
 
 const M = (o) => ps1Material(o);
@@ -58,29 +61,23 @@ const add = (m, x, y, z) => { m.position.set(x, y, z); scene.add(m); return m; }
 const box = (w, h, d, mat, x, y, z) => add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat), x, y, z);
 const plane = (w, h, mat, x, y, z, rx = 0, ry = 0) => { const m = add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat), x, y, z); m.rotation.set(rx, ry, 0); return m; };
 const glow = (color) => new THREE.MeshBasicMaterial({ color });
-function textTex(w, h, draw) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d'); draw(g, w, h);
-  const t = new THREE.CanvasTexture(c);
-  t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
+const textTex = textTexture;
 const byId = Object.fromEntries(CHARACTERS.map((c) => [c.id, c]));
 function actor(id, x, z, ry = 0) {
   const inst = byId[id].build();
   inst.group.position.set(x, 0, z); inst.group.rotation.y = ry; scene.add(inst.group);
   return inst;
 }
-const asphalt = makeTexture(16, 16, ({ rect, px: p }) => { rect(0, 0, 16, 16, '#1a1a20'); const r = rng(9); for (let i = 0; i < 30; i++) p(Math.floor(r() * 16), Math.floor(r() * 16), '#24242a'); });
-asphalt.wrapS = asphalt.wrapT = THREE.RepeatWrapping; asphalt.repeat.set(12, 4);
-const vereda = makeTexture(16, 16, ({ rect }) => { rect(0, 0, 16, 16, '#4a4a50'); for (let i = 0; i < 16; i += 4) { rect(i, 0, 1, 16, '#3a3a40'); rect(0, i, 16, 1, '#3a3a40'); } });
-vereda.wrapS = vereda.wrapT = THREE.RepeatWrapping; vereda.repeat.set(12, 2);
+const asphalt = TEX.asfalto().clone(); asphalt.needsUpdate = true;
+asphalt.repeat.set(10, 2);
+const vereda = TEX.baldosas('#7a746c').clone(); vereda.needsUpdate = true;
+vereda.repeat.set(20, 2);
 function casas(x0, z, n = 5) {
   const r = rng(x0 + 3);
   for (let i = 0; i < n; i++) {
     const w = 3 + r() * 2, h = 3 + r() * 2, x = x0 - 10 + i * 4.6;
-    box(w, h, 0.4, M({ color: ['#2e2a30', '#28262c', '#302a2a', '#2a2a30'][i % 4] }), x, h / 2, z);
-    if (r() < 0.6) plane(0.6, 0.8, glow(r() < 0.5 ? '#d8a24a' : '#8a6a3a'), x + (r() - 0.5) * 2, h * 0.6, z + 0.22);
+    box(w, h, 0.4, texMat(TEX.revoque(['#5a5054', '#4a4650', '#5a4a46', '#4a4a54'][i % 4]), w / 3, h / 3), x, h / 2, z);
+    if (r() < 0.6) plane(0.6, 0.8, glow(r() < 0.5 ? '#a87a3a' : '#6a5030'), x + (r() - 0.5) * 2, h * 0.6, z + 0.22);
   }
 }
 function farol(x, z) {
@@ -96,14 +93,14 @@ metalTex.wrapS = metalTex.wrapT = THREE.RepeatWrapping;
 function persianaTex(rep) { const t = metalTex.clone(); t.repeat.set(rep, 2); t.needsUpdate = true; return t; }
 // local cerrado con persiana baja, aire acondicionado y antena
 function localCerrado(x, z, w, h, color, cartel) {
-  box(w, h, 0.5, M({ color }), x, h / 2, z);
-  plane(w * 0.8, 2.2, M({ map: persianaTex(w) }), x, 1.15, z + 0.26);
+  box(w, h, 0.5, texMat(TEX.revoque(color), w / 3, h / 3), x, h / 2, z);
+  plane(w * 0.8, 2.2, texMat(TEX.chapa(), w / 2.5, 1, { metalness: 0.3, roughness: 0.6 }), x, 1.15, z + 0.26);
   if (cartel) {
     const t = textTex(64, 10, (g) => { g.fillStyle = cartel[1]; g.fillRect(0, 0, 64, 10); g.fillStyle = '#f0e8d4'; g.font = 'bold 8px monospace'; g.fillText(cartel[0], 2, 8); });
     plane(w * 0.8, 0.45, M({ map: t, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.25 }), x, 2.55, z + 0.27);
   }
   const r = rng(Math.floor(x * 7 + 50));
-  for (let i = 0; i < 2; i++) plane(0.7, 0.9, r() < 0.4 ? glow('#d8a24a') : M({ color: '#14161c' }), x - w * 0.25 + i * w * 0.5, h - 1.1, z + 0.26);
+  for (let i = 0; i < 2; i++) plane(0.7, 0.9, r() < 0.4 ? glow('#a87a3a') : M({ color: '#14161c', roughness: 0.2 }), x - w * 0.25 + i * w * 0.5, h - 1.1, z + 0.26);
   box(0.6, 0.45, 0.35, M({ color: '#b8b4ac' }), x + w * 0.3, h - 0.5, z + 0.42);               // aire acondicionado
   const dish = new THREE.Mesh(new THREE.CircleGeometry(0.35, 7), M({ color: '#c8c4bc', side: THREE.DoubleSide }));
   dish.position.set(x - w * 0.3, h + 0.35, z); dish.rotation.set(-0.5, 0.5, 0); scene.add(dish); // antena
@@ -254,8 +251,8 @@ charco.wrapS = charco.wrapT = THREE.RepeatWrapping; charco.repeat.set(10, 4);
 plane(20, 8, M({ map: charco }), X2, 0.0, 6.4, -Math.PI / 2);                                         // calle mojada
 plane(1.4, 2.2, new THREE.MeshBasicMaterial({ color: '#3a4a2e', transparent: true, opacity: 0.35 }), X2 - 0.3, 0.02, 3.8, -Math.PI / 2); // reflejo de la puerta en el charco
 plane(0.6, 0.6, new THREE.MeshBasicMaterial({ color: '#e8d8a8', transparent: true, opacity: 0.25 }), X2 - 0.3, 0.025, 5.2, -Math.PI / 2); // reflejo de la lámpara
-const ladrillo = makeTexture(16, 16, ({ rect }) => { rect(0, 0, 16, 16, '#6a4034'); for (let y = 0; y < 16; y += 4) { rect(0, y, 16, 1, '#3a2620'); for (let x = (y / 4) % 2 * 4; x < 16; x += 8) rect(x, y, 1, 4, '#3a2620'); } });
-ladrillo.wrapS = ladrillo.wrapT = THREE.RepeatWrapping; ladrillo.repeat.set(7, 3);
+const ladrillo = TEX.ladrillo('#8a4a38').clone(); ladrillo.needsUpdate = true;
+ladrillo.repeat.set(9, 5);
 box(14, 6, 0.3, M({ map: ladrillo }), X2, 3, -0.6);
 // puerta de chapa verde con stickers, abierta hacia adentro
 const puertaTex = makeTexture(16, 32, ({ rect, px: p }) => {
@@ -280,7 +277,7 @@ for (let y = 3.9; y < 6; y += 1.5) { box(2.4, 0.06, 0.6, M({ color: '#1e1e22' })
 box(0.06, 0.06, 0.5, M({ color: '#1e1e1e' }), X2 - 0.35, 3.6, -0.2);
 const pant = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.22, 8, 1, true), M({ color: '#1e1e1e', side: THREE.DoubleSide })); pant.position.set(X2 - 0.35, 3.5, 0.05); scene.add(pant);
 add(new THREE.Mesh(new THREE.CircleGeometry(0.2, 8), glow('#fff0c8')), X2 - 0.35, 3.39, 0.05).rotation.x = Math.PI / 2;
-const spot2 = new THREE.SpotLight('#ffe0a8', 30, 7, 0.75, 0.6, 1.3); spot2.position.set(X2 - 0.35, 3.4, 0.1); spot2.target.position.set(X2 - 0.35, 0, 0.8); scene.add(spot2, spot2.target);
+const spot2 = new THREE.SpotLight('#ffe0a8', 30, 7, 0.75, 0.6, 1.3); spot2.position.set(X2 - 0.35, 3.4, 0.1); spot2.target.position.set(X2 - 0.35, 0, 0.8); spot2.castShadow = true; spot2.shadow.mapSize.set(1024, 1024); spot2.shadow.bias = -0.002; scene.add(spot2, spot2.target);
 const hall = new THREE.PointLight('#ffc880', 4, 4, 1.3); hall.position.set(X2 - 0.3, 2.2, 0.2); scene.add(hall);
 // ventanas con rejas a los costados
 [-3.2, 2.6].forEach((dx) => {
@@ -300,11 +297,11 @@ const p2 = actor('lobo-ia', X2 + 1.1, 1.6, Math.PI + 0.55);
 
 // ================== ESCENA 3: el cuarto y el espejo (x = 80) ==================
 const X3 = 80;
-const papel = makeTexture(16, 16, ({ rect, px: p }) => { rect(0, 0, 16, 16, '#5a4a3a'); for (let x = 0; x < 16; x += 4) rect(x, 0, 1, 16, '#4e3e30'); for (let i = 0; i < 16; i += 8) { p(2, i + 3, '#6a5a40'); p(10, i + 7, '#6a5a40'); } });
-papel.wrapS = papel.wrapT = THREE.RepeatWrapping; papel.repeat.set(4, 2);
+const papel = TEX.papel('#7a6248').clone(); papel.needsUpdate = true;
+papel.repeat.set(4, 2);
 box(8, 4, 0.2, M({ map: papel }), X3, 2, -1.2);
 [-1, 1].forEach((s) => box(0.2, 4, 7, M({ map: papel }), X3 + s * 3.4, 2, 2.2));
-plane(8, 7, M({ color: '#3a2a22' }), X3, 0, 2.2, -Math.PI / 2);
+plane(8, 7, texMat(TEX.madera('#5a3a26'), 4, 3), X3, 0, 2.2, -Math.PI / 2);
 box(2.2, 0.5, 1.2, M({ color: '#6a5a6a' }), X3 - 2.0, 0.25, -0.4);   // cama
 box(2.2, 0.15, 1.2, M({ color: '#d8d0c0' }), X3 - 2.0, 0.55, -0.4);
 plane(1.0, 1.3, M({ color: '#0e1420', emissive: '#0e1420' }), X3 + 1.5, 2.4, -1.08);   // ventana
@@ -323,6 +320,7 @@ const fm = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.4), M({ map: fotoTex }
 const fb = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.44, 0.02), M({ color: '#5a3a20' })); fb.position.set(0, 0.2, -0.015); foto.add(fb);
 const bulb = add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 5, 3), glow('#ffe0a0')), X3, 3.7, 1.2);
 const roomLight = new THREE.PointLight('#ffd090', 9, 7, 1.3); roomLight.position.set(X3, 3.5, 1.8); scene.add(roomLight);
+const roomSpot = new THREE.SpotLight('#ffd8a0', 9, 8, 1.0, 0.8, 1.3); roomSpot.position.set(X3 + 0.2, 3.6, 2.6); roomSpot.target.position.set(X3, 0, 0.6); roomSpot.castShadow = true; roomSpot.shadow.mapSize.set(1024, 1024); roomSpot.shadow.bias = -0.002; scene.add(roomSpot, roomSpot.target);
 // el protagonista en dos partes: cuerpo + cabeza del disfraz (para sacarse la máscara)
 const NECK = 1.62; // altura del corte entre cuerpo y cabeza del disfraz
 const clipBody = new THREE.Plane(new THREE.Vector3(0, -1, 0), NECK);
@@ -357,14 +355,15 @@ const frameMat = M({ color: '#4a3220' });
 const X4 = 120;
 plane(30, 8, M({ map: vereda }), X4, 0.0, 2.5, -Math.PI / 2);
 plane(30, 8, M({ map: asphalt }), X4, -0.01, 9, -Math.PI / 2);
-const tiles = makeTexture(16, 16, ({ rect }) => { rect(0, 0, 16, 16, '#d8d4cc'); rect(0, 0, 16, 1, '#9a9a96'); rect(0, 0, 1, 16, '#9a9a96'); rect(0, 8, 16, 1, '#9a9a96'); rect(8, 0, 1, 16, '#9a9a96'); });
-tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping; tiles.repeat.set(5, 2);
+const tiles = TEX.azulejos().clone(); tiles.needsUpdate = true;
+tiles.repeat.set(5, 2);
 box(16, 1.4, 0.4, M({ color: '#2a2a2e' }), X4, 4.3, -0.8);                        // dintel
 [-1, 1].forEach((s) => box(4, 5, 0.4, M({ color: '#3a3438' }), X4 + s * 6, 2.5, -0.8));
 box(8.2, 0.12, 0.3, M({ color: '#6a6e72' }), X4, 3.55, -0.75);                     // persiana enrollada
-box(8, 4, 0.1, M({ map: tiles, emissive: '#ffffff', emissiveMap: tiles, emissiveIntensity: 0.55 }), X4, 2, -4.5);  // fondo iluminado
+box(8, 4, 0.1, M({ map: tiles, emissive: '#ffffff', emissiveMap: tiles, emissiveIntensity: 0.18 }), X4, 2, -4.5);  // fondo iluminado
 plane(8, 4, M({ color: '#5a524e' }), X4, 0.01, -2.6, -Math.PI / 2);
 const insideL = new THREE.PointLight('#fff0d0', 12, 7, 1.2); insideL.position.set(X4, 3.2, -1.6); scene.add(insideL);
+const locSpot = new THREE.SpotLight('#fff0d0', 30, 12, 0.9, 0.7, 1.2); locSpot.position.set(X4, 3.6, -2.4); locSpot.target.position.set(X4, 0, 2.5); locSpot.castShadow = true; locSpot.shadow.mapSize.set(1024, 1024); locSpot.shadow.bias = -0.002; scene.add(locSpot, locSpot.target);
 box(7.6, 0.9, 1.0, M({ color: '#3a3c40' }), X4, 0.45, -1.1);                       // vitrina
 const vglass = new THREE.MeshBasicMaterial({ color: '#c8dce0', transparent: true, opacity: 0.12, depthWrite: false });
 box(7.6, 0.45, 1.0, vglass, X4, 1.13, -1.1);
@@ -384,6 +383,8 @@ const p4 = actor('lobo-ia', X4 + 0.5, 1.2, Math.PI - 0.2);
 // el CV en la mano
 const cv = box(0.22, 0.3, 0.01, M({ color: '#f0ece0' }), X4 + 0.35, 1.35, 0.6); cv.visible = false;
 farol(X4 - 7, 3.5);
+
+scene.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
 
 // ================== guion ==================
 const v = (x, y, z) => new THREE.Vector3(x, y, z);

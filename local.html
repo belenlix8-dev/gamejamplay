@@ -11,7 +11,7 @@
   body { display: flex; align-items: center; justify-content: center; flex-direction: column; }
   /* La escena siempre en 16:9, del ancho que entre */
   #stage { position: relative; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; }
-  #stage canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+  #stage canvas { width: 100%; height: 100%; display: block; }
   .box { position: absolute; border: 2px solid #8a7a6a; background: rgba(22, 16, 18, .85); border-radius: 6px;
          box-shadow: inset 0 0 0 2px #2a2024; padding: .4em .7em; line-height: 1.05; letter-spacing: .04em; }
   #hud-day { top: 3%; left: 2%; font-size: clamp(12px, 3.4vmin, 30px); }
@@ -45,71 +45,33 @@ import * as THREE from 'three';
 import { ps1Material } from './src/ps1.js';
 import { makeTexture, rng } from './src/textures.js';
 import { CHARACTERS } from './src/characters.js';
+import { createPixelRenderer, textTexture, W, H } from './src/post.js';
+import { TEX, texMat } from './src/materiales.js';
 
-// ---------- render en baja resolución + filtro de paleta con tramado ----------
-const W = 384, H = 216;
+// ---------- render: estilo nuevo (más resolución, luz de cine, grano suave) ----------
 const stage = document.getElementById('stage');
-const renderer = new THREE.WebGLRenderer({ antialias: false });
-renderer.setPixelRatio(1);
-renderer.setSize(W, H, false);
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-stage.prepend(renderer.domElement);
-
-const target = new THREE.WebGLRenderTarget(W, H, { magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter });
-const post = new THREE.ShaderMaterial({
-  uniforms: { tScene: { value: target.texture }, uRes: { value: new THREE.Vector2(W, H) } },
-  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
-  fragmentShader: `
-    uniform sampler2D tScene; uniform vec2 uRes; varying vec2 vUv;
-    float bayer(vec2 p){ // tramado 4x4 tipo PS1
-      int x = int(mod(p.x, 4.)), y = int(mod(p.y, 4.));
-      int i = x + y * 4;
-      float m[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
-      for (int k = 0; k < 16; k++) if (k == i) return m[k] / 16. - .5;
-      return 0.;
-    }
-    void main(){
-      vec3 c = texture2D(tScene, vUv).rgb;
-      c = pow(c, vec3(1. / 2.2));                       // a sRGB
-      c = mix(c, c * vec3(1.06, .96, .86), .5);          // tono cálido y apagado
-      float l = dot(c, vec3(.3, .59, .11));
-      c = mix(vec3(l), c, .82);
-      float levels = 20.;
-      c = floor(c * levels + bayer(gl_FragCoord.xy) + .5) / levels;
-      vec2 d = vUv - .5; c *= 1. - dot(d, d) * .9;      // viñeta
-      gl_FragColor = vec4(c, 1.);
-    }`,
-});
-const postScene = new THREE.Scene();
-postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post));
-const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const px = createPixelRenderer(stage);
+const renderer = px.renderer;
 
 // ---------- escena: local de empanadas que atiende hacia la vereda ----------
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#06080e');
-scene.fog = new THREE.Fog('#06080e', 8, 26);
+scene.background = new THREE.Color('#0e1424');
+scene.fog = new THREE.Fog('#121a2c', 10, 34);
 const camera = new THREE.PerspectiveCamera(46, W / H, 0.1, 40);
 camera.position.set(0, 2.55, 5.4);
 camera.lookAt(0, 1.55, -1);
 
-scene.add(new THREE.AmbientLight('#4a4050', 0.9));
+scene.add(new THREE.AmbientLight('#4a4658', 0.5));
+scene.add(new THREE.HemisphereLight('#5a6a90', '#3a2a22', 1.3));
 const M = (opts) => ps1Material(opts);
 const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); scene.add(m); return m; };
 const plane = (w, h, mat, x, y, z, rx = 0, ry = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); scene.add(m); return m; };
-function textTex(w, h, draw) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d'); draw(g, w, h);
-  const t = new THREE.CanvasTexture(c);
-  t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
+const textTex = textTexture;
 
 // --- adentro (nuestro lado): azulejos blancos, techo con spots ---
-const tiles = makeTexture(16, 16, ({ rect }) => { rect(0, 0, 16, 16, '#c8c8c4'); rect(0, 0, 16, 1, '#8a8a88'); rect(0, 0, 1, 16, '#8a8a88'); rect(0, 8, 16, 1, '#8a8a88'); rect(8, 0, 1, 16, '#8a8a88'); });
-tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping; tiles.repeat.set(4, 3);
+const tiles = TEX.azulejos().clone(); tiles.needsUpdate = true; tiles.repeat.set(5, 4);
 [-1, 1].forEach((s) => box(0.2, 4.6, 5.2, M({ map: tiles }), s * 4.6, 2.3, 3.0));   // paredes laterales
-const floorIn = makeTexture(16, 16, ({ rect, px }) => { rect(0, 0, 16, 16, '#5a524e'); const r = rng(4); for (let i = 0; i < 40; i++) px(Math.floor(r() * 16), Math.floor(r() * 16), '#4a4440'); });
-floorIn.wrapS = floorIn.wrapT = THREE.RepeatWrapping; floorIn.repeat.set(6, 4);
+const floorIn = TEX.baldosas('#8a5a48').clone(); floorIn.needsUpdate = true; floorIn.repeat.set(6, 3);
 plane(9.4, 5.2, M({ map: floorIn }), 0, 0, 3.0, -Math.PI / 2);
 box(9.4, 0.25, 5.2, M({ color: '#d4d2cc' }), 0, 4.6, 3.0);                          // techo
 const spots = [];
@@ -131,8 +93,7 @@ box(1.3, 3.0, 1.0, M({ color: '#8a2224' }), 3.85, 1.5, 0.9);
 plane(1.1, 2.6, M({ map: fridgeFront, emissive: '#ffffff', emissiveMap: fridgeFront, emissiveIntensity: 0.35 }), 3.2, 1.6, 0.9, 0, -Math.PI / 2);
 
 // --- la abertura hacia la calle: persiana metálica a medio subir ---
-const metal = makeTexture(8, 16, ({ rect }) => { for (let y = 0; y < 16; y++) rect(0, y, 8, 1, y % 2 ? '#5a5e62' : '#7a7e82'); });
-metal.wrapS = metal.wrapT = THREE.RepeatWrapping; metal.repeat.set(10, 3);
+const metal = TEX.chapa().clone(); metal.needsUpdate = true; metal.repeat.set(4, 0.5);
 box(9.4, 1.1, 0.3, M({ color: '#2a2a2e' }), 0, 4.05, 0.5);                 // dintel
 const persiana = box(8.6, 0.6, 0.08, M({ map: metal }), 0, 3.3, 0.42);      // la persiana asoma arriba
 box(0.4, 0.05, 0.08, M({ color: '#2a2a2a' }), 0, 3.0, 0.38);               // manija
@@ -179,11 +140,10 @@ sabores.forEach((s, si) => {
 scene.add(body, ridge);
 
 // --- afuera: vereda, cordón, calle oscura, farol frío y casas del barrio ---
-const vereda = makeTexture(16, 16, ({ rect, px }) => { rect(0, 0, 16, 16, '#4a4a50'); for (let i = 0; i < 16; i += 4) { rect(i, 0, 1, 16, '#3a3a40'); rect(0, i, 16, 1, '#3a3a40'); } });
-vereda.wrapS = vereda.wrapT = THREE.RepeatWrapping; vereda.repeat.set(10, 4);
+const vereda = TEX.baldosas('#7a746c').clone(); vereda.needsUpdate = true; vereda.repeat.set(15, 2.2);
 plane(30, 4.4, M({ map: vereda }), 0, 0.12, -1.7, -Math.PI / 2);
 box(30, 0.14, 0.2, M({ color: '#6a6a6e' }), 0, 0.07, -3.9);               // cordón
-plane(30, 9, M({ color: '#16161c' }), 0, 0.0, -8.4, -Math.PI / 2);         // calle
+plane(30, 9, texMat(TEX.asfalto(), 10, 3), 0, 0.0, -8.4, -Math.PI / 2);         // calle
 for (let x = -12; x < 12; x += 3) plane(1.4, 0.12, M({ color: '#6a6a50' }), x, 0.01, -7.4, -Math.PI / 2); // línea
 // farol de la esquina
 box(0.12, 4.4, 0.12, M({ color: '#2a2a30' }), -3.2, 2.2, -3.6);
@@ -204,7 +164,8 @@ casa(-1.5, 4.5, 4.4, '#28262c', [[-1.2, 2.6, 0], [0, 2.6, 0], [1.2, 2.6, 1]]);
 casa(3.5, 4, 3.2, '#302a2a', [[0.8, 2.0, 0]]);
 casa(8, 4, 4.0, '#2a2a30', [[-0.8, 2.4, 1]]);
 // la luz de nuestro local cae sobre la vereda: el que se acerca se ve, el que espera lejos, no tanto
-const spill = new THREE.PointLight('#ffd8a0', 12, 5.5, 1.5); spill.position.set(0, 3.2, 0.0); scene.add(spill); spots.push(spill);
+const spill = new THREE.SpotLight('#ffe0b0', 16, 10, 1.0, 0.7, 1.3); spill.position.set(0, 4.2, 2.2); spill.target.position.set(0, 0, -2); spill.castShadow = true; spill.shadow.mapSize.set(1024, 1024); spill.shadow.bias = -0.002; scene.add(spill, spill.target); spots.push(spill);
+scene.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
 const lamps = spots;
 
 // ---------- clientes ----------
@@ -279,10 +240,7 @@ renderer.setAnimationLoop(() => {
     g.position.z += (c.target[1] - g.position.z) * 0.05;
     g.rotation.y += (c.target[2] - g.rotation.y) * 0.05;
   });
-  renderer.setRenderTarget(target);
-  renderer.render(scene, camera);
-  renderer.setRenderTarget(null);
-  renderer.render(postScene, postCam);
+  px.render(scene, camera);
 });
 </script>
 </body>

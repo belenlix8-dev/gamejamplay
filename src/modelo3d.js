@@ -1,6 +1,7 @@
 // Personajes hechos con IA de imagen→3D (Hunyuan3D / TRELLIS), reducidos y pintados estilo PS1.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ps1Material } from './ps1.js';
 
 const loader = new GLTFLoader();
@@ -12,7 +13,11 @@ export function buildModel({ url, height = 2.3, eyes = [], eyeStyle = 'cute', ex
   group.add(holder);
   const onLoad = (gltf) => {
     const mat = ps1Material({ vertexColors: true });
-    gltf.scene.traverse((o) => { if (o.isMesh) o.material = mat; });
+    gltf.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      o.geometry = toCreasedNormals(o.geometry, Math.PI / 3);   // superficies suaves, sin caras planas marcadas
+      o.material = mat; o.castShadow = true; o.receiveShadow = true;
+    });
     const box = new THREE.Box3().setFromObject(gltf.scene);
     const s = height / (box.max.y - box.min.y);
     holder.scale.setScalar(s);
