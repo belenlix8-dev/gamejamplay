@@ -6,6 +6,7 @@ import { CHARACTERS } from './characters.js';
 import { createPixelRenderer, textTexture, W, H } from './post.js';
 import { TEX, texMat } from './materiales.js';
 import { prop } from './props.js';
+import * as PSX from './texturas_psx.js';
 
 // ================== datos del juego ==================
 const SABORES = {
@@ -23,7 +24,7 @@ const BEBIDAS = {
 };
 const ALQUILER = 6000, HOTEL = 2500;   // alquiler del local y la pieza del hotel (por noche)
 const S = {
-  vitrina: { carne: 1, jyq: 0, cebolla: 0, verdura: 0 },   // arranca casi vacía: el día 1 se aprende todo
+  vitrina: { carne: 0, jyq: 0, cebolla: 0, verdura: 0 },   // arranca vacía: hay que cocinar mientras se atiende
   congeladas: { carne: 0, jyq: 2, cebolla: 0, verdura: 0 },  // en el freezer, para recalentar
   tapas: 4, paqTapas: 2,                                         // tapas en la mesada / paquetes de 6 en la heladera
   relleno: { carne: 2, jyq: 0, cebolla: 0, verdura: 0 },         // porciones en los bowls de la mesada
@@ -39,13 +40,13 @@ const nombre = (k) => (SABORES[k] || BEBIDAS[k]).n;
 
 // ================== render y escena ==================
 const stage = document.getElementById('stage');
-const px = createPixelRenderer(stage);
-px.setExposure(1.75);
+const px = createPixelRenderer(stage, { escala: 0.7 });
+px.setExposure(1.55); px.setGrade({ sepia: 0.55, niveles: 22 });   // estilo PS1 de terror: menos resolución, sepia y pocos colores
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#0a0e1a');
 scene.fog = new THREE.Fog('#0c1120', 9, 30);   // el barrio queda en penumbra: lo importante es el cliente
-scene.add(new THREE.AmbientLight('#5a5468', 0.8));
-scene.add(new THREE.HemisphereLight('#8a9ac8', '#6a5040', 2.4));
+scene.add(new THREE.AmbientLight('#4a4038', 0.6));
+scene.add(new THREE.HemisphereLight('#7a7a90', '#4a3828', 1.2));   // poca luz general: manda la lámpara
 const camera = new THREE.PerspectiveCamera(48, W / H, 0.05, 80);
 const M = (o) => ps1Material(o);
 const add = (m, x, y, z) => { m.position.set(x, y, z); scene.add(m); return m; };
@@ -54,9 +55,11 @@ const plane = (w, h, mat, x, y, z, rx = 0, ry = 0) => { const m = add(new THREE.
 const glow = (c) => new THREE.MeshBasicMaterial({ color: c });
 
 // --- el local por dentro: x de -4 a 14 (la cocina está a la derecha, x > 4) ---
-const azul = texMat(TEX.azulejos(), 6, 2);
-plane(18, 6, texMat(TEX.baldosas('#8a5a48'), 9, 3), 5, 0, 3, -Math.PI / 2);                // piso
-box(18, 0.2, 6, M({ color: '#d4d2cc' }), 5, 4.0, 3);                                           // techo
+const tl = new THREE.TextureLoader();
+function psx(url, rx, ry, color = '#ffffff') { const t = tl.load(url); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.NearestFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return M({ map: t, color }); }
+const azul = psx(PSX.azulejos_sucios, 16, 5, '#a89c88');            // azulejos viejos y sucios
+plane(18, 6, psx(PSX.piso_roble, 9, 3, '#9a8070'), 5, 0, 3, -Math.PI / 2);                // piso de madera gastada
+box(18, 0.2, 6, psx(PSX.techo_mancha, 9, 3, '#b8ac98'), 5, 4.0, 3);                                           // techo manchado
 box(0.2, 4, 6, azul, -4, 2, 3); box(0.2, 4, 6, azul, 14, 2, 3);                                 // paredes de los costados
 box(18, 4, 0.2, azul, 5, 2, 6.1);                                                              // pared de atrás (no se ve casi)
 // pared del frente con la VENTANILLA (hueco de x -1.7 a 1.7, alto de 1.15 a 2.5)
@@ -73,7 +76,7 @@ const lista = textTexture(80, 40, (g) => {
 });
 plane(1.6, 0.8, M({ map: lista, emissive: '#ffffff', emissiveMap: lista, emissiveIntensity: 0.6 }), -2.85, 3.05, 0.14);
 // mostrador con la VITRINA debajo de la ventanilla
-box(3.6, 1.05, 0.9, M({ color: '#3a3c40', metalness: 0.3, roughness: 0.5 }), 0, 0.525, 0.6);
+box(3.6, 1.05, 0.9, psx(PSX.madera_oscura, 3, 1, '#8a7060'), 0, 0.525, 0.6);   // mostrador de madera oscura
 const vglass = new THREE.MeshBasicMaterial({ color: '#c8dce0', transparent: true, opacity: 0.1, depthWrite: false });
 box(3.4, 0.35, 0.8, vglass, 0, 1.25, 0.62);
 const vEdges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(3.4, 0.35, 0.8)), new THREE.LineBasicMaterial({ color: '#b8b4ac' }));
@@ -84,7 +87,7 @@ const vLight = new THREE.PointLight('#ffc070', 3, 2.4, 1.2); vLight.position.set
 const SAB_X = { carne: -1.27, jyq: -0.42, cebolla: 0.42, verdura: 1.27 };
 Object.entries(SAB_X).forEach(([k, x]) => {
   const t = textTexture(40, 9, (g) => { g.fillStyle = '#efe6d2'; g.fillRect(0, 0, 40, 9); g.fillStyle = '#5a2a1a'; g.font = 'bold 6px monospace'; g.fillText(SABORES[k].n.toUpperCase().slice(0, 13), 1, 7); });
-  plane(0.72, 0.16, M({ map: t, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.35 }), x, 1.13, 1.04, -0.5);
+  plane(0.72, 0.16, M({ map: t, color: '#b8ac98' }), x, 1.13, 1.04, -0.5);
 });
 // empanadas de la vitrina (se rearman cuando cambia el stock)
 const empGeo = new THREE.SphereGeometry(0.5, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -131,9 +134,14 @@ const cajaLed = textTexture(20, 6, (g) => { g.fillStyle = '#0a1a0a'; g.fillRect(
 plane(0.3, 0.08, M({ map: cajaLed, emissive: '#ffffff', emissiveMap: cajaLed }), 2.35, 1.45, 0.52, -0.4);
 box(3.6, 0.06, 0.9, M({ color: '#8a8a88' }), 0, 1.06, 0.6);
 // luces de adentro
-const inLight = new THREE.PointLight('#fff0d8', 12, 9, 1.2); inLight.position.set(0, 3.6, 2.5); scene.add(inLight);
+const inLight = new THREE.PointLight('#ffd8a0', 5, 8, 1.4); inLight.position.set(0, 3.4, 2.5); scene.add(inLight);
+// lámpara colgante sobre la ventanilla (pantalla de chapa, foco amarillento)
+{ const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.55, 4), M({ color: '#1a1a1a' })); cable.position.set(0, 3.45, 0.75); cable.scale.y = 1.9; scene.add(cable);
+  const pant = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.26, 10, 1, true), M({ color: '#3a3430', side: THREE.DoubleSide, metalness: 0.3 })); pant.position.set(0, 2.92, 0.75); scene.add(pant);
+  const foco = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), glow('#ffe2a0')); foco.position.set(0, 2.8, 0.75); scene.add(foco); }
+const lampara = new THREE.SpotLight('#ffc070', 15, 7, 1.0, 0.6, 1.3); lampara.position.set(0, 2.78, 0.75); lampara.target.position.set(0, 0.8, 0.6); scene.add(lampara, lampara.target);
 [-2, 2].forEach((x) => add(new THREE.Mesh(new THREE.CircleGeometry(0.12, 8), glow('#fff4dc')), x, 3.89, 1.5).rotation.x = Math.PI / 2);
-const ventSpot = new THREE.SpotLight('#ffe0b0', 18, 9, 0.9, 0.7, 1.3);
+const ventSpot = new THREE.SpotLight('#ffd8a0', 7, 9, 0.9, 0.7, 1.3);
 ventSpot.position.set(0, 3.2, 1.2); ventSpot.target.position.set(0, 0, -2); ventSpot.castShadow = true; ventSpot.shadow.mapSize.set(1024, 1024); ventSpot.shadow.bias = -0.002;
 scene.add(ventSpot, ventSpot.target);
 
@@ -143,7 +151,7 @@ plane(4.6, 0.7, M({ map: cartelFrente, emissive: '#ffffff', emissiveMap: cartelF
 const cartelL = new THREE.PointLight('#ffc070', 4, 6, 1.4); cartelL.position.set(0, 3.0, -1.2); scene.add(cartelL);
 plane(40, 4.5, texMat(TEX.baldosas('#7a746c'), 18, 2), 0, 0.02, -2.3, -Math.PI / 2);
 box(40, 0.14, 0.2, M({ color: '#8a3a30' }), 0, 0.07, -4.6);
-plane(40, 9, texMat(TEX.asfalto(), 12, 3), 0, 0, -9, -Math.PI / 2);
+plane(40, 9, psx(PSX.asfalto, 10, 2.5, '#6a6670'), 0, 0, -9, -Math.PI / 2);
 [-8.9, -8.75].forEach((z) => plane(40, 0.07, M({ color: '#b89a30' }), 0, 0.01, z, -Math.PI / 2));
 prop(scene, 'farol_calle', { x: -5, z: -4.2, h: 4.9, ry: Math.PI / 2 });
 const farol = new THREE.PointLight('#ffc880', 5, 9, 1.4); farol.position.set(-5, 4.3, -3.4); scene.add(farol);
@@ -196,7 +204,7 @@ const horno = prop(scene, 'horno3', { x: 2.5, z: ZK + 0.25, h: 1.0, ry: Math.PI 
 prop(scene, 'mesa_trabajo', { x: 3.75, z: ZK + 0.3, h: 0.95, l: 1.0, ry: Math.PI });
 prop(scene, 'monitor', { x: 3.75, y: 0.95, z: ZK + 0.35, h: 0.42, ry: Math.PI });
 prop(scene, 'teclado', { x: 3.75, y: 0.95, z: ZK + 0.05, l: 0.42, ry: Math.PI });
-const kLight = new THREE.PointLight('#fff4e0', 12, 8, 1.2); kLight.position.set(0.4, 3.5, 4.3); scene.add(kLight);
+const kLight = new THREE.PointLight('#ffd8a8', 9, 8, 1.3); kLight.position.set(0.4, 3.5, 4.3); scene.add(kLight);
 
 // --- Sergio, el dueño ---
 const byId = Object.fromEntries(CHARACTERS.map((c) => [c.id, c]));
@@ -241,11 +249,11 @@ function addTray(k) { S.bandeja[k] = (S.bandeja[k] || 0) + 1; updateTray(); setT
 
 // --- puntos tocables sobre la escena ---
 const HOTS = {
-  heladera: { view: 'cocina', at: v3(-3.0, 2.35, ZK - 0.1), label: '🥤 Bebidas', open: () => openHeladera() },
+  heladera: { view: 'cocina', at: v3(-3.0, 1.5, ZK - 0.1), label: '🥤 Bebidas', open: () => openHeladera() },
   horno: { view: 'cocina', at: v3(2.5, 1.25, ZK - 0.1), label: '🔥 Horno', open: () => estacion('hornoV') },
   mesada: { view: 'cocina', at: v3(0.15, 1.3, ZK - 0.1), label: '🫓 Mesada', open: () => estacion('mesadaV') },
   compu: { view: 'cocina', at: v3(3.75, 1.7, ZK), label: '💻 Compu', open: () => openCompu() },
-  freezer: { view: 'cocina', at: v3(-1.85, 2.2, ZK - 0.1), label: '🧊 Heladera', open: () => estacion('heladeraV') },
+  freezer: { view: 'cocina', at: v3(-1.85, 1.7, ZK - 0.1), label: '🧊 Heladera', open: () => estacion('heladeraV') },
 };
 let highlight = null;
 const hotEls = {};
@@ -584,8 +592,8 @@ function openCompu() {
 
 // ================== clientes ==================
 const CLIENTES = [   // noche 1: 6 clientes (como el día 1 de That's not my Neighbor o Papers, Please), con tiempo libre entre medio
-  { id: 'ernesto', nombre: 'Ernesto', pedido: { carne: 1, cebolla: 1, cola: 1 }, paciencia: Infinity,
-    hola: 'Buenas noches… ¿Usted es nuevo? No me acuerdo de su olor.', pide: 'Deme una de carne, una de cebolla y una cola.',
+  { id: 'ernesto', nombre: 'Ernesto', pedido: { cebolla: 2, cola: 1 }, paciencia: Infinity,
+    hola: 'Buenas noches… ¿Usted es nuevo? No me acuerdo de su olor.', pide: 'Deme dos de cebolla y una cola.',
     gracias: 'Gracias. Muy… prolijo el repulgue.', mal: 'Esto no es lo que pedí. Pero bueno, sos nuevo.' },
   { id: 'perro-ia', nombre: 'Comisario Benítez', pedido: { jyq: 2, agua: 1 }, paciencia: 80,
     hola: 'Buenas. Ronda de rutina.', pide: 'Dos de jamón y queso y un agua. Y míreme a los ojos.',
@@ -745,11 +753,10 @@ async function tutorial() {
   goView('jefe');
   await new Promise((r) => setTimeout(r, 1800));
   await jefe('¡Llegaste! Bienvenido a la Casa de Empanadas. Yo soy Sergio, el dueño.');
-  await jefe('Vos atendés por la ventanilla. Abajo está la vitrina… casi vacía: queda UNA de carne. Hoy te enseño todo: armar, hornear y recalentar.', { vista: 'ventana' });
+  await jefe('Vos atendés por la ventanilla. Abajo está la vitrina… vacía. Todo lo que vendas lo vas a cocinar vos. Hoy te enseño.', { vista: 'ventana' });
   nuevoCliente();
   await jefe('Ahí viene tu primer cliente. Escuchá lo que pide: queda anotado en el ticket de arriba.', { vista: 'ventana', until: 'cliente:ventana', pista: 'Esperá: el cliente está caminando hasta la ventanilla.' });
-  await jefe('La de carne está en la vitrina: tocala (o arrastrala) y va a la bandeja de arriba del mostrador.', { vista: null, hl: 'vitrina', until: 'tray:carne', pista: 'Tocá la empanada de carne de la vitrina.' });
-  await jefe('De cebolla no hay. Pedile que espere: la vas a hacer vos.', { vista: null, until: 'esperar', pista: 'Tocá "✋ Que espere" en el ticket de arriba a la derecha.' });
+  await jefe('No tenemos nada hecho. Pedile que espere: las vas a hacer vos.', { vista: null, until: 'esperar', pista: 'Tocá "✋ Que espere" en el ticket de arriba a la derecha.' });
   await jefe('La cocina está atrás tuyo: date vuelta con el botón de la derecha.', { vista: null, hl: 'toKitchen', until: 'view:cocina', pista: 'Tocá el botón ↻ de la derecha.' });
   await jefe('Para la de cebolla falta relleno. Abrí la heladera.', { vista: null, hl: 'freezer', until: 'open:freezer', pista: 'Tocá el botón "Heladera".' });
   await jefe('Tocá la bolsita de cebolla (la amarilla clarita): va al bowl de la mesada.', { vista: null, until: 'bolsa:cebolla', pista: 'Tocá la bolsita del medio, la de cebolla.' });
@@ -767,14 +774,14 @@ async function tutorial() {
   closePanel();
   await jefe('El cliente también pidió una cola: sacala de la heladera de bebidas.', { vista: null, hl: 'heladera', until: 'tray:cola', pista: 'Tocá "Bebidas" y después "Cola".' });
   closePanel();
-  if (!S.vitrina.cebolla) await jefe('Fijate el horno: sacá las que estén doradas. Van directo a la vitrina.', { vista: null, hl: 'horno', until: 'horno:sacar', pista: 'Andá al Horno y tocá "¡Sacar!" en la bandeja de cebolla.', cond: () => S.vitrina.cebolla > 0 });
+  if (!S.vitrina.cebolla) await jefe('Fijate el horno: sacá las que estén doradas. Van directo a la vitrina.', { vista: null, hl: 'horno', until: 'horno:sacar', pista: 'Andá al Horno y tocá "¡Sacar!" en la bandeja de cebolla.', cond: () => S.vitrina.cebolla >= 2 });
   closePanel();
   await jefe('Ahora date vuelta a la ventanilla.', { vista: null, hl: 'toWindow', until: 'view:ventana', pista: 'Tocá el botón ↻ de la izquierda.' });
-  await jefe('Poné la de cebolla en la bandeja y tocá "Entregar".', { vista: null, hl: 'vitrina', until: 'entregar', pista: 'Tocá la empanada de cebolla de la vitrina y después "Entregar" arriba a la izquierda.' });
+  await jefe('Poné las dos de cebolla en la bandeja del mostrador y tocá "Entregar".', { vista: null, hl: 'vitrina', until: 'entregar', pista: 'Tocá dos veces las empanadas de cebolla de la vitrina y después "Entregar" arriba a la izquierda.' });
   await jefe('Ahora cobrale: tocá la plata y va a la caja.', { vista: null, until: 'cobrar', pista: 'Tocá el botón verde con la plata.' });
   await jefe('¡Muy bien! Al final de la noche se paga el alquiler del local y tu pieza del hotel con lo que hiciste. Si no te alcanza… repetís la noche.', { vista: 'jefe' });
   await jefe('Entre cliente y cliente vas a tener un rato: aprovechá para hornear y limpiar las manchas del piso (tocalas). En la compu pedís mercadería. Te dejo solo. Suerte.', { vista: 'jefe' });
-  $('hud').style.display = 'block';
+  $('plata').style.display = 'block';
   locked = false; sinQuemar = false; highlight = null; goView('ventana');
   setTimeout(() => { if (!cliente) nuevoCliente(); }, 2500);
 }
@@ -814,6 +821,7 @@ px.renderer.setAnimationLoop(() => {
     document.querySelectorAll('#pbody [data-h] .aguja').forEach((el) => { const h = S.horno[+el.closest('[data-h]').dataset.h]; if (h) el.setAttribute('transform', `rotate(${agujaT(h) / (h.quema + 6) * 360} 50 50)`); });
   }
   // hora del turno (1 minuto de juego cada 2 segundos)
+  $('empN').textContent = Object.values(S.vitrina).reduce((a, b) => a + b, 0);
   S.minutos += dt / 2; $('clock').textContent = `${Math.floor(S.minutos / 60) % 24}:${String(Math.floor(S.minutos % 60)).padStart(2, '0')}`;
   // cliente
   if (cliente) {
@@ -847,7 +855,7 @@ px.renderer.setAnimationLoop(() => {
   px.render(scene, camera);
 });
 updateMoney(); updateTray(); refreshHot(); drawPlato(); drawPlaca(); drawPila(); drawBowls(); drawHeladera();
-$('hud').style.display = 'none';
+$('hud').style.display = 'block'; $('plata').style.display = 'none';
 tutorial();
 window.debug = { S, emit, goView, fin: () => finDelTurno(), donde(tipo, sabor) {   // para las pruebas: dónde está en pantalla un objeto de las estaciones
   let o = null; [helItems, mesa3d].forEach((g) => g.traverse((c) => { if (!o && c.userData.tipo === tipo && (!sabor || c.userData.sabor === sabor)) o = c; }));

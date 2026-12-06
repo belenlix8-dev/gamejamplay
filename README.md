@@ -56,3 +56,4 @@ y abrir `http://localhost:3000/personajes.html`.
 - PS1 Kitchen Pack (versión gratis) — Assets by Tyler at (Dazed Crow Games): muebles bajos y alacenas.
 - Retro Furniture Set with Dithering — chikievna (CC0): estante con frascos.
 - Old Retro Junk — heyitscdr (CC0): tacho de cocina, máquina expendedora, lata genérica.
+- PSX Horror Textures (FREE Sample) y PSX Anomaly Horror Textures (Free Sampler) — Art by bitkiln: azulejos sucios, madera oscura, piso de roble, techo manchado, asfalto.
