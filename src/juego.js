@@ -25,11 +25,11 @@ const ALQUILER = 6000, HOTEL = 2500;   // alquiler del local y la pieza del hote
 const S = {
   vitrina: { carne: 1, jyq: 0, cebolla: 0, verdura: 0 },   // arranca casi vacía: el día 1 se aprende todo
   congeladas: { carne: 0, jyq: 2, cebolla: 0, verdura: 0 },  // en el freezer, para recalentar
-  tapas: 4,
-  relleno: { carne: 1, jyq: 1, cebolla: 1, verdura: 2 },        // porciones: alcanzan justo para la noche 1
-  bebidas: { agua: 1, cola: 1, naranja: 1, lima: 1, cerveza: 1 },
-  crudas: [],          // { sabor, cong } esperando horno (armadas o congeladas)
-  horno: [],           // { sabor, t, ok }
+  tapas: 14,
+  relleno: { carne: 4, jyq: 3, cebolla: 4, verdura: 3 },        // porciones: alcanzan más o menos justo para la noche 1
+  bebidas: { agua: 2, cola: 2, naranja: 2, lima: 1, cerveza: 2 },
+  placa: { sabor: null, n: 0, cong: 0 },   // bandeja de metal en la mesada: un solo sabor, hasta 5
+  horno: [],           // dos rejillas: { sabor, n, t, ok, quema }
   bandeja: {},         // lo que vas a entregar
   hoy: 0, ahorros: 5000, minutos: 21 * 60,
 };
@@ -264,7 +264,7 @@ function refreshHot() {
   $('deliver').classList.toggle('hl', highlight === 'deliver');
   vEdges.material.color.set(highlight === 'vitrina' ? '#ffd36a' : '#b8b4ac');
   $('ovenBadge')?.remove();
-  const listos = S.horno.filter((h) => h.t >= h.ok).length;
+  const listos = S.horno.filter((h) => estadoH(h) === 'lista').length;
   hotEls.horno.textContent = '🔥 Horno' + (S.horno.length ? ` (${listos}/${S.horno.length})` : '');
 }
 $('toKitchen').onclick = () => { if (locked && highlight !== 'toKitchen') return toast('Primero escuchá a Sergio'); goView('cocina'); };
@@ -280,6 +280,7 @@ function pickVitrina(e) {
   return ray.intersectObjects(vitrinaGroup.children, true).find((h) => h.object.userData.sabor);
 }
 px.renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (limpiar(e)) return;
   if (view !== 'ventana' || panelOpen) return;
   const h = pickVitrina(e); if (!h) { const r = px.renderer.domElement.getBoundingClientRect(); if ((e.clientY - r.top) / r.height > 0.62) toast(Object.values(S.vitrina).some(Boolean) ? 'Tocá una empanada' : 'La vitrina está vacía: andá a la cocina'); return; }
   let obj = h.object; while (obj.parent !== vitrinaGroup) obj = obj.parent;
@@ -328,19 +329,35 @@ function openHeladera() {
     S.bebidas[k]--; addTray(k); drawLatas(); toast(`+1 ${BEBIDAS[k].n} a la bandeja`); openHeladera();
   });
 }
+// --- bandeja de metal: un solo sabor, hasta 5 empanadas ---
+const MAX_PLACA = 5;
+function puedePlaca(k) {
+  if (S.placa.n >= MAX_PLACA) { toast(`La bandeja está llena (${MAX_PLACA}). Metela al horno.`, 2400); return false; }
+  if (S.placa.sabor && S.placa.sabor !== k) { toast(`La bandeja ya tiene ${SABORES[S.placa.sabor].n.toLowerCase()}. Un sabor por bandeja.`, 2600); return false; }
+  return true;
+}
+function aPlaca(k, cong = false) { S.placa.sabor = k; S.placa.n++; if (cong) S.placa.cong++; drawPlaca(); }
+const placaTxt = () => S.placa.n ? `Bandeja: <b>${S.placa.n}/${MAX_PLACA}</b> de ${SABORES[S.placa.sabor].n.toLowerCase()}` : `Bandeja vacía (un sabor, hasta ${MAX_PLACA})`;
+// la bandeja de metal 3D sobre la mesada
+const placa3d = new THREE.Group(); placa3d.position.set(1.0, 1.05, ZK + 0.1); scene.add(placa3d);
+const placaBase = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.02, 0.36), M({ color: '#9a9ca0', metalness: 0.6, roughness: 0.35 })); placa3d.add(placaBase);
+const placaItems = new THREE.Group(); placa3d.add(placaItems);
+function drawPlaca() {
+  placaItems.clear();
+  for (let i = 0; i < S.placa.n; i++) { const e = empanada(S.placa.sabor); e.scale.setScalar(0.7); e.position.set(-0.22 + (i % 3) * 0.22, 0.02, -0.08 + Math.floor(i / 3) * 0.16); e.rotation.y = Math.PI; placaItems.add(e); }
+}
 // --- mesada: tapa → relleno → repulgue ---
 let armado = null;
 function openMesada() {
   if (!armado) armado = { paso: 'tapa' };
   if (armado.paso === 'tapa') {
-    openPanel('Mesada — armá una empanada', `<p class="tip">1) Agarrá una tapa del paquete.</p><div class="grid"><div class="card ${S.tapas ? '' : 'empty'} ${highlight === 'tapa' ? 'hl' : ''}" id="tapa"><div class="big">⚪</div>Tapas<br><span class="n">${S.tapas} en el paquete</span></div></div>`, 'mesada');
-    $('tapa').onclick = () => { if (!S.tapas) return toast('No quedan tapas: sacá del freezer o pedí en la compu'); S.tapas--; armado.paso = 'relleno'; emit('tapa'); openMesada(); };
+    openPanel('Mesada — armá una empanada', `<p class="tip">${placaTxt()}</p><p class="tip">1) Agarrá una tapa del paquete.</p><div class="grid"><div class="card ${S.tapas ? '' : 'empty'} ${highlight === 'tapa' ? 'hl' : ''}" id="tapa"><div class="big">⚪</div>Tapas<br><span class="n">${S.tapas} en el paquete</span></div></div>`, 'mesada');
+    $('tapa').onclick = () => { if (S.placa.n >= MAX_PLACA) return puedePlaca(); if (!S.tapas) return toast('No quedan tapas: pedí en la compu'); S.tapas--; armado.paso = 'relleno'; emit('tapa'); openMesada(); };
   } else if (armado.paso === 'relleno') {
-    const cards = Object.entries(SABORES).map(([k, s]) => `<div class="card ${S.relleno[k] ? '' : 'empty'} ${highlight === 'r:' + k ? 'hl' : ''}" data-k="${k}"><div class="big" style="color:${s.c}">●</div>${s.n}<br><span class="n">${S.relleno[k]} porciones</span></div>`).join('');
-    openPanel('Mesada — elegí el relleno', `<p class="tip">2) Poné el relleno en el medio de la tapa.</p><div class="grid">${cards}</div>`, 'mesada');
-    $('pbody').querySelectorAll('.card').forEach((c) => c.onclick = () => { const k = c.dataset.k; if (!S.relleno[k]) return toast('No queda ese relleno'); S.relleno[k]--; armado = { paso: 'repulgue', sabor: k }; emit('relleno:' + k); openMesada(); });
+    const cards = Object.entries(SABORES).map(([k, s]) => `<div class="card ${S.relleno[k] ? '' : 'empty'} ${S.placa.sabor && S.placa.sabor !== k ? 'empty' : ''}" data-k="${k}"><div class="big" style="color:${s.c}">●</div>${s.n}<br><span class="n">${S.relleno[k]} porciones</span></div>`).join('');
+    openPanel('Mesada — elegí el relleno', `<p class="tip">${placaTxt()}</p><p class="tip">2) Poné el relleno en el medio de la tapa.</p><div class="grid">${cards}</div>`, 'mesada');
+    $('pbody').querySelectorAll('.card').forEach((c) => c.onclick = () => { const k = c.dataset.k; if (!puedePlaca(k)) return; if (!S.relleno[k]) return toast('No queda ese relleno: pedí en la compu'); S.relleno[k]--; armado = { paso: 'repulgue', sabor: k }; emit('relleno:' + k); openMesada(); });
   } else if (armado.paso === 'repulgue') {
-    // semicírculo con 9 puntos: pasá el dedo (o el mouse) por el borde, o tocalos uno por uno
     const N = 9, pts = [...Array(N)].map((_, i) => { const a = Math.PI - (i / (N - 1)) * Math.PI; return [150 + Math.cos(a) * 110, 150 - Math.sin(a) * 110]; });
     const col = SABORES[armado.sabor].c;
     const svg = `<svg id="rep" viewBox="0 0 300 175"><path d="M40 150 A110 110 0 0 1 260 150 Z" fill="#e8d4a8" stroke="#b8945a" stroke-width="3"/>
@@ -353,11 +370,10 @@ function openMesada() {
       const i = +target.dataset.i; if (done.has(i)) return;
       done.add(i); target.setAttribute('fill', '#c8904a'); target.setAttribute('r', '9');
       if (done.size === N) {
-        S.crudas.push({ sabor: armado.sabor }); armado = null; emit('armada');
-        setTimeout(() => { toast('¡Empanada armada! Llevala al horno'); closePanel(); }, 350);
+        aPlaca(armado.sabor); const k = armado.sabor; armado = null; emit('armada');
+        setTimeout(() => { toast(`A la bandeja (${S.placa.n}/${MAX_PLACA}). Hacé otra o llevala al horno.`, 2400); if (panelOpen === 'mesada') openMesada(); }, 350);
       }
     };
-    // busca el punto más cercano al dedo (más fácil en el celu que acertarle justo)
     const nearest = (e) => {
       const p = el.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
       const q = p.matrixTransform(el.getScreenCTM().inverse());
@@ -371,32 +387,61 @@ function openMesada() {
     el.addEventListener('pointerup', () => (down = false));
   }
 }
-// --- horno ---
-const HORNO_OK = 8;
-let HORNO_QUEMA = 999;   // en el tutorial no se quema; después, a los 20 s
+// --- horno: dos rejillas; cada bandeja tarda y se puede quemar ---
+const T_CRUDA = 22, T_QUEMA = 36, T_CONG = 13, T_CONG_QUEMA = 26;
+let sinQuemar = true;   // en el tutorial no se quema
+function dial(h) {   // reloj circular: gris (cruda), verde (lista), rojo (quemada); la aguja avanza
+  const tot = h.quema + 6, R = 40, arc = (a0, a1, c) => { const p = (a) => [50 + R * Math.sin(a * 2 * Math.PI / tot), 50 - R * Math.cos(a * 2 * Math.PI / tot)]; const [x0, y0] = p(a0), [x1, y1] = p(a1); return `<path d="M${x0} ${y0} A${R} ${R} 0 ${a1 - a0 > tot / 2 ? 1 : 0} 1 ${x1} ${y1}" stroke="${c}" stroke-width="12" fill="none"/>`; };
+  return `<svg class="dial" viewBox="0 0 100 100" width="5.5em">${arc(0, h.ok, '#6a6a6a')}${arc(h.ok, h.quema, '#4ab84a')}${arc(h.quema, tot - 0.01, '#c83a2a')}<line class="aguja" x1="50" y1="50" x2="50" y2="14" stroke="#fff4d8" stroke-width="4" stroke-linecap="round" transform="rotate(${agujaT(h) / tot * 360} 50 50)"/><circle cx="50" cy="50" r="5" fill="#fff4d8"/></svg>`;
+}
+const agujaT = (h) => Math.min(h.quema + 6, sinQuemar ? Math.min(h.t, h.quema - 1) : h.t);   // en el tutorial la aguja no pasa a lo rojo
+const estadoH = (h) => (h.t >= h.quema && !sinQuemar ? 'quemada' : h.t >= h.ok ? 'lista' : 'cruda');
 function openHorno() {
-  const crudas = S.crudas.map((c, i) => `<div class="card ${highlight === 'horno' ? 'hl' : ''}" data-i="${i}"><div class="big">${c.cong ? '🧊' : '🥟'}</div>Meter: ${SABORES[c.sabor].n}${c.cong ? ' (congelada)' : ''}</div>`).join('');
-  const dentro = S.horno.map((h, i) => {
-    const pct = Math.min(100, (h.t / h.ok) * 100), quem = h.t > HORNO_QUEMA, ok = h.t >= h.ok;
-    return `<div class="card ${ok && highlight === 'sacar' ? 'hl' : ''}" data-h="${i}"><div class="big">${quem ? '⬛' : ok ? '🟫' : '🟨'}</div>${SABORES[h.sabor].n}<div class="bar"><i style="width:${pct}%;background:${quem ? '#3a2a2a' : ok ? '#c8742a' : '#e8c86a'}"></i></div>${quem ? '¡Se quemó!' : ok ? '¡Lista! Tocá para sacar' : 'Cocinándose…'}</div>`;
+  const rejillas = [0, 1].map((i) => {
+    const h = S.horno[i];
+    if (!h) return `<div class="card empty">Rejilla ${i + 1}<br><span class="tip">vacía</span></div>`;
+    const e = estadoH(h);
+    return `<div class="card ${e === 'lista' && highlight === 'horno' ? 'hl' : ''}" data-h="${i}">${dial(h)}<br>${h.n}× ${SABORES[h.sabor].n}<br><b>${e === 'quemada' ? '¡Se quemaron!' : e === 'lista' ? '¡Listas! Tocá para sacar' : 'Cocinándose…'}</b></div>`;
   }).join('');
-  openPanel('Horno', `<p class="tip">Metés las crudas (8 s) o las congeladas para recalentar (5 s) y las sacás cuando están doradas. Si te olvidás, se queman.</p>
-    <h4>Para meter</h4><div class="grid">${crudas || '<span class="tip">No hay crudas: armalas en la mesada.</span>'}</div>
-    <h4>Adentro del horno</h4><div class="grid">${dentro || '<span class="tip">Vacío.</span>'}</div>`, 'horno');
-  $('pbody').querySelectorAll('[data-i]').forEach((c) => c.onclick = () => { if (S.horno.length >= 4) return toast('El horno está lleno'); const cr = S.crudas.splice(+c.dataset.i, 1)[0]; S.horno.push({ sabor: cr.sabor, t: 0, ok: cr.cong ? 5 : HORNO_OK }); emit('horno:meter'); openHorno(); });
+  openPanel('Horno', `<p class="tip">Metés la bandeja entera. Sacala cuando la aguja esté en lo <b style="color:#6ad86a">verde</b>; en lo <b style="color:#e86a5a">rojo</b> se queman. Mientras tanto podés seguir atendiendo.</p>
+    <div class="grid"><div class="card ${S.placa.n && highlight === 'horno' ? 'hl' : ''} ${S.placa.n ? '' : 'empty'}" id="meter"><div class="big">🍽️</div>${S.placa.n ? `Meter bandeja: ${S.placa.n}× ${SABORES[S.placa.sabor].n}` : 'La bandeja de la mesada está vacía'}</div>${rejillas}</div>`, 'horno');
+  $('meter').onclick = () => {
+    if (!S.placa.n) return toast('Primero armá empanadas en la mesada (o sacá congeladas de la heladera)');
+    if (S.horno.length >= 2) return toast('Las dos rejillas están ocupadas');
+    const todasCong = S.placa.cong === S.placa.n;
+    S.horno.push({ sabor: S.placa.sabor, n: S.placa.n, t: 0, ok: todasCong ? T_CONG : T_CRUDA, quema: todasCong ? T_CONG_QUEMA : T_QUEMA });
+    S.placa = { sabor: null, n: 0, cong: 0 }; drawPlaca(); emit('horno:meter'); openHorno();
+  };
   $('pbody').querySelectorAll('[data-h]').forEach((c) => c.onclick = () => {
-    const h = S.horno[+c.dataset.h];
-    if (h.t < h.ok) return toast('Todavía no está lista');
-    S.horno.splice(+c.dataset.h, 1);
-    if (h.t > HORNO_QUEMA) toast('Se quemó… a la basura'); else { S.vitrina[h.sabor]++; drawVitrina(); toast(`¡${SABORES[h.sabor].n} a la vitrina!`); emit('horno:sacar'); }
+    const i = +c.dataset.h, h = S.horno[i], e = estadoH(h);
+    if (e === 'cruda') return toast('Todavía están crudas');
+    S.horno.splice(i, 1);
+    if (e === 'quemada') { toast(`Se quemaron ${h.n}… a la basura`, 2400); ensuciar(2); }
+    else { S.vitrina[h.sabor] += h.n; drawVitrina(); toast(`¡${h.n} de ${SABORES[h.sabor].n.toLowerCase()} a la vitrina!`); emit('horno:sacar'); }
     openHorno();
   });
 }
 function openFreezer() {
-  const cong = Object.entries(SABORES).map(([k, sb]) => `<div class="card ${S.congeladas[k] ? '' : 'empty'} ${highlight === 'f:' + k ? 'hl' : ''}" data-k="${k}"><div class="big">🧊</div>${sb.n}<br><span class="n">${S.congeladas[k]} congeladas</span></div>`).join('');
-  openPanel('Freezer', `<p class="tip">Empanadas congeladas: sacalas y recalentalas en el horno. Abajo, las tapas de reserva.</p><div class="grid">${cong}<div class="card" id="saca"><div class="big">📦</div>Tapas x12<br><span class="n">${S.freezer ?? 1} paquete</span></div></div>`, 'freezer');
-  $('pbody').querySelectorAll('[data-k]').forEach((c) => c.onclick = () => { const k = c.dataset.k; if (!S.congeladas[k]) return toast('No quedan de esas'); S.congeladas[k]--; S.crudas.push({ sabor: k, cong: true }); toast(`${SABORES[k].n} congelada → lista para el horno`); emit('freezer:' + k); openFreezer(); });
-  $('saca').onclick = () => { S.freezer = S.freezer ?? 1; if (!S.freezer) return toast('No hay más: pedí en la compu'); S.freezer--; S.tapas += 12; toast('+12 tapas en la mesada'); openFreezer(); };
+  const cong = Object.entries(SABORES).map(([k, sb]) => `<div class="card ${S.congeladas[k] ? '' : 'empty'}" data-k="${k}"><div class="big">🧊</div>${sb.n}<br><span class="n">${S.congeladas[k]} congeladas</span></div>`).join('');
+  openPanel('Heladera', `<p class="tip">${placaTxt()}</p><p class="tip">Empanadas congeladas: van a la bandeja de la mesada y se recalientan en el horno (más rápido).</p><div class="grid">${cong}</div>`, 'freezer');
+  $('pbody').querySelectorAll('[data-k]').forEach((c) => c.onclick = () => { const k = c.dataset.k; if (!S.congeladas[k]) return toast('No quedan de esas'); if (!puedePlaca(k)) return; S.congeladas[k]--; aPlaca(k, true); toast(`${SABORES[k].n} congelada → a la bandeja (${S.placa.n}/${MAX_PLACA})`); emit('freezer:' + k); openFreezer(); });
+}
+// --- limpieza: entre cliente y cliente se ensucia; tocá las manchas para limpiarlas ---
+const manchas = new THREE.Group(); scene.add(manchas);
+const manchaTex = textTexture(16, 16, (g) => { g.fillStyle = 'rgba(70,40,20,.85)'; g.beginPath(); g.arc(8, 8, 6, 0, 7); g.fill(); g.beginPath(); g.arc(12, 11, 3, 0, 7); g.fill(); g.beginPath(); g.arc(4, 12, 2, 0, 7); g.fill(); });
+function ensuciar(n = 1) {
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), new THREE.MeshBasicMaterial({ map: manchaTex, transparent: true, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.rotation.z = Math.random() * 6;
+    m.position.set(-2.4 + Math.random() * 5.6, 0.015, 3.2 + Math.random() * 1.8); manchas.add(m);
+  }
+}
+function limpiar(e) {
+  if (view !== 'cocina' || panelOpen || !manchas.children.length) return false;
+  const r = px.renderer.domElement.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
+  const h = ray.intersectObjects(manchas.children)[0]; if (!h) return false;
+  manchas.remove(h.object); toast(manchas.children.length ? `Limpio. Quedan ${manchas.children.length} manchas` : '¡Todo limpio!'); emit('limpiar'); return true;
 }
 // --- compu: pedir mercadería ---
 const TIENDA = [
@@ -416,14 +461,23 @@ function openCompu() {
 }
 
 // ================== clientes ==================
-const CLIENTES = [
+const CLIENTES = [   // noche 1: 6 clientes (como el día 1 de That's not my Neighbor o Papers, Please), con tiempo libre entre medio
   { id: 'ernesto', nombre: 'Ernesto', pedido: { carne: 1, cebolla: 1, cola: 1 }, paciencia: Infinity,
     hola: 'Buenas noches… ¿Usted es nuevo? No me acuerdo de su olor.', pide: 'Deme una de carne, una de cebolla y una cola.',
     gracias: 'Gracias. Muy… prolijo el repulgue.', mal: 'Esto no es lo que pedí. Pero bueno, sos nuevo.' },
-  { id: 'perro-ia', nombre: 'Comisario Benítez', pedido: { jyq: 2, agua: 1 }, paciencia: 70,
+  { id: 'perro-ia', nombre: 'Comisario Benítez', pedido: { jyq: 2, agua: 1 }, paciencia: 80,
     hola: 'Buenas. Ronda de rutina.', pide: 'Dos de jamón y queso y un agua. Y míreme a los ojos.',
     gracias: 'Bien. Lo tengo en la mira, ¿eh? Es un decir.', mal: 'Mmm. Esto no es lo que le pedí. Anotado.' },
-  { id: 'cuervo-ia', nombre: 'Zahir', misterioso: true, pedido: { verdura: 2, cerveza: 1 }, paciencia: 80,
+  { id: 'benitez', nombre: 'Lucho', pedido: { carne: 2, naranja: 1 }, paciencia: 75,
+    hola: '¡Ay! Perdón, me asusté con el ruido del horno.', pide: 'Dos de carne y una de naranja… si no es molestia.',
+    gracias: 'Gracias, gracias. Cuidate, eh. Dicen que anda alguien raro de noche.', mal: 'Ah… esto no era. Bueno, no importa, me voy.' },
+  { id: 'erica', nombre: 'Erica', pedido: { cebolla: 2, lima: 1 }, paciencia: 80,
+    hola: '¡Mirá vos! El inquilino del 12 trabajando acá.', pide: 'Dos de cebolla y una de lima. Y contame, ¿de dónde dijiste que venías?',
+    gracias: 'Mmm, ricas. Otra cosa: no te olvides de pagar la pieza, querido.', mal: 'Esto no es lo que pedí. Se lo voy a comentar a Sergio.' },
+  { id: 'ernesto', nombre: 'Ernesto', pedido: { verdura: 1, cola: 1 }, paciencia: 80,
+    hola: 'Volví. Me olvidé de algo… o de alguien.', pide: 'Una de verdura y otra cola. ¿Vio a una cierva por acá, alguna vez?',
+    gracias: 'Hay cosas que este barrio no quiere recordar. Buenas noches.', mal: 'No era esto. Qué raro está usted hoy.' },
+  { id: 'cuervo-ia', nombre: 'Zahir', misterioso: true, pedido: { verdura: 2, cerveza: 1 }, paciencia: 85,
     hola: 'Psst. Vos. El nuevo. ¿Sabés lo que quiero?', pide: 'Dos de verdura y una cerveza. Y no le cuentes a nadie que vine.',
     gracias: 'Te debo una. O vos me debés una. Ya vamos a ver.', mal: '¿Me estás cargando? Esto no es lo mío.' },
 ];
@@ -505,7 +559,7 @@ function finDelTurno() {
   const total = S.hoy - ALQUILER - HOTEL;
   S.ahorros += total; updateMoney();
   const bien = S.ahorros >= 0;
-  openPanel('Fin del turno', `<p>Ventas de la noche: <b>${fmt(S.hoy)}</b></p><p>Alquiler del local: <b>-${fmt(ALQUILER)}</b></p><p>Hotel (cuarto 12): <b>-${fmt(HOTEL)}</b></p><p>Resultado: <b>${fmt(total)}</b></p><p>Ahorros: <b>${fmt(S.ahorros)}</b></p>
+  openPanel('Fin del turno', `<p>Ventas de la noche: <b>${fmt(S.hoy)}</b></p><p>Alquiler del local: <b>-${fmt(ALQUILER)}</b></p><p>Hotel (cuarto 12): <b>-${fmt(HOTEL)}</b></p><p>Resultado: <b>${fmt(total)}</b></p><p>Ahorros: <b>${fmt(S.ahorros)}</b></p>${manchas.children.length ? `<p class="tip">Sergio: "Dejaste ${manchas.children.length} manchas en el piso. Mañana limpiás antes de irte."</p>` : ''}
     <p class="tip">${bien ? 'Sobreviviste a la primera noche. El hambre… empieza mañana.' : 'No te alcanzó para el alquiler. Vas a tener que repetir la noche.'}</p>
     <button id="otra">${bien ? 'Noche 2 (próximamente)' : 'Repetir la noche'}</button>`, 'fin');
   $('otra').onclick = () => location.reload();
@@ -579,12 +633,14 @@ async function tutorial() {
   await jefe('Agarrá una tapa…', { vista: null, until: 'tapa', pista: 'Tocá el paquete de tapas.' });
   await jefe('…ponele relleno de cebolla…', { vista: null, until: 'relleno:cebolla', pista: 'Tocá "Cebolla y queso".' });
   await jefe('…y hacé el repulgue pasando el dedo por el borde.', { vista: null, until: 'armada', pista: 'Pasá el dedo por los puntitos del borde, o tocalos uno por uno.' });
-  await jefe('¡Linda! Ahora al horno: metela.', { vista: null, hl: 'horno', until: 'horno:meter', pista: 'Tocá "Horno" y después la empanada de cebolla.' });
+  await jefe('Va a la bandeja de metal. Cada bandeja es de UN sabor, hasta 5. Hacé una más de cebolla, que Erica siempre pide.', { vista: null, until: 'armada', pista: 'Mesada → tapa → cebolla → repulgue.' });
   closePanel();
-  await jefe('Mientras se cocina: en la heladera hay empanadas congeladas. Sacá una de jamón y queso.', { vista: null, hl: 'freezer', until: 'freezer:jyq', pista: 'Tocá "Heladera" y después "Jamón y queso".' });
+  await jefe('Ahora meté la bandeja al horno. Mirá el reloj: sacala en lo verde; en lo rojo se queman.', { vista: null, hl: 'horno', until: 'horno:meter', pista: 'Tocá "Horno" y después "Meter bandeja".' });
+  closePanel();
+  await jefe('Mientras se cocina, en la heladera hay empanadas congeladas para otra bandeja. Sacá una de jamón y queso.', { vista: null, hl: 'freezer', until: 'freezer:jyq', pista: 'Tocá "Heladera" y después "Jamón y queso".' });
   await jefe('Otra más, así llenamos la vitrina.', { vista: null, until: 'freezer:jyq', pista: 'Tocá otra vez "Jamón y queso" en la heladera.' });
   closePanel();
-  await jefe('Las congeladas se recalientan en el horno. Metelas.', { vista: null, hl: 'horno', until: 'horno:meter', pista: 'Tocá "Horno" y metelas.', cond: () => !S.crudas.some((c) => c.cong) });
+  await jefe('Las congeladas se recalientan más rápido. Meté esa bandeja en la otra rejilla.', { vista: null, hl: 'horno', until: 'horno:meter', pista: 'Tocá "Horno" y después "Meter bandeja".' });
   closePanel();
   await jefe('El cliente también pidió una cola: sacala de la heladera de bebidas.', { vista: null, hl: 'heladera', until: 'tray:cola', pista: 'Tocá "Bebidas" y después "Cola".' });
   closePanel();
@@ -594,9 +650,9 @@ async function tutorial() {
   await jefe('Poné la de cebolla en la bandeja y tocá "Entregar".', { vista: null, hl: 'vitrina', until: 'entregar', pista: 'Tocá la empanada de cebolla de la vitrina y después "Entregar" arriba a la izquierda.' });
   await jefe('Ahora cobrale: tocá la plata y va a la caja.', { vista: null, until: 'cobrar', pista: 'Tocá el botón verde con la plata.' });
   await jefe('¡Muy bien! Al final de la noche se paga el alquiler del local y tu pieza del hotel con lo que hiciste. Si no te alcanza… repetís la noche.', { vista: 'jefe' });
-  await jefe('En la compu de la cocina pedís tapas, rellenos y bebidas. Te dejo solo. Suerte.', { vista: 'jefe' });
+  await jefe('Entre cliente y cliente vas a tener un rato: aprovechá para hornear y limpiar las manchas del piso (tocalas). En la compu pedís mercadería. Te dejo solo. Suerte.', { vista: 'jefe' });
   $('hud').style.display = 'block';
-  locked = false; HORNO_QUEMA = 30; highlight = null; goView('ventana');
+  locked = false; sinQuemar = false; highlight = null; goView('ventana');
   setTimeout(() => { if (!cliente) nuevoCliente(); }, 2500);
 }
 
@@ -616,11 +672,12 @@ px.renderer.setAnimationLoop(() => {
   camera.lookAt(camera.position.x + Math.sin(camYaw) * Math.cos(camPitch), camera.position.y + Math.sin(camPitch), camera.position.z + Math.cos(camYaw) * Math.cos(camPitch));
   // horno
   for (const h of S.horno) h.t += dt;
+  if (Math.floor(t * 4) !== Math.floor((t - dt) * 4)) { const avisa = S.horno.some((h) => estadoH(h) === 'lista' && h.t - h.ok < 0.3); if (avisa) toast('🔔 ¡Bandeja lista en el horno!', 2200); }
   if (panelOpen === 'horno') {
     // solo se redibuja si una empanada cambió de estado (si no, el toque se pierde en el celu)
-    const sig = S.horno.map((h) => (h.t > HORNO_QUEMA ? 'q' : h.t >= h.ok ? 'l' : 'c')).join('') + S.crudas.length;
+    const sig = S.horno.map(estadoH).join('') + S.placa.n;
     if (sig !== hornoSig) { hornoSig = sig; openHorno(); }
-    document.querySelectorAll('#pbody [data-h] .bar > i').forEach((el, i) => { const h = S.horno[i]; if (h) el.style.width = Math.min(100, (h.t / h.ok) * 100) + '%'; });
+    document.querySelectorAll('#pbody [data-h] .aguja').forEach((el) => { const h = S.horno[+el.closest('[data-h]').dataset.h]; if (h) el.setAttribute('transform', `rotate(${agujaT(h) / (h.quema + 6) * 360} 50 50)`); });
   }
   // hora del turno (1 minuto de juego cada 2 segundos)
   S.minutos += dt / 2; $('clock').textContent = `${Math.floor(S.minutos / 60) % 24}:${String(Math.floor(S.minutos % 60)).padStart(2, '0')}`;
@@ -632,7 +689,7 @@ px.renderer.setAnimationLoop(() => {
       if (g.position.x <= 0) { g.position.x = 0; g.position.y = 0; cliente.inst.setMode?.('idle'); clienteEnVentana(); }
     } else if (cliente.estado === 'se_va') {
       cliente.inst.setMode?.('walk'); g.position.x -= dt * 1.6;
-      if (g.position.x < -11) { scene.remove(g); cliente = null; if (!locked) setTimeout(() => { if (!cliente) nuevoCliente(); }, 2000); }
+      if (g.position.x < -11) { scene.remove(g); cliente = null; ensuciar(1 + (Math.random() < 0.4 ? 1 : 0)); if (!locked) setTimeout(() => { if (!cliente) nuevoCliente(); }, 16000 + Math.random() * 10000); }   // tiempo libre: cocinar o limpiar
     } else if (cliente.estado === 'ventana' && cliente.paciencia !== Infinity && cliente.preguntado) {
       cliente.paciencia -= dt;
       $('pac').style.width = Math.max(0, cliente.paciencia / 80 * 100) + '%';
