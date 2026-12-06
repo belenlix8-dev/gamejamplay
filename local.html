@@ -15,17 +15,17 @@
   button { font: inherit; color: #efe4cc; background: rgba(46, 32, 30, .95); border: 2px solid #9a8a72; border-radius: 6px; padding: .15em .5em; cursor: pointer; }
   button:active { background: #7a5232; }
   button:disabled { opacity: .4; }
-  #hud { top: 2%; left: 1.5%; font-size: 1.1em; }
-  #money { top: 2%; right: 1.5%; font-size: 1.1em; text-align: right; }
-  #money b { color: #e8c062; }
-  #ticket { bottom: 3%; right: 1.5%; min-width: 19%; display: none; background: #efe6d2; color: #2a1a12; border-color: #6a5a4a; }
+  #hud { bottom: 3%; left: 1.5%; font-size: .95em; }
+  #hud b { color: #e8c062; }
+  #ticket { top: 2%; right: 1.5%; min-width: 19%; display: none; background: #efe6d2; color: #2a1a12; border-color: #6a5a4a; }
   #ticket h4 { margin: 0 0 .2em; font-weight: normal; color: #8a2a1a; }
   #pac { height: .4em; background: #c84a3a; margin-top: .3em; border-radius: 3px; }
-  #tray { top: 17%; left: 1.5%; max-width: 34%; display: flex; flex-wrap: wrap; gap: .3em; align-items: center; }
+  #tray { top: 2%; left: 1.5%; display: none; max-width: 21%; flex-wrap: wrap; gap: .3em; align-items: center; }
   #tray .chip { background: #3a2a22; border: 1px solid #8a7a6a; border-radius: 4px; padding: 0 .35em; }
-  #sergio { left: 20%; right: 20%; top: 2%; display: none; cursor: pointer; border-color: #e8a84a; }
+  #sergio { left: 23%; right: 23%; top: 2%; display: none; cursor: pointer; border-color: #e8a84a; }
   #sergio .who { color: #e8a84a; font-size: .85em; }
-  #sergio .next { text-align: right; font-size: .8em; }
+  #sergio .next { text-align: right; font-size: .8em; animation: bob 1s infinite; }
+  #sergio.pista { border-color: #8ac8e8; } #sergio.pista .who { color: #8ac8e8; }
   #talk { left: 22%; right: 22%; bottom: 3%; min-height: 15%; display: none; cursor: pointer; }
   #talk .who { color: #e8a84a; font-size: .85em; }
   #talk .opts { display: flex; gap: .4em; flex-wrap: wrap; margin-top: .4em; }
@@ -51,7 +51,7 @@
   #rep { width: 100%; max-height: 60%; touch-action: none; display: block; margin: 0 auto; }
   .tip { color: #c8b898; font-size: .95em; margin: .2em 0; }
   #cash { position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%); display: none; font-size: 1.4em; background: #3a6a3a; border-color: #b8e0a8; }
-  #toast { position: absolute; left: 50%; top: 11%; transform: translateX(-50%); display: none; background: rgba(0, 0, 0, .75); padding: .2em .7em; border-radius: 6px; white-space: nowrap; }
+  #toast { position: absolute; left: 50%; top: 31%; transform: translateX(-50%); display: none; background: rgba(0, 0, 0, .75); padding: .2em .7em; border-radius: 6px; white-space: nowrap; }
   #rotate { display: none; padding: 12px; font-size: 20px; text-align: center; opacity: .8; }
   @media (orientation: portrait) { #rotate { display: block; } }
 </style>
@@ -64,8 +64,7 @@
   <div id="hot"></div>
   <button id="toKitchen" class="arrow" title="Ir a la cocina">→</button>
   <button id="toWindow" class="arrow" title="Volver a la ventanilla">←</button>
-  <div id="hud" class="box">NOCHE 1<br><span id="clock">21:00</span></div>
-  <div id="money" class="box">Caja de hoy: <b id="today">$0</b><br>Ahorros: <span id="total">$0</span></div>
+  <div id="hud" class="box">NOCHE 1 · <span id="clock">21:00</span><br>Caja: <b id="today">$0</b> · Ahorros: <span id="total">$0</span></div>
   <div id="ticket" class="box"><h4>PEDIDO</h4><div id="ticketList"></div><div id="pac"></div></div>
   <div id="tray" class="box"><span>Bandeja:</span><span id="trayItems">vacía</span><button id="deliver">Entregar</button><button id="clearTray">✕</button></div>
   <button id="cash"></button>

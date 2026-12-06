@@ -23,12 +23,13 @@ const BEBIDAS = {
 };
 const ALQUILER = 6000, HOTEL = 2500;   // alquiler del local y la pieza del hotel (por noche)
 const S = {
-  vitrina: { carne: 3, jyq: 2, cebolla: 0, verdura: 1 },
+  vitrina: { carne: 1, jyq: 0, cebolla: 0, verdura: 0 },   // arranca casi vacía: el día 1 se aprende todo
+  congeladas: { carne: 2, jyq: 2, cebolla: 0, verdura: 2 },  // en el freezer, para recalentar
   tapas: 6,
   relleno: { carne: 3, jyq: 3, cebolla: 3, verdura: 3 },
   bebidas: { agua: 3, cola: 4, naranja: 2, lima: 2, cerveza: 3 },
-  crudas: [],          // empanadas armadas esperando horno
-  horno: [],           // { sabor, t }
+  crudas: [],          // { sabor, cong } esperando horno (armadas o congeladas)
+  horno: [],           // { sabor, t, ok }
   bandeja: {},         // lo que vas a entregar
   hoy: 0, ahorros: 5000, minutos: 21 * 60,
 };
@@ -95,11 +96,32 @@ function empanada(sabor) {
   const ridge = new THREE.Mesh(ridgeGeo, M({ color: c.clone().multiplyScalar(0.75) })); ridge.scale.set(0.2, 0.13, 0.13); ridge.rotation.x = -Math.PI / 2; ridge.position.y = 0.01; g.add(ridge);
   return g;
 }
+const hitGeo = new THREE.BoxGeometry(0.3, 0.25, 0.3), hitMat = new THREE.MeshBasicMaterial({ visible: false });
 function drawVitrina() {
   vitrinaGroup.clear();
   for (const [k, x] of Object.entries(SAB_X)) for (let i = 0; i < S.vitrina[k]; i++) {
-    const e = empanada(k); e.position.set(x - 0.2 + (i % 3) * 0.2, 1.1, 0.42 + Math.floor(i / 3) * 0.28); e.rotation.y = (i % 2) * 0.3 - 0.15; vitrinaGroup.add(e);
+    const e = empanada(k); e.scale.setScalar(1.35); e.position.set(x - 0.24 + (i % 3) * 0.24, 1.1, 0.4 + Math.floor(i / 3) * 0.3); e.rotation.y = (i % 2) * 0.3 - 0.15;
+    const hit = new THREE.Mesh(hitGeo, hitMat); hit.userData.sabor = k; e.add(hit); e.userData.sabor = k; vitrinaGroup.add(e);
   }
+}
+// la bandeja 3D arriba del mostrador (lo que vas juntando para el cliente)
+const plato = new THREE.Group(); plato.position.set(0.95, 1.44, 0.5); scene.add(plato);
+const bandejaM = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.03, 0.45), M({ color: '#8a3a2a' })); plato.add(bandejaM);
+const platoItems = new THREE.Group(); plato.add(platoItems);
+function drawPlato() {
+  platoItems.clear(); let i = 0;
+  for (const [k, n] of Object.entries(S.bandeja)) for (let j = 0; j < n; j++, i++) {
+    let o;
+    if (SABORES[k]) { o = empanada(k); o.scale.setScalar(0.8); o.position.y = 0.02; }
+    else { const b = BEBIDAS[k]; o = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, k === 'cerveza' ? 0.26 : 0.18, 8), M({ color: b.c, emissive: b.c, emissiveIntensity: 0.2 })); o.position.y = k === 'cerveza' ? 0.14 : 0.1; }
+    o.position.x = -0.32 + (i % 4) * 0.21; o.position.z = -0.1 + Math.floor(i / 4) * 0.2; platoItems.add(o);
+  }
+}
+// empanada "volando" de la vitrina a la bandeja
+const vuelos = [];
+function volar(desde, sabor) {
+  const e = empanada(sabor); e.position.copy(desde); scene.add(e);
+  vuelos.push({ e, a: desde.clone(), b: plato.position.clone().add(v3(-0.3 + Math.random() * 0.6, 0.05, 0)), t: 0 });
 }
 // caja registradora y timbre
 box(0.5, 0.25, 0.4, M({ color: '#2a2a2e' }), 2.35, 1.2, 0.7);
@@ -115,6 +137,9 @@ ventSpot.position.set(0, 3.2, 1.2); ventSpot.target.position.set(0, 0, -2); vent
 scene.add(ventSpot, ventSpot.target);
 
 // --- afuera: vereda, calle y barrio ---
+const cartelFrente = textTexture(96, 14, (g) => { g.fillStyle = '#1a1210'; g.fillRect(0, 0, 96, 14); g.fillStyle = '#e8b04a'; g.font = 'bold 9px monospace'; g.textAlign = 'center'; g.fillText('CASA DE EMPANADAS', 48, 10.5); });
+plane(4.6, 0.7, M({ map: cartelFrente, emissive: '#ffffff', emissiveMap: cartelFrente, emissiveIntensity: 0.9 }), 0, 3.3, -0.14, 0, Math.PI);
+const cartelL = new THREE.PointLight('#ffc070', 4, 6, 1.4); cartelL.position.set(0, 3.0, -1.2); scene.add(cartelL);
 plane(40, 4.5, texMat(TEX.baldosas('#7a746c'), 18, 2), 0, 0.02, -2.3, -Math.PI / 2);
 box(40, 0.14, 0.2, M({ color: '#8a3a30' }), 0, 0.07, -4.6);
 plane(40, 9, texMat(TEX.asfalto(), 12, 3), 0, 0, -9, -Math.PI / 2);
@@ -169,12 +194,13 @@ drawVitrina(); drawLatas();
 // ================== cámara: vistas fijas con transiciones suaves ==================
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const VIEWS = {
-  ventana: { pos: v3(0, 2.25, 3.9), look: v3(0, 1.45, -0.8) },
-  jefe: { pos: v3(-0.4, 2.2, 4.6), look: v3(-3.0, 1.9, 2.5) },
+  afuera: { pos: v3(0, 2.7, -9.5), look: v3(0, 1.7, 0), vel: 0.6 },
+  ventana: { pos: v3(0, 2.3, 3.3), look: v3(0, 1.35, -0.6) },
+  jefe: { pos: v3(-0.4, 2.2, 4.6), look: v3(-3.0, 1.9, 2.5), vel: 1.2 },
   cocina: { pos: v3(K, 2.45, 5.9), look: v3(K, 1.3, 0.7) },
 };
-let view = 'jefe';
-const camPos = VIEWS.jefe.pos.clone(), camLook = VIEWS.jefe.look.clone();
+let view = 'afuera';
+const camPos = VIEWS.afuera.pos.clone(), camLook = VIEWS.afuera.look.clone();
 function goView(v) { view = v; emit('view:' + v); refreshHot(); }
 
 // ================== interfaz ==================
@@ -185,16 +211,16 @@ function updateMoney() { $('today').textContent = fmt(S.hoy); $('total').textCon
 function updateTray() {
   const items = Object.entries(S.bandeja).filter(([, n]) => n > 0);
   $('trayItems').innerHTML = items.length ? items.map(([k, n]) => `<span class="chip">${n}× ${nombre(k)}</span>`).join('') : 'vacía';
+  $('tray').style.display = items.length ? 'flex' : 'none';
 }
 $('clearTray').onclick = () => {   // lo que sacaste vuelve a su lugar
   for (const [k, n] of Object.entries(S.bandeja)) { if (SABORES[k]) S.vitrina[k] += n; else S.bebidas[k] += n; }
-  S.bandeja = {}; updateTray(); drawVitrina(); drawLatas();
+  S.bandeja = {}; updateTray(); drawVitrina(); drawLatas(); drawPlato();
 };
-function addTray(k) { S.bandeja[k] = (S.bandeja[k] || 0) + 1; updateTray(); emit('tray:' + k); }
+function addTray(k) { S.bandeja[k] = (S.bandeja[k] || 0) + 1; updateTray(); setTimeout(drawPlato, SABORES[k] ? 450 : 0); emit('tray:' + k); }
 
 // --- puntos tocables sobre la escena ---
 const HOTS = {
-  vitrina: { view: 'ventana', at: v3(0, 1.3, 0.62), label: '🥟 Vitrina', open: () => openVitrina() },
   heladera: { view: 'cocina', at: v3(K - 3.2, 2.4, 0.9), label: '🥤 Bebidas', open: () => openHeladera() },
   horno: { view: 'cocina', at: v3(K - 1.8, 1.35, 0.9), label: '🔥 Horno', open: () => openHorno() },
   mesada: { view: 'cocina', at: v3(K, 1.45, 0.8), label: '🫓 Mesada', open: () => openMesada() },
@@ -215,12 +241,43 @@ function refreshHot() {
   $('toKitchen').classList.toggle('hl', highlight === 'toKitchen');
   $('toWindow').classList.toggle('hl', highlight === 'toWindow');
   $('deliver').classList.toggle('hl', highlight === 'deliver');
+  vEdges.material.color.set(highlight === 'vitrina' ? '#ffd36a' : '#b8b4ac');
   $('ovenBadge')?.remove();
-  const listos = S.horno.filter((h) => h.t >= HORNO_OK).length;
+  const listos = S.horno.filter((h) => h.t >= h.ok).length;
   hotEls.horno.textContent = '🔥 Horno' + (S.horno.length ? ` (${listos}/${S.horno.length})` : '');
 }
 $('toKitchen').onclick = () => { if (locked && highlight !== 'toKitchen') return toast('Primero escuchá a Sergio'); goView('cocina'); };
 $('toWindow').onclick = () => { if (locked && highlight !== 'toWindow') return toast('Primero escuchá a Sergio'); goView('ventana'); };
+
+// --- tocar o arrastrar una empanada de la vitrina a la bandeja ---
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let agarrada = null;
+function pickVitrina(e) {
+  const r = px.renderer.domElement.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  return ray.intersectObjects(vitrinaGroup.children, true).find((h) => h.object.userData.sabor);
+}
+px.renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (view !== 'ventana' || panelOpen) return;
+  const h = pickVitrina(e); if (!h) { const r = px.renderer.domElement.getBoundingClientRect(); if ((e.clientY - r.top) / r.height > 0.62) toast(Object.values(S.vitrina).some(Boolean) ? 'Tocá una empanada' : 'La vitrina está vacía: andá a la cocina'); return; }
+  let obj = h.object; while (obj.parent !== vitrinaGroup) obj = obj.parent;
+  agarrada = { obj, sabor: obj.userData.sabor, x0: e.clientX, y0: e.clientY };
+  px.renderer.domElement.setPointerCapture?.(e.pointerId);
+});
+px.renderer.domElement.addEventListener('pointermove', (e) => {
+  if (!agarrada) return;
+  const r = px.renderer.domElement.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
+  const p = new THREE.Vector3(); ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.5), p);
+  if (p) agarrada.obj.position.copy(p);
+});
+px.renderer.domElement.addEventListener('pointerup', () => {
+  if (!agarrada) return;
+  const { obj, sabor } = agarrada; agarrada = null;
+  const desde = obj.getWorldPosition(new THREE.Vector3());
+  S.vitrina[sabor]--; drawVitrina(); volar(desde, sabor); addTray(sabor); toast(`+1 ${SABORES[sabor].n} a la bandeja`);
+});
 
 // --- panel grande ---
 let panelOpen = null;
@@ -275,7 +332,7 @@ function openMesada() {
       const i = +target.dataset.i; if (done.has(i)) return;
       done.add(i); target.setAttribute('fill', '#c8904a'); target.setAttribute('r', '9');
       if (done.size === N) {
-        S.crudas.push(armado.sabor); armado = null; emit('armada');
+        S.crudas.push({ sabor: armado.sabor }); armado = null; emit('armada');
         setTimeout(() => { toast('¡Empanada armada! Llevala al horno'); closePanel(); }, 350);
       }
     };
@@ -297,25 +354,27 @@ function openMesada() {
 const HORNO_OK = 8;
 let HORNO_QUEMA = 999;   // en el tutorial no se quema; después, a los 20 s
 function openHorno() {
-  const crudas = S.crudas.map((k, i) => `<div class="card ${highlight === 'meter' ? 'hl' : ''}" data-i="${i}"><div class="big">🥟</div>Meter: ${SABORES[k].n}</div>`).join('');
+  const crudas = S.crudas.map((c, i) => `<div class="card ${highlight === 'horno' ? 'hl' : ''}" data-i="${i}"><div class="big">${c.cong ? '🧊' : '🥟'}</div>Meter: ${SABORES[c.sabor].n}${c.cong ? ' (congelada)' : ''}</div>`).join('');
   const dentro = S.horno.map((h, i) => {
-    const pct = Math.min(100, (h.t / HORNO_OK) * 100), quem = h.t > HORNO_QUEMA, ok = h.t >= HORNO_OK;
+    const pct = Math.min(100, (h.t / h.ok) * 100), quem = h.t > HORNO_QUEMA, ok = h.t >= h.ok;
     return `<div class="card ${ok && highlight === 'sacar' ? 'hl' : ''}" data-h="${i}"><div class="big">${quem ? '⬛' : ok ? '🟫' : '🟨'}</div>${SABORES[h.sabor].n}<div class="bar"><i style="width:${pct}%;background:${quem ? '#3a2a2a' : ok ? '#c8742a' : '#e8c86a'}"></i></div>${quem ? '¡Se quemó!' : ok ? '¡Lista! Tocá para sacar' : 'Cocinándose…'}</div>`;
   }).join('');
-  openPanel('Horno', `<p class="tip">Metés las empanadas crudas y las sacás cuando están doradas. Si te olvidás, se queman.</p>
-    <h4>Crudas para meter</h4><div class="grid">${crudas || '<span class="tip">No hay crudas: armalas en la mesada.</span>'}</div>
+  openPanel('Horno', `<p class="tip">Metés las crudas (8 s) o las congeladas para recalentar (5 s) y las sacás cuando están doradas. Si te olvidás, se queman.</p>
+    <h4>Para meter</h4><div class="grid">${crudas || '<span class="tip">No hay crudas: armalas en la mesada.</span>'}</div>
     <h4>Adentro del horno</h4><div class="grid">${dentro || '<span class="tip">Vacío.</span>'}</div>`, 'horno');
-  $('pbody').querySelectorAll('[data-i]').forEach((c) => c.onclick = () => { if (S.horno.length >= 4) return toast('El horno está lleno'); S.horno.push({ sabor: S.crudas.splice(+c.dataset.i, 1)[0], t: 0 }); emit('horno:meter'); openHorno(); });
+  $('pbody').querySelectorAll('[data-i]').forEach((c) => c.onclick = () => { if (S.horno.length >= 4) return toast('El horno está lleno'); const cr = S.crudas.splice(+c.dataset.i, 1)[0]; S.horno.push({ sabor: cr.sabor, t: 0, ok: cr.cong ? 5 : HORNO_OK }); emit('horno:meter'); openHorno(); });
   $('pbody').querySelectorAll('[data-h]').forEach((c) => c.onclick = () => {
     const h = S.horno[+c.dataset.h];
-    if (h.t < HORNO_OK) return toast('Todavía está cruda');
+    if (h.t < h.ok) return toast('Todavía no está lista');
     S.horno.splice(+c.dataset.h, 1);
     if (h.t > HORNO_QUEMA) toast('Se quemó… a la basura'); else { S.vitrina[h.sabor]++; drawVitrina(); toast(`¡${SABORES[h.sabor].n} a la vitrina!`); emit('horno:sacar'); }
     openHorno();
   });
 }
 function openFreezer() {
-  openPanel('Freezer', `<p class="tip">Acá guardás las tapas de reserva.</p><div class="grid"><div class="card" id="saca"><div class="big">📦</div>Paquete de 12 tapas<br><span class="n">${S.freezer ?? 1} en el freezer</span></div></div>`, 'freezer');
+  const cong = Object.entries(SABORES).map(([k, sb]) => `<div class="card ${S.congeladas[k] ? '' : 'empty'} ${highlight === 'f:' + k ? 'hl' : ''}" data-k="${k}"><div class="big">🧊</div>${sb.n}<br><span class="n">${S.congeladas[k]} congeladas</span></div>`).join('');
+  openPanel('Freezer', `<p class="tip">Empanadas congeladas: sacalas y recalentalas en el horno. Abajo, las tapas de reserva.</p><div class="grid">${cong}<div class="card" id="saca"><div class="big">📦</div>Tapas x12<br><span class="n">${S.freezer ?? 1} paquete</span></div></div>`, 'freezer');
+  $('pbody').querySelectorAll('[data-k]').forEach((c) => c.onclick = () => { const k = c.dataset.k; if (!S.congeladas[k]) return toast('No quedan de esas'); S.congeladas[k]--; S.crudas.push({ sabor: k, cong: true }); toast(`${SABORES[k].n} congelada → lista para el horno`); emit('freezer:' + k); openFreezer(); });
   $('saca').onclick = () => { S.freezer = S.freezer ?? 1; if (!S.freezer) return toast('No hay más: pedí en la compu'); S.freezer--; S.tapas += 12; toast('+12 tapas en la mesada'); openFreezer(); };
 }
 // --- compu: pedir mercadería ---
@@ -387,7 +446,7 @@ $('deliver').onclick = () => {
   let cobro = 0, ok = true;
   for (const [k, n] of Object.entries(cliente.pedido)) { const dado = Math.min(n, S.bandeja[k] || 0); cobro += dado * precio(k); if (dado < n) ok = false; }
   for (const [k, n] of Object.entries(S.bandeja)) if (n > (cliente.pedido[k] || 0)) ok = false;
-  S.bandeja = {}; updateTray(); $('ticket').style.display = 'none';
+  S.bandeja = {}; updateTray(); drawPlato(); $('ticket').style.display = 'none';
   decir(cliente.d.nombre, ok ? cliente.d.gracias : cliente.d.mal, []);
   if (!ok) cobro = Math.round(cobro * 0.6);
   cliente.cobro = cobro; cliente.estado = 'paga';
@@ -423,48 +482,78 @@ $('talk').onclick = () => { if (onNext) { const f = onNext; onNext = null; f(); 
 const listeners = [];
 function emit(ev) { for (const l of [...listeners]) if (l.ev === ev || (l.ev.endsWith('*') && ev.startsWith(l.ev.slice(0, -1)))) { listeners.splice(listeners.indexOf(l), 1); l.fn(ev); } }
 const esperar = (ev) => new Promise((res) => listeners.push({ ev, fn: res }));
-// Sergio habla en su propio cuadro (arriba), así no tapa lo que dice el cliente
-let sNext = null;
-$('sergio').onclick = () => { if (sNext) { const f = sNext; sNext = null; f(); } };
-async function jefe(text, { vista = 'jefe', hl = null, until = null } = {}) {
+// Sergio habla en su propio cuadro (arriba). Lo leés, tocás y se va.
+// Si te equivocás varias veces, vuelve a aparecer con una pista corta.
+let sNext = null, esperando = null, intentos = 0;
+$('sergio').onclick = (e) => {
+  e.stopPropagation();
+  if (sNext) { const f = sNext; sNext = null; f(); return; }
+  $('sergio').style.display = 'none';            // ya lo leíste: se va y te deja hacer
+};
+document.addEventListener('click', (e) => {     // cuento los toques que no dieron en lo que pide Sergio
+  if (!esperando || $('sergio').style.display !== 'none') return;
+  if (!e.target.closest('button, .card')) return;
+  setTimeout(() => {
+    if (!esperando) return;
+    if (++intentos >= 4) { intentos = 0; mostrarSergio('Pista', esperando.pista, true); }
+  }, 60);
+}, true);
+function mostrarSergio(who, text, pista = false) {
+  $('sergio').style.display = 'block'; $('sergio').classList.toggle('pista', pista);
+  $('sergio').querySelector('.who').textContent = pista ? '💡 Pista' : 'Sergio (el dueño)';
+  $('sline').textContent = text;
+}
+async function jefe(text, { vista = 'jefe', hl = null, until = null, pista = null, cond = null } = {}) {
   if (vista && view !== vista) goView(vista);
   highlight = hl; refreshHot();
-  $('sergio').style.display = 'block'; $('sline').textContent = text; $('snext').style.display = until ? 'none' : '';
+  mostrarSergio('Sergio', text);
+  $('snext').textContent = until ? '▼ tocá para cerrar' : '▼ tocá';
   sergio.setMode?.('talk');
-  if (until) await esperar(until); else await new Promise((res) => (sNext = res));
+  if (until) {
+    esperando = { pista: pista || text }; intentos = 0;
+    do { await esperar(until); } while (cond && !cond());
+    esperando = null;
+  } else await new Promise((res) => (sNext = res));
   sergio.setMode?.('idle');
+  $('sergio').style.display = 'none';
   highlight = null; refreshHot();
 }
 
 async function tutorial() {
   locked = true;
+  await new Promise((r) => setTimeout(r, 2600));   // zoom desde la vereda al local vacío
+  goView('jefe');
+  await new Promise((r) => setTimeout(r, 1800));
   await jefe('¡Llegaste! Bienvenido a la Casa de Empanadas. Yo soy Sergio, el dueño.');
-  await jefe('El trabajo es fácil: vos atendés por la ventanilla. Abajo tenés la vitrina con las empanadas, separadas por sabor.');
-  await jefe('Tocá la vitrina para ver qué nos queda.', { vista: 'ventana', hl: 'vitrina', until: 'open:vitrina' });
-  await jefe('¿Ves? De cebolla no queda ninguna, y de verdura una sola. Cerrá con "Volver".', { vista: null, until: 'close:vitrina' });
+  await jefe('Vos atendés por la ventanilla. Abajo está la vitrina… casi vacía: queda UNA de carne. Hoy te enseño todo: armar, hornear y recalentar.', { vista: 'ventana' });
   nuevoCliente();
-  await jefe('Ahí viene tu primer cliente. Esperá que llegue a la ventanilla.', { vista: 'ventana', until: 'cliente:ventana' });
-  await jefe('Primero preguntale qué quiere.', { vista: null, until: 'preguntar' });
-  await jefe('Anotado en el ticket. La de carne está: sacala de la vitrina.', { vista: null, hl: 'vitrina', until: 'tray:carne' });
+  await jefe('Ahí viene tu primer cliente. Esperá que llegue a la ventanilla.', { vista: 'ventana', until: 'cliente:ventana', pista: 'Esperá: el cliente está caminando hasta la ventanilla.' });
+  await jefe('Preguntale qué quiere.', { vista: null, until: 'preguntar', pista: 'Tocá "¿Qué va a llevar?" abajo.' });
+  await jefe('La de carne está en la vitrina: tocala (o arrastrala) y va a la bandeja de arriba del mostrador.', { vista: null, hl: 'vitrina', until: 'tray:carne', pista: 'Tocá la empanada de carne de la vitrina.' });
+  await jefe('De cebolla no hay. Pedile que espere: la vas a hacer vos.', { vista: null, until: 'esperar', pista: 'Tocá "Espere un momentito".' });
+  await jefe('Vamos a la cocina, con la flecha de la derecha.', { vista: null, hl: 'toKitchen', until: 'view:cocina', pista: 'Tocá la flecha → de la derecha.' });
+  await jefe('En la mesada se arman las empanadas. Tocá la mesada.', { vista: null, hl: 'mesada', until: 'open:mesada', pista: 'Tocá el botón "Mesada".' });
+  await jefe('Agarrá una tapa…', { vista: null, until: 'tapa', pista: 'Tocá el paquete de tapas.' });
+  await jefe('…ponele relleno de cebolla…', { vista: null, until: 'relleno:cebolla', pista: 'Tocá "Cebolla y queso".' });
+  await jefe('…y hacé el repulgue pasando el dedo por el borde.', { vista: null, until: 'armada', pista: 'Pasá el dedo por los puntitos del borde, o tocalos uno por uno.' });
+  await jefe('¡Linda! Ahora al horno: metela.', { vista: null, hl: 'horno', until: 'horno:meter', pista: 'Tocá "Horno" y después la empanada de cebolla.' });
   closePanel();
-  await jefe('De cebolla no hay. Podés decirle que no hay… o que espere y la hacés vos. Hoy hacela: pedile que espere.', { vista: null, until: 'esperar' });
-  await jefe('Ahora andá a la cocina, con la flecha de la derecha.', { vista: null, hl: 'toKitchen', until: 'view:cocina' });
-  await jefe('En la mesada se arman: tapa, relleno y repulgue. Tocá la mesada.', { vista: null, hl: 'mesada', until: 'open:mesada' });
-  await jefe('Agarrá una tapa…', { vista: null, until: 'tapa' });
-  await jefe('…ponele relleno de cebolla…', { vista: null, until: 'relleno:cebolla' });
-  await jefe('…y hacé el repulgue pasando el dedo por el borde.', { vista: null, until: 'armada' });
-  await jefe('¡Linda! Ahora al horno. Metela y esperá a que se dore.', { vista: null, hl: 'horno', until: 'horno:meter' });
-  await jefe('Cuando esté lista la sacás. Mientras, sacá la cola de la heladera de bebidas.', { vista: null, hl: 'heladera', until: 'tray:cola' });
+  await jefe('Mientras se cocina: en el freezer hay empanadas congeladas. Sacá una de jamón y queso.', { vista: null, hl: 'freezer', until: 'freezer:jyq', pista: 'Tocá "Freezer" y después "Jamón y queso".' });
+  await jefe('Otra más, así llenamos la vitrina.', { vista: null, until: 'freezer:jyq', pista: 'Tocá otra vez "Jamón y queso" en el freezer.' });
   closePanel();
-  if (!S.vitrina.cebolla) await jefe('Fijate el horno: sacá la empanada cuando esté dorada. Va directo a la vitrina.', { vista: null, hl: 'horno', until: 'horno:sacar' });
+  await jefe('Las congeladas se recalientan en el horno. Metelas.', { vista: null, hl: 'horno', until: 'horno:meter', pista: 'Tocá "Horno" y metelas.', cond: () => !S.crudas.some((c) => c.cong) });
   closePanel();
-  await jefe('Ahora volvé a la ventanilla con la flecha de la izquierda.', { vista: null, hl: 'toWindow', until: 'view:ventana' });
-  await jefe('Sacá la de cebolla de la vitrina y tocá "Entregar".', { vista: null, hl: 'deliver', until: 'entregar' });
+  await jefe('El cliente también pidió una cola: sacala de la heladera de bebidas.', { vista: null, hl: 'heladera', until: 'tray:cola', pista: 'Tocá "Bebidas" y después "Cola".' });
   closePanel();
-  await jefe('Ahora cobrale: tocá la plata y va a la caja.', { vista: null, until: 'cobrar' });
-  await jefe('¡Muy bien! Al final de la noche se paga el alquiler del local con lo que hiciste. Si no te alcanza… repetís la noche.', { vista: 'jefe' });
-  await jefe('En la compu de la cocina pedís tapas, rellenos y bebidas. Y en el freezer hay tapas de reserva. Te dejo solo. Suerte.', { vista: 'jefe' });
-  $('sergio').style.display = 'none'; locked = false; HORNO_QUEMA = 20; highlight = null; goView('ventana');
+  if (!S.vitrina.cebolla) await jefe('Fijate el horno: sacá las que estén doradas. Van directo a la vitrina.', { vista: null, hl: 'horno', until: 'horno:sacar', pista: 'Tocá "Horno" y sacá la de cebolla cuando diga ¡Lista!', cond: () => S.vitrina.cebolla > 0 });
+  closePanel();
+  await jefe('Ahora volvé a la ventanilla con la flecha de la izquierda.', { vista: null, hl: 'toWindow', until: 'view:ventana', pista: 'Tocá la flecha ← de la izquierda.' });
+  await jefe('Poné la de cebolla en la bandeja y tocá "Entregar".', { vista: null, hl: 'vitrina', until: 'entregar', pista: 'Tocá la empanada de cebolla de la vitrina y después "Entregar" arriba a la izquierda.' });
+  await jefe('Ahora cobrale: tocá la plata y va a la caja.', { vista: null, until: 'cobrar', pista: 'Tocá el botón verde con la plata.' });
+  await jefe('¡Muy bien! Al final de la noche se paga el alquiler del local y tu pieza del hotel con lo que hiciste. Si no te alcanza… repetís la noche.', { vista: 'jefe' });
+  await jefe('En la compu de la cocina pedís tapas, rellenos y bebidas. Te dejo solo. Suerte.', { vista: 'jefe' });
+  $('hud').style.display = 'block';
+  locked = false; HORNO_QUEMA = 30; highlight = null; goView('ventana');
   setTimeout(() => { if (!cliente) nuevoCliente(); }, 2500);
 }
 
@@ -476,15 +565,15 @@ px.renderer.setAnimationLoop(() => {
   const t = clock.getElapsedTime(), dt = Math.min(0.1, t - last); last = t;
   // cámara
   const V = VIEWS[view];
-  camPos.lerp(V.pos, Math.min(1, dt * 3)); camLook.lerp(V.look, Math.min(1, dt * 3.5));
+  const vv = V.vel ?? 3; camPos.lerp(V.pos, Math.min(1, dt * vv)); camLook.lerp(V.look, Math.min(1, dt * vv * 1.15));
   camera.position.copy(camPos); camera.position.y += Math.sin(t * 0.8) * 0.01; camera.lookAt(camLook);
   // horno
   for (const h of S.horno) h.t += dt;
   if (panelOpen === 'horno') {
     // solo se redibuja si una empanada cambió de estado (si no, el toque se pierde en el celu)
-    const sig = S.horno.map((h) => (h.t > HORNO_QUEMA ? 'q' : h.t >= HORNO_OK ? 'l' : 'c')).join('') + S.crudas.length;
+    const sig = S.horno.map((h) => (h.t > HORNO_QUEMA ? 'q' : h.t >= h.ok ? 'l' : 'c')).join('') + S.crudas.length;
     if (sig !== hornoSig) { hornoSig = sig; openHorno(); }
-    document.querySelectorAll('#pbody [data-h] .bar > i').forEach((el, i) => { const h = S.horno[i]; if (h) el.style.width = Math.min(100, (h.t / HORNO_OK) * 100) + '%'; });
+    document.querySelectorAll('#pbody [data-h] .bar > i').forEach((el, i) => { const h = S.horno[i]; if (h) el.style.width = Math.min(100, (h.t / h.ok) * 100) + '%'; });
   }
   // hora del turno (1 minuto de juego cada 2 segundos)
   S.minutos += dt / 2; $('clock').textContent = `${Math.floor(S.minutos / 60) % 24}:${String(Math.floor(S.minutos % 60)).padStart(2, '0')}`;
@@ -505,6 +594,8 @@ px.renderer.setAnimationLoop(() => {
     cliente?.inst.update?.(t);
   }
   sergio.update?.(t);
+  for (let i = vuelos.length - 1; i >= 0; i--) { const f = vuelos[i]; f.t += dt * 2.4; const k = Math.min(1, f.t); f.e.position.lerpVectors(f.a, f.b, k); f.e.position.y += Math.sin(k * Math.PI) * 0.35; if (k >= 1) { scene.remove(f.e); vuelos.splice(i, 1); } }
+  if (highlight === 'vitrina') vEdges.material.color.setHSL(0.12, 0.9, 0.55 + Math.sin(t * 6) * 0.2);
   // puntos tocables pegados a los objetos
   for (const [id, h] of Object.entries(HOTS)) {
     if (hotEls[id].style.display === 'none') continue;
@@ -515,6 +606,11 @@ px.renderer.setAnimationLoop(() => {
   farol.intensity = 8 + (Math.random() < 0.01 ? -6 : 0);
   px.render(scene, camera);
 });
-updateMoney(); updateTray(); refreshHot();
+updateMoney(); updateTray(); refreshHot(); drawPlato();
+$('hud').style.display = 'none';
 tutorial();
-window.debug = { S, emit, goView };
+window.debug = { S, emit, goView, dondeEmpanada(k) {   // para las pruebas: dónde está en pantalla una empanada de la vitrina
+  const e = vitrinaGroup.children.find((o) => o.userData.sabor === k); if (!e) return null;
+  const p = e.getWorldPosition(new THREE.Vector3()).project(camera), r = px.renderer.domElement.getBoundingClientRect();
+  return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height };
+} };

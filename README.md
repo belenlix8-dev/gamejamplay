@@ -48,3 +48,6 @@ y abrir `http://localhost:3000/personajes.html`.
 - **PSX Derelict Furniture** — Daniel Jurys: https://daniel-jurys.itch.io/psx-derelict-furniture
 
 - City Survival Lite (carrito, carpa, barril, caja de cartón) — pack gratuito, uso comercial permitido.
+- PSX style modular fences — valsekamerplant (CC0): cercas de madera, muro de ladrillo, reja.
+- PS1 Style Road Barriers — Retroarchy (CC0): guardarrail.
+- Barriers Retro PSX — gataki (uso libre personal y comercial): valla, cono, barrera.
