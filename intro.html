@@ -51,10 +51,10 @@ const stage = document.getElementById('stage');
 const px = createPixelRenderer(stage);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#06080e');
-scene.background = new THREE.Color('#1a2440');
-scene.fog = new THREE.Fog('#1c2840', 16, 50);
+scene.background = new THREE.Color('#222e4c');
+scene.fog = new THREE.Fog('#26324e', 18, 55);
 scene.add(new THREE.AmbientLight('#4a4658', 0.6));
-scene.add(new THREE.HemisphereLight('#7a8ab8', '#5a4030', 2.3));   // cielo azul de noche + rebote cálido del piso
+scene.add(new THREE.HemisphereLight('#8a9ac8', '#6a5040', 3.0));   // cielo azul de noche + rebote cálido del piso
 const camera = new THREE.PerspectiveCamera(46, W / H, 0.05, 60);
 
 const M = (o) => ps1Material(o);
@@ -108,9 +108,8 @@ function localCerrado(x, z, w, h, color, cartel) {
 }
 // farol curvo de calle
 function farolCurvo(x, z, color = '#ffc880', dir = 1) {
-  box(0.1, 4.6, 0.1, M({ color: '#3a3e44' }), x, 2.3, z);
-  box(0.08, 0.08, 0.9, M({ color: '#3a3e44' }), x, 4.6, z + dir * 0.45);
-  add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.2), glow(color)), x, 4.53, z + dir * 0.85);
+  prop(scene, 'farol_calle', { x, z, h: 4.9, ry: dir > 0 ? Math.PI / 2 : -Math.PI / 2 });
+  add(new THREE.Mesh(new THREE.SphereGeometry(0.14, 6, 4), glow(color)), x, 4.55, z + dir * 0.85);
   const l = new THREE.PointLight(color, 8, 8, 1.4); l.position.set(x, 4.2, z + dir * 0.9); scene.add(l);
   return l;
 }
@@ -206,8 +205,12 @@ const p1 = actor('lobo-ia', X1 + 0.3, 1.8, 0); p1.group.visible = false;
 const edifTex = makeTexture(16, 32, ({ rect }) => { rect(0, 0, 16, 32, '#1c1e24'); const r = rng(77); for (let y = 2; y < 30; y += 3) for (let x = 1; x < 15; x += 3) rect(x, y, 2, 2, r() < 0.3 ? '#d8b060' : '#2a2c34'); });
 [[X1 - 3, 7, 16], [X1 + 9, 6, 13], [46, 6, 18]].forEach(([x, w, h]) => box(w, h, 1, M({ map: edifTex, emissive: '#ffffff', emissiveMap: edifTex, emissiveIntensity: 0.5 }), x, h / 2, -16));
 // edificio blanco de hormigón a la izquierda (como el de la calle con la luna)
-box(5, 7, 4, M({ color: '#b8b8a8' }), X1 - 14.5, 3.5, -4.5);
-for (let y = 1.5; y < 7; y += 1.6) box(5.05, 0.5, 4.05, M({ color: '#2a3036' }), X1 - 14.5, y, -4.5);
+prop(scene, 'edificio_ladrillo', { x: X1 - 16, z: -6.5, l: 8 });
+prop(scene, 'casa1', { x: X1 + 17, z: -9, l: 7, ry: 0.2 });
+prop(scene, 'casa2', { x: X1 + 24, z: -9.5, l: 7, ry: -0.1 });
+prop(scene, 'banco2', { x: X1 + 2.6, z: 5.5, l: 1.8, ry: Math.PI });
+prop(scene, 'tacho_azul', { x: X1 + 4.2, z: 5.7, h: 0.9 });
+prop(scene, 'muro_piedra', { x: X1 - 9.5, z: 6.6, l: 3 });
 // máquina expendedora roja de gaseosas al lado de los locales
 
 prop(scene, 'expendedora', { x: X1 - 1.8, z: -4.85, h: 2.1 });
@@ -308,9 +311,7 @@ prop(scene, 'colchon', { x: X2 + 4.6, z: -0.25, h: 1.8, rx: -1.45 });
 prop(scene, 'arbol_seco', { x: X2 - 5.5, z: 1.6, h: 5.0 });
 prop(scene, 'botellas', { x: X2 - 1.6, z: 0.2, h: 0.35 });
 prop(scene, 'cajon', { x: X2 + 2.2, z: -0.15, h: 0.5, ry: 0.5 });
-box(1.4, 0.08, 0.45, M({ color: '#6a5a48' }), X2 + 3.6, 0.55, -0.1);
-[3.0, 4.2].forEach((dx) => box(0.08, 0.5, 0.4, M({ color: '#4a3e32' }), X2 + dx, 0.28, -0.1));
-box(1.4, 0.4, 0.06, M({ color: '#6a5a48' }), X2 + 3.6, 0.9, -0.32);
+prop(scene, 'banco', { x: X2 + 3.6, z: 0.0, l: 1.6 });
 const erica = actor('erica', X2 - 0.35, -0.15, 0.2);
 const p2 = actor('lobo-ia', X2 + 1.1, 1.6, Math.PI + 0.55);
 
@@ -321,9 +322,12 @@ papel.repeat.set(4, 2);
 box(8, 4, 0.2, M({ map: papel }), X3, 2, -1.2);
 [-1, 1].forEach((s) => box(0.2, 4, 7, M({ map: papel }), X3 + s * 3.4, 2, 2.2));
 plane(8, 7, texMat(TEX.madera('#5a3a26'), 4, 3), X3, 0, 2.2, -Math.PI / 2);
-prop(scene, 'cama', { x: X3 - 2.0, z: -0.3, l: 2.2, ry: Math.PI / 2 });
+prop(scene, 'cama2', { x: X3 - 2.0, z: -0.3, l: 2.2, ry: Math.PI / 2 });
+prop(scene, 'estante', { x: X3 - 0.8, z: -0.85, h: 1.8 });
+prop(scene, 'silla_vieja', { x: X3 + 2.4, z: 2.0, h: 1.0, ry: -2.2 });
+prop(scene, 'maceta', { x: X3 + 2.9, z: -0.7, h: 0.6 });
 prop(scene, 'ropero', { x: X3 - 2.8, z: 1.0, h: 2.2, ry: Math.PI / 2 });
-prop(scene, 'radiador', { x: X3 + 1.5, z: -1.0, h: 0.7 });
+prop(scene, 'estufa', { x: X3 + 0.5, z: -0.95, h: 1.0 });
 
 prop(scene, 'sillon', { x: X3 + 2.6, z: 0.2, h: 1.1, ry: -1.0 });
 
@@ -462,14 +466,16 @@ const steps = [
   C('Me dio la llave sin dejar de mirarme las manos.', 'manos'),
   // 4. el cuarto y el espejo
   C('Por fin solo.', 'espejo'),
-  C('Tres semanas con esta cabeza puesta.', 'espejo', () => { mask3.group.userData.lift = 0; human.visible = true; }),
+  C('Tres semanas con esta cabeza puesta.', 'espejo', () => { maskT0 = clock.getElapsedTime(); }),
   C('...', 'espejo'),
   C('Te voy a encontrar. Te lo prometo.', 'foto'),
-  C('Mañana arranco. Turno noche, donde nadie mire mucho.', 'espejo', () => { mask3.group.userData.lift = 'back'; }),
+  C('Mañana arranco. Turno noche, donde nadie mire mucho.', 'espejo'),
   C('No tenía idea del hambre que iba a pasar.', 'espejo'),
 ];
 
 const $ = (id) => document.getElementById(id);
+let maskT0 = null, maskGrab = null; const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
+const POSE = { head: { ax: -2.3, az: 0.3, fx: -1.4, fz: 0.8 }, up: { ax: -2.8, az: 0.3, fx: -0.9, fz: 0.6 }, hold: { ax: -1.2, az: 0.15, fx: -0.9, fz: 0.7 } };
 let step = -1, fade = 1, fadeTarget = 0, pendingShot = null, typing = null;
 // quién habla (para animar su cabeza)
 const speakers = [p1, p2, p4, sergio, erica];
@@ -494,6 +500,7 @@ function voice(who) {
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 let curShot = null;
 function sceneOf(shot) { return Math.floor(shots[shot].pos.x / 40 + 0.5); }
+window.go = (i) => go(i);
 function go(i) {
   if (i >= steps.length) return finish();
   const prev = steps[step];
@@ -569,15 +576,32 @@ px.renderer.setAnimationLoop(() => {
   // máscara: sube, se corre a un costado; o vuelve
   clipAll(body3.group, BODY);
   clipAll(mask3.group, HEAD);
-  const L = mask3.group.userData.lift;
-  if (L !== undefined) {
-    const back = L === 'back';
-    const k = back ? Math.max(0, 1 - lt / 1.6) : Math.min(1, lt / 1.6);
-    const e = k * k * (3 - 2 * k);
-    mask3.group.position.set(X3 + e * 0.75, e * 0.55, 1.0 + e * 0.35);
-    mask3.group.rotation.set(0, -e * 0.9, e * 0.25);
-    human.visible = e > 0.02;
-    if (body3.state) body3.state.reach = Math.sin(Math.min(1, back ? 1 - lt / 1.6 : lt / 1.6) * Math.PI) * 0.9;
+  // --- sacarse la cabeza del disfraz: las manos van a la cabeza, la levantan y la bajan al pecho ---
+  if (maskT0 !== null) {
+    const mt = t - maskT0;
+    const sm = (a, b) => { const k = Math.min(1, Math.max(0, (mt - a) / (b - a))); return k * k * (3 - 2 * k); };
+    const kHead = sm(0, 1.3), kUp = sm(1.5, 2.7), kHold = sm(2.9, 4.2);
+    body3.state.custom = (Bn) => {
+      for (const [side, s] of [['L', 1], ['R', -1]]) {
+        const pose = (a, b, c) => a + (b - a) * kHead + (c - b) * kUp;   // reposo → cabeza → arriba
+        let ax = pose(Bn['arm' + side].rotation.x, POSE.head.ax, POSE.up.ax), az = pose(Bn['arm' + side].rotation.z, s * POSE.head.az, s * POSE.up.az);
+        let fx = pose(Bn['fore' + side].rotation.x, POSE.head.fx, POSE.up.fx), fz = pose(Bn['fore' + side].rotation.z, -s * POSE.head.fz, -s * POSE.up.fz);
+        ax += (POSE.hold.ax - ax) * kHold; az += (s * POSE.hold.az - az) * kHold; fx += (POSE.hold.fx - fx) * kHold; fz += (-s * POSE.hold.fz - fz) * kHold;
+        Bn['arm' + side].rotation.set(ax, 0, az); Bn['fore' + side].rotation.set(fx, 0, fz);
+      }
+      Bn.head.rotation.x = 0.15 * kUp * (1 - kHold);   // mira un poco para abajo mientras la saca
+    };
+    // la máscara: sube con las manos, sale por arriba de la cabeza y termina sostenida frente al pecho
+    const hl = body3.hand('L', tmpA), hr = body3.hand('R', tmpB);
+    const up = v(X3, kUp * 0.6 * (1 - kHold), 1.0);
+    if (hl && hr && kHold > 0) {
+      const mid = tmpA.add(tmpB).multiplyScalar(0.5);
+      const held = v(mid.x, mid.y - 1.75, mid.z + 0.05 - 1.0 + 1.0);   // la cabeza (a ~1.95 m) queda entre las manos
+      up.lerp(held, kHold);
+    }
+    mask3.group.position.copy(up);
+    mask3.group.rotation.set(-0.35 * kHold, 0, 0.05 * kUp);
+    human.visible = kUp > 0.15;
   }
   [p1, p2, erica, body3, mask3, sergio, p4].forEach((a) => a.update?.(t));
   mask3.group.updateMatrixWorld(); clipHead.copy(headLocal).applyMatrix4(mask3.group.matrixWorld);

@@ -134,19 +134,17 @@ function animate(B, t, st, ph) {
     B.foreR.rotation.x = -0.7 - 0.2 * Math.sin(t * 3.1);
   }
   if (st.mode === 'walk') {
-    const w = Math.sin(t * 7);
-    B.legL.rotation.x = 0.45 * w; B.legR.rotation.x = -0.45 * w;
-    B.shinL.rotation.x = Math.max(0, -w) * 0.6; B.shinR.rotation.x = Math.max(0, w) * 0.6;
-    B.armL.rotation.x = -0.35 * w; B.armR.rotation.x = 0.35 * w;
-    B.spine.rotation.y = 0.06 * w;
-    B.head.rotation.y *= 0.3;
+    const w = Math.sin(t * 6.5), w2 = Math.sin(t * 13);
+    B.legL.rotation.x = -0.55 * w; B.legR.rotation.x = 0.55 * w;
+    B.shinL.rotation.x = Math.max(0, w) * 0.9; B.shinR.rotation.x = Math.max(0, -w) * 0.9;
+    B.armL.rotation.x = 0.6 * w; B.armR.rotation.x = -0.6 * w;          // brazo contrario a la pierna
+    B.armL.rotation.z = 0.12; B.armR.rotation.z = -0.12;
+    B.foreL.rotation.x = -0.35 - 0.3 * Math.max(0, -w); B.foreR.rotation.x = -0.35 - 0.3 * Math.max(0, w);
+    B.spine.rotation.y = 0.1 * w; B.chest.rotation.y = -0.08 * w;
+    B.hips.rotation.z = 0.05 * w; B.spine.rotation.x = 0.05;
+    B.head.rotation.y *= 0.3; B.head.rotation.x = 0.03 * w2;
   }
-  if (st.reach > 0) {   // levanta los brazos hacia la cabeza (sacarse la máscara)
-    const k = st.reach;
-    B.armL.rotation.x = -2.5 * k; B.armR.rotation.x = -2.5 * k;
-    B.armL.rotation.z = 0.05 + 0.35 * k; B.armR.rotation.z = -0.05 - 0.35 * k;
-    B.foreL.rotation.x = -0.9 * k; B.foreR.rotation.x = -0.9 * k;
-  }
+  if (st.custom) st.custom(B, t);   // poses especiales (por ejemplo, sacarse la máscara)
 }
 
 // Carga un .glb y lo devuelve listo: escala, apoyado en el piso, con esqueleto, ojos y extras.
@@ -192,9 +190,16 @@ export function buildModel({ url, height = 2.3, eyes = [], eyeStyle = 'cute', ex
     }
   });
   let nextBlink = 2 + Math.random() * 3;
+  const tmp = new THREE.Vector3();
   return {
     group,
     state,
+    // posición de la mano en el mundo (L = izquierda del personaje, R = derecha)
+    hand(side, out = new THREE.Vector3()) {
+      if (!B) return null;
+      const rig = B.hips.parent.geometry.userData.rig;
+      return B['fore' + side].localToWorld(out.set(0, -0.13 * rig.H, 0.02 * rig.H));
+    },
     setMode(m) { state.mode = m; },
     update(t) {
       if (!B) return;

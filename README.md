@@ -41,3 +41,8 @@ y abrir `http://localhost:3000/personajes.html`.
 - **PSX Kitchen Pack** — punga9: https://punga9.itch.io/psx-kitchen-pack
 - **Retro PSX Style Tree Pack** — Elegant Crow: https://elegantcrow.itch.io/psx-retro-style-tree-pack
 - **Retro Tree Pack (CC0)** — Pizza Doggy: https://pizzadoggy.itch.io/retro-tree-pack
+- **Free psx-style assets** — jamzuz: https://jamzuz.itch.io/free-psx-style-assets
+- **Lamp Post Bench TrashCan** — loafbrr (CC0): https://loafbrr.itch.io/lamp-post-bench-trashcan
+- **Retro House Pack** — Elegant Crow (CC0): https://elegantcrow.itch.io/retro-house-pack
+- **Low Poly Interior Asset Pack** — Dragomy: https://dragomy.itch.io/ps1-interior-pack-small
+- **PSX Derelict Furniture** — Daniel Jurys: https://daniel-jurys.itch.io/psx-derelict-furniture

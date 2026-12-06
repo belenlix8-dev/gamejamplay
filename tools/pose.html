@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+</head><body style="margin:0;background:#333">
+<script type="module">
+// Probador de poses: tools/pose.html?ax=-2&az=0.5&fx=-1&fz=0.3
+import * as THREE from 'three';
+import { CHARACTERS } from '../src/characters.js';
+const q = new URLSearchParams(location.search), P = (k) => +(q.get(k) || 0);
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(800, 400); document.body.appendChild(r.domElement);
+r.setScissorTest(true);
+const sc = new THREE.Scene(); sc.background = new THREE.Color('#556');
+sc.add(new THREE.HemisphereLight('#fff', '#666', 2.5));
+const inst = CHARACTERS.find((c) => c.id === 'lobo-ia').build(); sc.add(inst.group);
+inst.setMode('still');
+inst.state.custom = (B) => { for (const [sd, s] of [['L', 1], ['R', -1]]) { B['arm' + sd].rotation.set(P('ax'), 0, s * P('az')); B['fore' + sd].rotation.set(P('fx'), 0, -s * P('fz')); } };
+const mk = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.05), new THREE.MeshBasicMaterial({ color: 'red', depthTest: false })); m.renderOrder = 9; sc.add(m); return m; });
+const camF = new THREE.PerspectiveCamera(35, 1, 0.1, 50); camF.position.set(0, 1.6, 6); camF.lookAt(0, 1.4, 0);
+const camS = new THREE.PerspectiveCamera(35, 1, 0.1, 50); camS.position.set(6, 1.6, 0); camS.lookAt(0, 1.4, 0);
+let n = 0;
+r.setAnimationLoop(() => {
+  inst.update(1); inst.group.updateMatrixWorld(true);
+  const a = inst.hand('L'), b = inst.hand('R'); if (a) { mk[0].position.copy(a); mk[1].position.copy(b); window.done = ++n > 30; window.hy = [a.y.toFixed(2), a.z.toFixed(2), a.x.toFixed(2)]; }
+  r.setViewport(0, 0, 400, 400); r.setScissor(0, 0, 400, 400); r.render(sc, camF);
+  r.setViewport(400, 0, 400, 400); r.setScissor(400, 0, 400, 400); r.render(sc, camS);
+});
+</script></body></html>
