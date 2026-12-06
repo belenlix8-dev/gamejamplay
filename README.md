@@ -46,3 +46,5 @@ y abrir `http://localhost:3000/personajes.html`.
 - **Retro House Pack** — Elegant Crow (CC0): https://elegantcrow.itch.io/retro-house-pack
 - **Low Poly Interior Asset Pack** — Dragomy: https://dragomy.itch.io/ps1-interior-pack-small
 - **PSX Derelict Furniture** — Daniel Jurys: https://daniel-jurys.itch.io/psx-derelict-furniture
+
+- City Survival Lite (carrito, carpa, barril, caja de cartón) — pack gratuito, uso comercial permitido.
