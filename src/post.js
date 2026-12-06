@@ -11,7 +11,7 @@ export function createPixelRenderer(stage) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   stage.prepend(renderer.domElement);
-  const target = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 });
+  const target = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 2 });
   const post = new THREE.ShaderMaterial({
     uniforms: { tScene: { value: target.texture }, uFade: { value: 0 }, uTime: { value: 0 }, uExposure: { value: 1.35 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',

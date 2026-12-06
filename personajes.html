@@ -74,6 +74,8 @@ scene.add(floor);
 const stage = new THREE.Group();
 scene.add(stage);
 const built = CHARACTERS.map((c) => ({ ...c, inst: c.build() }));
+const modo = new URLSearchParams(location.search).get('modo');
+if (modo) built.forEach((b) => b.inst.setMode?.(modo));
 let current = 0;
 
 const tabs = document.getElementById('tabs');

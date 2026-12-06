@@ -229,6 +229,7 @@ CHARACTERS.splice(2, 0, {
   descripcion: 'Misma cierva, pero la forma salió de su ficha con IA imagen→3D. La reduje a ~3.000 caras y la pinté estilo PS1.',
   build: () => buildModel({
     url: '../models/cierva.glb.js',
+    rig: { skirt: true },
     height: 2.3,
     eyes: [-1, 1].map((sx) => ({ x: sx * 0.075, y: 0.665, z: 0.14, r: 0.022 })),
   }),
@@ -242,6 +243,7 @@ CHARACTERS.push({
   descripcion: 'Dueño de la casa de empanadas. Forma generada con IA a partir de tu ficha, reducida y pintada por zonas.',
   build: () => buildModel({
     url: '../models/oso.glb.js',
+    rig: { armU: 0.2 },
     height: 2.3,
     eyes: [-1, 1].map((sx) => ({ x: sx * 0.056, y: 0.401, z: 0.183, r: 0.019 })),
   }),
