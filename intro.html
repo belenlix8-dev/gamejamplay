@@ -27,26 +27,25 @@
   @keyframes sube { from { transform: translateY(30%) rotate(-6deg); opacity: 0; } }
   /* ---------- pantalla de inicio (marcos de FREE PSX UI de rohhsa, letra Analog Mono de Andrew Gleeson) ---------- */
   @font-face { font-family: "AnalogMono"; src: url("./fonts/AnalogMono.ttf") format("truetype"); font-display: block; }
-  #menu { position: absolute; inset: 0; z-index: 20; font-family: "AnalogMono", "VT323", monospace; color: #efe2c8; image-rendering: pixelated;
-          background: linear-gradient(90deg, rgba(4,3,6,.88) 0%, rgba(4,3,6,.55) 38%, rgba(4,3,6,0) 70%), radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0,0,0,.7)); }
-  #menu .scan { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 1px, transparent 1px 3px); }
-  #logo { position: absolute; left: 6%; top: 10%; }
-  #logo h1 { margin: 0; font-weight: normal; font-size: clamp(30px, 13vmin, 120px); letter-spacing: .06em; color: #e8a24a;
-             text-shadow: 0 0 .12em #c84a10, .05em .05em 0 #3a1408, 0 0 .5em rgba(200,74,16,.45); animation: titila 6s infinite; }
-  #logo p { margin: .1em 0 0 .2em; font-size: clamp(11px, 3vmin, 26px); color: #b8a88c; letter-spacing: .08em; }
-  @keyframes titila { 0%, 92%, 100% { opacity: 1; } 93% { opacity: .55; } 94% { opacity: 1; } 96% { opacity: .7; } }
-  #opciones { position: absolute; left: 5%; top: 44%; width: min(46%, 520px); padding: 4% 5% 5% 6%;
-              background: url("./ui/panel.png") center / 100% 100% no-repeat; }
-  #opciones button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: .12em 0; cursor: pointer; font: inherit;
-                     font-size: clamp(14px, 4.6vmin, 40px); color: #d8ccb4; letter-spacing: .04em; }
-  #opciones button::before { content: "\00a0\00a0\00a0"; }
-  #opciones button.sel { color: #fff4d8; text-shadow: 0 0 .25em #e86a20, 0 0 .6em rgba(232,106,32,.6); }
-  #opciones button.sel::before { content: ">> "; color: #e8a24a; }
-  #opciones button:disabled { opacity: .35; }
-  #prensa { position: absolute; left: 0; right: 0; bottom: 14%; text-align: center; font-size: clamp(14px, 4.4vmin, 38px); letter-spacing: .12em; color: #e8dcc4;
-            animation: parpadea 1.1s steps(1) infinite; text-shadow: 0 0 .3em #c84a10; }
-  @keyframes parpadea { 50% { opacity: 0; } }
-  #menu .pie { position: absolute; right: 3%; bottom: 3%; font-size: clamp(9px, 2.2vmin, 18px); color: #7a6e60; }
+  #menu { position: absolute; inset: 0; z-index: 20; font-family: "AnalogMono", "VT323", monospace; color: #efe2c8;
+          background: linear-gradient(90deg, rgba(4,3,6,.55) 0%, rgba(4,3,6,.25) 35%, rgba(4,3,6,0) 55%), radial-gradient(ellipse at 55% 45%, transparent 50%, rgba(0,0,0,.65)); }
+  #menu .scan { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 1px, transparent 1px 3px); }
+  #logo { position: absolute; left: 7.5%; top: 17%; }
+  #logo h1 { margin: 0; font-weight: normal; font-size: clamp(34px, 15.5vmin, 150px); line-height: .9; letter-spacing: .02em; color: #e8782a;
+             text-shadow: 0 0 .06em #ff9a40, 0 0 .2em rgba(232,106,32,.75), 0 0 .45em rgba(200,74,16,.45), .04em .05em 0 #2a1006; animation: titila 7s infinite; }
+  #logo p { margin: .45em 0 0 .1em; font-size: clamp(11px, 3.2vmin, 30px); color: #c8bca8; letter-spacing: .02em; padding-bottom: .45em; border-bottom: 2px solid rgba(200,120,60,.55); }
+  @keyframes titila { 0%, 93%, 100% { opacity: 1; } 94% { opacity: .6; } 95% { opacity: 1; } 97% { opacity: .75; } }
+  #opciones { position: absolute; left: 6.2%; top: 49%; width: 27%; min-width: 210px; box-shadow: 0 .4em 1.2em rgba(0,0,0,.6); }
+  #opciones button { position: relative; display: block; width: 100%; text-align: left; border: 0; cursor: pointer; font: inherit;
+                     font-size: clamp(13px, 4.2vmin, 38px); color: #d8ccb4; padding: .3em 0 .3em 2.4em; letter-spacing: .01em;
+                     background: var(--madera) center / 160% auto; filter: brightness(.62) sepia(.55) saturate(1.2); border-bottom: 2px solid rgba(0,0,0,.55); border-top: 1px solid rgba(255,200,140,.12); }
+  #opciones button:nth-child(2n) { background-position: 30% 40%; } #opciones button:nth-child(3n) { background-position: 70% 80%; }
+  #opciones button.sel { filter: brightness(1.05) sepia(.35) saturate(1.3); color: #f4ecdc; }
+  #opciones button.sel::before { content: ">>"; position: absolute; left: .55em; color: #ff8a30; text-shadow: 0 0 .3em #e8501a; }
+  #opciones button.sel::after { content: ""; position: absolute; left: -.35em; top: 50%; width: .5em; height: .5em; transform: translateY(-50%) rotate(45deg); background: #c86a2a; }
+  #prensa { display: none; }
+  #menu .pie { position: absolute; left: 6.8%; bottom: 5%; font-size: clamp(9px, 2.4vmin, 22px); color: #a89c8c; }
+  #negroFin { position: absolute; inset: 0; z-index: 30; background: #000; display: none; align-items: center; justify-content: center; font-family: "AnalogMono", monospace; color: #b8ac98; font-size: clamp(14px, 4vmin, 34px); }
   #sub { position: absolute; right: 5%; top: 12%; bottom: 12%; width: min(48%, 560px); padding: 3% 3.5%; display: none; overflow: hidden;
          background: url("./ui/panel_rojo.png") center / 100% 100% no-repeat; font-size: clamp(11px, 3vmin, 24px); line-height: 1.25; }
   #sub h2 { margin: 0 0 .4em; font-weight: normal; color: #e8a24a; font-size: 1.4em; letter-spacing: .08em; }
@@ -68,17 +67,19 @@
   <canvas id="polaroid" style="display:none"></canvas>
   <div id="dialog" class="box"><div id="who"></div><div id="line"></div><div class="arrow">▼</div></div>
   <div id="title"><h1>NOCHE 1</h1><a href="./local.html">Empezar turno</a></div>
+  <div id="negroFin">Gracias por jugar. Ya podés cerrar la pestaña.</div>
   <div id="menu">
-    <div id="logo"><h1>REPULGUE</h1><p>un turno de noche en Villa Madriguera</p></div>
-    <div id="prensa">TOCÁ PARA EMPEZAR</div>
-    <div id="opciones" style="display:none">
-      <button data-a="nueva">nueva partida</button>
-      <button data-a="turno">ir al turno</button>
+    <div id="logo"><h1>REPULGUE</h1><p>un local de empanadas en Villa Madriguera</p></div>
+    <div id="prensa"></div>
+    <div id="opciones">
+      <button data-a="nueva" class="sel">nueva partida</button>
+      <button data-a="turno">continuar</button>
       <button data-a="opc">opciones</button>
       <button data-a="cred">créditos</button>
+      <button data-a="salir">salir</button>
     </div>
     <div id="sub"></div>
-    <div class="pie">2026 · hecho para la jam de itch.io</div>
+    <div class="pie">repulgue © 2026</div>
     <div class="scan"></div>
   </div>
 </div>
@@ -685,10 +686,75 @@ const cv = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.3), M({ map: cvTex, si
 farol(X4 - 7, 3.5);
 
 scene.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
+// ================== PORTADA: el local de noche, visto desde la calle mojada (x = -320) ==================
+const XP = -320;
+{
+  const tlP = new THREE.TextureLoader();
+  const tx = (url, rx, ry, color = '#ffffff', extra = {}) => { const t = tlP.load(url); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.NearestFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return M({ map: t, color, ...extra }); };
+  // calle mojada: asfalto brillante que refleja las luces, vereda y cordón
+  plane(40, 60, tx(PSX.asfalto, 8, 12, '#4a4a54', { roughness: 0.22, metalness: 0.55 }), XP, 0, -10, -Math.PI / 2);
+  plane(5, 60, tx(PSX.hormigon, 2, 20, '#6a6660', { roughness: 0.5, metalness: 0.2 }), XP + 6.2, 0.16, -10, -Math.PI / 2);
+  box(0.22, 0.16, 60, M({ color: '#4a4844' }), XP + 3.65, 0.08, -10);
+  // reflejos de las luces sobre el agua (manchas alargadas que suman luz)
+  const refl = textTex(16, 64, (g) => { const gr = g.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgba(255,170,80,0)'); gr.addColorStop(0.5, 'rgba(255,160,70,.32)'); gr.addColorStop(1, 'rgba(255,170,80,0)'); g.fillStyle = gr; for (let x = 0; x < 16; x++) { g.globalAlpha = 0.5 + 0.5 * Math.sin(x * 1.7); g.fillRect(x, (x * 7) % 9, 1, 64 - (x * 5) % 14); } });
+  const reflM = new THREE.MeshBasicMaterial({ map: refl, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  [[XP + 4.2, 1.0, 1.4, 4.0], [XP + 2.6, 5.2, 0.5, 2.6], [XP + 3.6, 5.0, 0.5, 2.6], [XP + 4.6, -4.5, 0.8, 3.0]].forEach(([x, z, w, l]) => plane(w, l, reflM, x, 0.02, z, -Math.PI / 2));
+  // el local: paredes de azulejos viejos, marquesina con el cartel, lámpara colgante y la vitrina
+  const LX = XP + 5.2;                                       // frente del local (mira hacia la calle, -x)
+  const pared = tx(PSX.ladrillo, 4, 4, '#8a7a66');
+  box(0.3, 4.2, 2.2, pared, LX, 2.1, 3.6); box(0.3, 4.2, 9, tx(PSX.ladrillo, 9, 4, '#8a7a66'), LX, 2.1, -6.6);     // a los lados de la boca del local
+  box(0.3, 1.0, 3.3, pared, LX, 0.5, 0.95);                                            // debajo del mostrador
+  box(0.3, 1.2, 3.3, pared, LX, 3.6, 0.95);
+  box(3.5, 0.2, 3.3, M({ color: '#2a2420' }), LX + 1.7, 3.0, 0.95);                    // techo de la boca
+  box(0.2, 4.2, 3.3, tx(PSX.azulejos_sucios, 2, 2, '#6a5e50'), LX + 3.4, 2.1, 0.95);   // pared del fondo, adentro
+  box(3.5, 4.2, 0.2, pared, LX + 1.7, 2.1, 2.6); box(3.5, 4.2, 0.2, pared, LX + 1.7, 2.1, -0.7);
+  box(1.3, 0.9, 3.1, tx(PSX.madera_oscura, 2, 1, '#5a4434'), LX + 0.5, 0.95, 0.95);     // mostrador de madera
+  const vit = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.38, 2.4), new THREE.MeshBasicMaterial({ color: '#8aa0a0', transparent: true, opacity: 0.18, depthWrite: false })); vit.position.set(LX + 0.35, 1.6, 0.95); scene.add(vit);
+  const vitE = new THREE.LineSegments(new THREE.EdgesGeometry(vit.geometry), new THREE.LineBasicMaterial({ color: '#c8b890' })); vitE.position.copy(vit.position); scene.add(vitE);
+  for (let i = 0; i < 9; i++) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.09, 7, 3, 0, Math.PI * 2, 0, Math.PI / 2), M({ color: '#c8904a' })); e.scale.set(1.3, 0.6, 0.8); e.position.set(LX + 0.35 + (i % 2) * 0.12, 1.42, 0.05 + i * 0.22); scene.add(e); }
+  box(0.5, 1.0, 1.4, M({ color: '#1a1614', emissive: '#2a1a10', emissiveIntensity: 0.5 }), LX + 3.2, 2.0, 1.2);   // ventanita al fondo (cocina)
+  // marquesina y cartel grande "REPULGUE · EMPANADAS"
+  box(0.5, 0.25, 13, M({ color: '#2a2420' }), LX - 0.2, 3.25, -1.5);
+  const cartelP = textTex(120, 40, (g) => { g.fillStyle = '#b8ac94'; g.fillRect(0, 0, 120, 40); g.fillStyle = 'rgba(60,40,20,.35)'; for (let i = 0; i < 40; i++) g.fillRect((i * 37) % 120, (i * 13) % 40, 3 + i % 5, 1);
+    g.strokeStyle = '#4a3a2a'; g.lineWidth = 2; g.strokeRect(3, 3, 114, 34); g.fillStyle = '#2a221c'; g.textAlign = 'center'; g.font = 'bold 20px monospace'; g.fillText('REPULGUE', 60, 23);
+    g.font = 'bold 8px monospace'; g.fillText('EMPANADAS', 60, 34); g.fillRect(12, 30, 22, 1.5); g.fillRect(86, 30, 22, 1.5); });
+  plane(5.2, 1.7, M({ map: cartelP, color: '#b8a890' }), LX - 0.16, 4.35, -0.4, 0, -Math.PI / 2);
+  box(0.12, 1.9, 5.4, M({ color: '#3a3028' }), LX - 0.08, 4.35, -0.4);
+  // lámpara colgante (pantalla de chapa) que alumbra el mostrador
+  add(new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.4, 4), M({ color: '#111' })), LX + 0.7, 2.75, 0.95);
+  const pantP = add(new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.2, 10, 1, true), M({ color: '#5a4a38', side: THREE.DoubleSide, metalness: 0.4 })), LX + 0.7, 2.5, 0.95);
+  add(new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 4), new THREE.MeshBasicMaterial({ color: '#ffe0a0' })), LX + 0.7, 2.4, 0.95);
+  const lampP = new THREE.SpotLight('#ffb060', 22, 7, 0.75, 0.6, 1.5); lampP.position.set(LX + 0.7, 2.38, 0.95); lampP.target.position.set(LX + 0.2, 0, 0.95); scene.add(lampP, lampP.target);
+  const lampP2 = new THREE.PointLight('#ffa850', 5, 5, 1.6); lampP2.position.set(LX + 0.4, 2.0, 0.95); scene.add(lampP2);
+  // al lado: otro local cerrado y casas oscuras al fondo
+  box(0.3, 3.6, 5, tx(PSX.hormigon, 2, 1.5, '#5a5650'), LX + 0.2, 1.8, -13.5);
+  [[-16, 4.2], [-22, 5.0]].forEach(([z, h]) => box(6, h, 5, tx(PSX.hormigon, 2, 2, '#3a3a40'), LX + 3, h / 2, z));
+  box(4, 3.2, 5, tx(PSX.hormigon, 2, 2, '#34343a'), XP - 4, 1.6, -24);
+  // poste de luz con cables, árboles a la izquierda, el auto viejo estacionado
+  box(0.22, 8.5, 0.22, M({ color: '#3a2e24' }), LX - 1.2, 4.25, -3.4); box(1.8, 0.12, 0.12, M({ color: '#3a2e24' }), LX - 1.2, 7.8, -3.4);
+  box(0.2, 7, 0.2, M({ color: '#2a2420' }), XP - 3, 3.5, -18); box(1.4, 0.1, 0.1, M({ color: '#2a2420' }), XP - 3, 6.6, -18);
+  const cableM = new THREE.LineBasicMaterial({ color: '#08080a' });
+  [[LX - 1.2, 7.85, -3.4, XP - 3, 6.65, -18], [LX - 1.9, 7.8, -3.4, LX + 6, 8.8, 4], [LX - 0.6, 7.8, -3.4, XP - 2.5, 6.6, -18], [LX - 1.2, 7.4, -3.4, LX + 3, 5.5, 6]].forEach(([x0, y0, z0, x1, y1, z1]) => {
+    const pts = []; for (let i = 0; i <= 20; i++) { const k = i / 20; pts.push(new THREE.Vector3(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * 0.6, z0 + (z1 - z0) * k)); }
+    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), cableM)); });
+  [[-5.5, 4, 9], [-7, -2, 11], [-6, -8, 10], [-8.5, -13, 12], [-4.5, -20, 9], [-1, -26, 10], [-9, 9, 10]].forEach(([dx, z, h], i) => prop(scene, 'pino' + (1 + i % 4), { x: XP + dx, z, h, ry: i, tint: '#3a4a40' }));
+  prop(scene, 'arbol1', { x: XP - 6.5, z: 1.5, h: 7, tint: '#2a3428' }); prop(scene, 'arbol2', { x: LX + 1, z: -17, h: 6, tint: '#2a3428' });
+  prop(scene, 'auto_sedan', { x: LX - 1.9, z: 0.6, l: 4.6, tint: '#5a6a50' });
+  [-0.55, 0.55].forEach((dx) => { const f = add(new THREE.Mesh(new THREE.CircleGeometry(0.09, 8), new THREE.MeshBasicMaterial({ color: '#fff4d0' })), LX - 1.9 + dx, 0.72, 2.92); });
+  const farosP = new THREE.SpotLight('#fff0d0', 12, 14, 0.5, 0.6, 1.3); farosP.position.set(LX - 1.9, 0.75, 3.0); farosP.target.position.set(LX - 2.3, 0, 10); scene.add(farosP, farosP.target);
+  // luna con nubes y un poco de luz fría
+  const lunaP = add(new THREE.Mesh(new THREE.CircleGeometry(1.6, 16), new THREE.MeshBasicMaterial({ color: '#d8dcd0', fog: false })), XP + 9, 21, -40);
+  const nubesT = textTex(128, 64, (g) => { for (let i = 0; i < 90; i++) { const x = (i * 53) % 128, y = 20 + ((i * 29) % 30), r = 6 + (i % 7) * 2; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(70,72,84,.35)'); gr.addColorStop(1, 'rgba(70,72,84,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); } });
+  const nubes = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), new THREE.MeshBasicMaterial({ map: nubesT, transparent: true, depthWrite: false, fog: false })); nubes.position.set(XP + 9, 19, -39); scene.add(nubes); nubes.userData.portada = true;
+  const lunaLuzP = new THREE.DirectionalLight('#7a8ab8', 0.7); lunaLuzP.position.set(XP - 5, 15, -20); lunaLuzP.target.position.set(XP, 0, 0); scene.add(lunaLuzP, lunaLuzP.target);
+  const relleP = new THREE.PointLight('#4a5a80', 1.4, 30, 1.2); relleP.position.set(XP - 2, 6, 4); scene.add(relleP);
+  window._nubesP = nubes;
+}
 const allLights = []; scene.traverse((o) => { if (o.isLight && !o.isAmbientLight && !o.isHemisphereLight) allLights.push(o); });
 let litScene = null;
 function lightsFor(sc) {
   if (sc === litScene) return; litScene = sc; scene.updateMatrixWorld(true);
+  scene.fog.color.set(sc === -8 ? '#05060c' : '#0c1120'); scene.fog.near = sc === -8 ? 14 : 12; scene.fog.far = sc === -8 ? 55 : 42;   // la portada, más oscura y profunda
   const wp = new THREE.Vector3();
   for (const l of allLights) {
     l.getWorldPosition(wp); const on = l.userData.sceneId !== undefined ? l.userData.sceneId === sc : Math.abs(wp.x - sc * 40) < 22;
@@ -702,7 +768,7 @@ function lightsFor(sc) {
 // ================== guion ==================
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 const shots = {   // dr = hacia dónde se desliza la cámara; dl = hacia dónde se mueve la mirada
-  portada: { pos: v(X0 + 6.5, 0.9, 3.4), look: v(X0 - 4, 1.5, -1.2), dr: v(-1.2, 0.25, 0.4) },        // pantalla de inicio: el auto en la ruta, de noche
+  portada: { pos: v(XP - 0.6, 1.7, 9.5), look: v(XP + 2.8, 2.6, -3), dr: v(0.25, 0.05, -0.3) },        // pantalla de inicio: el local de noche, desde la calle mojada
   ruta: { pos: v(X0 - 1.5, 7.5, 11), look: v(X0 + 0.5, 0.4, 0.9), dr: v(2.5, -1.5, -1.5) },          // desde arriba, de costado
   ruta2: { pos: v(X0 + 0.3, 1.25, 7.2), look: v(X0 + 0.3, 0.75, 0.9), dr: v(-0.8, 0, -0.8) },        // de costado, a la altura del auto
   llegada: { pos: v(X1 + 0.4, 6.5, 12), look: v(X1, 0.6, 0.5), dr: v(0, -1.3, -1.6) },
@@ -851,16 +917,17 @@ const guardarCfg = () => { try { localStorage.setItem('repulgue_cfg', JSON.strin
 const botones = [...document.querySelectorAll('#opciones button')];
 function marcar(i) { sel = (i + botones.length) % botones.length; botones.forEach((b, j) => b.classList.toggle('sel', j === sel)); }
 function bip(f = 520, d = 0.06) { if (!actx) return; const o = actx.createOscillator(), g = actx.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(0.05 * (CFG.musica > 0 ? 1 : 0.5), actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + d); o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + d); }
-function arrancarMenu() {
-  if ($('opciones').style.display !== 'none') return;
-  audio(); $('prensa').style.display = 'none'; $('opciones').style.display = 'block'; marcar(0); bip(330, 0.15);
-  musica = new Audio('./audio/mansion.mp3'); musica.loop = true; musica.volume = CFG.musica * 0.6; musica.play().catch(() => {});
+$('opciones').style.setProperty('--madera', `url(${PSX.madera_oscura})`);
+function arrancarMenu() {   // el navegador no deja sonar nada hasta que tocás algo: la música arranca con el primer gesto
+  audio(); if (musica) return;
+  musica = new Audio('./audio/mansion.mp3'); musica.loop = true; musica.volume = CFG.musica * 0.6; musica.play().catch(() => { musica = null; });
 }
 function bajarMusica(ms = 1500) { if (!musica) return; const m = musica, v0 = m.volume, t0 = performance.now(); const f = () => { const k = (performance.now() - t0) / ms; if (k >= 1) { m.pause(); return; } m.volume = v0 * (1 - k); requestAnimationFrame(f); }; f(); }
 function cerrarSub() { $('sub').style.display = 'none'; }
 function accion(a) {
   bip(660, 0.08);
   if (a === 'nueva') { enMenu = false; cerrarSub(); bajarMusica(); $('menu').style.transition = 'opacity 1.2s'; $('menu').style.opacity = 0; setTimeout(() => { $('menu').style.display = 'none'; $('dialog').style.display = ''; $('skip').style.display = ''; go(0); }, 1200); }
+  else if (a === 'salir') { bajarMusica(800); $('negroFin').style.display = 'flex'; }
   else if (a === 'turno') { bajarMusica(800); $('menu').style.transition = 'opacity .8s'; $('menu').style.opacity = 0; setTimeout(() => { location.href = './local.html'; }, 850); }
   else if (a === 'opc') {
     $('sub').innerHTML = `<h2>OPCIONES</h2><div class="rueda">
@@ -882,11 +949,12 @@ function accion(a) {
     $('sub').style.display = 'block'; $('volver').onclick = cerrarSub;
   }
 }
-botones.forEach((b, i) => { b.onmouseenter = () => { if (sel !== i) { marcar(i); bip(440, 0.04); } }; b.onclick = (e) => { e.stopPropagation(); marcar(i); accion(b.dataset.a); }; });
-$('menu').addEventListener('click', (e) => { e.stopPropagation(); if ($('opciones').style.display === 'none') arrancarMenu(); });
+botones.forEach((b, i) => { b.onmouseenter = () => { arrancarMenu(); if (sel !== i) { marcar(i); bip(440, 0.04); } }; b.onclick = (e) => { e.stopPropagation(); marcar(i); accion(b.dataset.a); }; });
+$('menu').addEventListener('pointerdown', (e) => { e.stopPropagation(); arrancarMenu(); });
+$('menu').addEventListener('click', (e) => e.stopPropagation());
 addEventListener('keydown', (e) => {
   if (!enMenu) return;
-  if ($('opciones').style.display === 'none') { arrancarMenu(); return; }
+  arrancarMenu();
   if ($('sub').style.display === 'block') { if (e.key === 'Escape' || e.key === 'Backspace') cerrarSub(); return; }
   if (e.key === 'ArrowDown' || e.key === 's') { marcar(sel + 1); bip(440, 0.04); }
   else if (e.key === 'ArrowUp' || e.key === 'w') { marcar(sel - 1); bip(440, 0.04); }
