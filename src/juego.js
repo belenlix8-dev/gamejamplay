@@ -44,7 +44,7 @@ const px = createPixelRenderer(stage, { escala: 0.7 });
 px.setExposure(1.55); px.setGrade({ sepia: 0.55, niveles: 22 });   // estilo PS1 de terror: menos resolución, sepia y pocos colores
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#0a0e1a');
-scene.fog = new THREE.Fog('#0c1120', 9, 30);   // el barrio queda en penumbra: lo importante es el cliente
+scene.fog = new THREE.Fog('#070a12', 8, 34);   // el barrio queda en penumbra: lo importante es el cliente
 scene.add(new THREE.AmbientLight('#4a4038', 0.6));
 scene.add(new THREE.HemisphereLight('#7a7a90', '#4a3828', 1.2));   // poca luz general: manda la lámpara
 const camera = new THREE.PerspectiveCamera(48, W / H, 0.05, 80);
@@ -57,17 +57,30 @@ const glow = (c) => new THREE.MeshBasicMaterial({ color: c });
 // --- el local por dentro: x de -4 a 14 (la cocina está a la derecha, x > 4) ---
 const tl = new THREE.TextureLoader();
 function psx(url, rx, ry, color = '#ffffff') { const t = tl.load(url); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.NearestFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return M({ map: t, color }); }
-const azul = psx(PSX.azulejos_sucios, 16, 5, '#a89c88');            // azulejos viejos y sucios
+// azulejos grandes (cada uno ~45 cm) con el dibujo corrido al azar para que no se note la repetición
+const azul = (w, h) => { const m = psx(PSX.azulejos_sucios, Math.max(1, w / 1.8), Math.max(1, h / 1.8), '#8a8070'); m.map.offset.set(Math.random(), Math.random()); return m; };
+// zócalo de madera hasta 1,15 m con moldura arriba y abajo (corta los azulejos y le da peso a la pared)
+function zocalo(w, x, z, ry) {
+  const p = plane(w, 1.15, psx(PSX.zocalo_madera, Math.max(1, w / 1.1), 1, '#9a8068'), x, 0.575, z, 0, ry);
+  const mold = psx(PSX.moldura_madera, Math.max(1, w / 1.5), 1, '#7a6050');
+  const off = new THREE.Vector3(0, 0, 0.03).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry);
+  [[1.17, 0.07], [0.06, 0.12]].forEach(([y, h]) => { const b = box(w, h, 0.05, mold, x + off.x, y, z + off.z); b.rotation.y = ry; });
+  return p;
+}
 plane(18, 6, psx(PSX.piso_roble, 9, 3, '#9a8070'), 5, 0, 3, -Math.PI / 2);                // piso de madera gastada
 box(18, 0.2, 6, psx(PSX.techo_mancha, 9, 3, '#b8ac98'), 5, 4.0, 3);                                           // techo manchado
-box(0.2, 4, 6, azul, -4, 2, 3); box(0.2, 4, 6, azul, 14, 2, 3);                                 // paredes de los costados
-box(18, 4, 0.2, azul, 5, 2, 6.1);                                                              // pared de atrás (no se ve casi)
+box(0.2, 4, 6, azul(6, 4), -4, 2, 3); box(0.2, 4, 6, azul(6, 4), 14, 2, 3);                                 // paredes de los costados
+box(18, 4, 0.2, azul(18, 4), 5, 2, 6.1);                                                              // pared de atrás (no se ve casi)
 // pared del frente con la VENTANILLA (hueco de x -1.7 a 1.7, alto de 1.15 a 2.5)
-box(2.3, 4, 0.25, azul, -2.85, 2, 0); box(12.3, 4, 0.25, azul, 7.85, 2, 0);
-box(3.4, 1.15, 0.25, azul, 0, 0.575, 0); box(3.4, 1.5, 0.25, azul, 0, 3.25, 0);
-box(3.5, 0.08, 0.5, M({ color: '#8a8a88', metalness: 0.4, roughness: 0.4 }), 0, 1.15, 0.05);  // repisa de la ventanilla
-[-1.72, 1.72].forEach((x) => box(0.08, 1.4, 0.3, M({ color: '#6a6e72' }), x, 1.85, 0));
-box(3.5, 0.08, 0.3, M({ color: '#6a6e72' }), 0, 2.52, 0);
+// por fuera la pared es de revoque gris manchado (los azulejos van solo adentro)
+const frente = (w, h) => { const a = azul(w, h), e = psx(PSX.hormigon, w / 2.5, h / 2.5, '#948c84'); return [a, a, a, a, a, e]; };
+box(2.3, 4, 0.25, frente(2.3, 4), -2.85, 2, 0); box(12.3, 4, 0.25, frente(12.3, 4), 7.85, 2, 0);
+box(3.4, 1.15, 0.25, frente(3.4, 1.15), 0, 0.575, 0); box(3.4, 1.5, 0.25, frente(3.4, 1.5), 0, 3.25, 0);
+zocalo(2.1, -2.85, 0.14, 0); zocalo(2.55, 3.1, 0.14, 0);                 // pared del frente, a los lados del mostrador
+zocalo(6, -3.88, 3, Math.PI / 2); zocalo(6, 4.38, 3, -Math.PI / 2);     // costados
+box(3.5, 0.08, 0.5, M({ color: '#3a3634', metalness: 0.4, roughness: 0.6 }), 0, 1.15, 0.05);  // repisa de la ventanilla
+[-1.72, 1.72].forEach((x) => box(0.08, 1.4, 0.3, M({ color: '#3e3a38' }), x, 1.85, 0));
+box(3.5, 0.08, 0.3, M({ color: '#3e3a38' }), 0, 2.52, 0);
 // persiana arriba de la ventanilla y cartel de precios
 box(3.4, 0.3, 0.25, texMat(TEX.chapa(), 2, 0.3), 0, 2.67, -0.05);
 const lista = textTexture(80, 40, (g) => {
@@ -76,18 +89,29 @@ const lista = textTexture(80, 40, (g) => {
 });
 plane(1.6, 0.8, M({ map: lista, emissive: '#ffffff', emissiveMap: lista, emissiveIntensity: 0.6 }), -2.85, 3.05, 0.14);
 // mostrador con la VITRINA debajo de la ventanilla
-box(3.6, 1.05, 0.9, psx(PSX.madera_oscura, 3, 1, '#8a7060'), 0, 0.525, 0.6);   // mostrador de madera oscura
-const vglass = new THREE.MeshBasicMaterial({ color: '#c8dce0', transparent: true, opacity: 0.1, depthWrite: false });
+box(3.6, 1.05, 0.9, psx(PSX.madera_oscura, 2.4, 1, '#6a5446'), 0, 0.525, 0.6);   // mostrador de madera oscura
+plane(3.5, 0.82, psx(PSX.zocalo_madera, 3, 0.8, '#8a6a52'), 0, 0.55, 1.052);                 // frente con paneles
+box(3.7, 0.12, 0.05, M({ color: '#1e1612' }), 0, 0.06, 1.06);                                 // zócalo negro gastado
+[-1.8, 1.8].forEach((x) => box(0.08, 1.0, 0.08, psx(PSX.moldura_madera, 1, 1, '#6a5040'), x, 0.52, 1.03));  // esquineros
+box(3.66, 0.05, 0.06, psx(PSX.moldura_madera, 3, 1, '#6a5040'), 0, 1.0, 1.07);              // moldura de arriba
+{ const rayon = textTexture(64, 16, (g) => { g.clearRect(0, 0, 64, 16); g.strokeStyle = 'rgba(20,12,8,0.7)'; g.lineWidth = 1;   // rayones y patadas
+  for (let i = 0; i < 9; i++) { g.beginPath(); const x = Math.random() * 64, y = 6 + Math.random() * 10; g.moveTo(x, y); g.lineTo(x + 3 + Math.random() * 8, y - 1 - Math.random() * 3); g.stroke(); } });
+  plane(3.5, 0.5, new THREE.MeshBasicMaterial({ map: rayon, transparent: true, depthWrite: false }), 0, 0.35, 1.054); }
+const vglass = new THREE.MeshBasicMaterial({ color: '#6a7a78', transparent: true, opacity: 0.07, depthWrite: false });
 box(3.4, 0.35, 0.8, vglass, 0, 1.25, 0.62);
-const vEdges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(3.4, 0.35, 0.8)), new THREE.LineBasicMaterial({ color: '#b8b4ac' }));
+const vEdges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(3.4, 0.35, 0.8)), new THREE.LineBasicMaterial({ color: '#4a4038' }));
 vEdges.position.set(0, 1.25, 0.62); scene.add(vEdges);
-box(3.4, 0.03, 0.8, M({ color: '#9a9690' }), 0, 1.07, 0.62);                                // bandeja de la vitrina
-[-0.85, 0, 0.85].forEach((x) => box(0.02, 0.33, 0.8, M({ color: '#8a8680' }), x, 1.25, 0.62)); // separadores por sabor
-const vLight = new THREE.PointLight('#ffc070', 3, 2.4, 1.2); vLight.position.set(0, 1.4, 0.7); scene.add(vLight);
+box(3.4, 0.03, 0.8, M({ color: '#2e2a28', metalness: 0.5, roughness: 0.7 }), 0, 1.07, 0.62);                                // bandeja de la vitrina
+[-0.85, 0, 0.85].forEach((x) => box(0.02, 0.33, 0.8, M({ color: '#241e1a' }), x, 1.25, 0.62)); // separadores por sabor
+const vLight = new THREE.PointLight('#ffb060', 1.1, 1.8, 1.6); vLight.position.set(0, 1.4, 0.7); scene.add(vLight);
 const SAB_X = { carne: -1.27, jyq: -0.42, cebolla: 0.42, verdura: 1.27 };
 Object.entries(SAB_X).forEach(([k, x]) => {
-  const t = textTexture(40, 9, (g) => { g.fillStyle = '#efe6d2'; g.fillRect(0, 0, 40, 9); g.fillStyle = '#5a2a1a'; g.font = 'bold 6px monospace'; g.fillText(SABORES[k].n.toUpperCase().slice(0, 13), 1, 7); });
-  plane(0.72, 0.16, M({ map: t, color: '#b8ac98' }), x, 1.13, 1.04, -0.5);
+  const txt = { carne: 'CARNE', jyq: 'J. Y QUESO', cebolla: 'CEBOLLA', verdura: 'VERDURA' }[k];
+  const t = textTexture(48, 10, (g) => {   // la letra se achica hasta entrar entera
+    g.fillStyle = '#d8c8a8'; g.fillRect(0, 0, 48, 10); g.strokeStyle = '#5a3a24'; g.strokeRect(0.5, 0.5, 47, 9);
+    let f = 8; do { g.font = `bold ${f}px monospace`; } while (g.measureText(txt).width > 44 && --f > 4);
+    g.fillStyle = '#4a1e10'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 24, 5.5); });
+  plane(0.72, 0.15, M({ map: t, color: '#a89878' }), x, 1.13, 1.04, -0.5);
 });
 // empanadas de la vitrina (se rearman cuando cambia el stock)
 const empGeo = new THREE.SphereGeometry(0.5, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -132,14 +156,15 @@ box(0.5, 0.25, 0.4, M({ color: '#2a2a2e' }), 2.35, 1.2, 0.7);
 box(0.42, 0.2, 0.06, M({ color: '#3a3a3e' }), 2.35, 1.42, 0.55).rotation.x = -0.4;
 const cajaLed = textTexture(20, 6, (g) => { g.fillStyle = '#0a1a0a'; g.fillRect(0, 0, 20, 6); g.fillStyle = '#7aff7a'; g.font = '5px monospace'; g.fillText('$ 0', 2, 5); });
 plane(0.3, 0.08, M({ map: cajaLed, emissive: '#ffffff', emissiveMap: cajaLed }), 2.35, 1.45, 0.52, -0.4);
-box(3.6, 0.06, 0.9, M({ color: '#8a8a88' }), 0, 1.06, 0.6);
+box(3.66, 0.06, 0.95, psx(PSX.madera_oscura, 3, 0.6, '#5a463a'), 0, 1.06, 0.6);   // tapa de madera gastada
 // luces de adentro
-const inLight = new THREE.PointLight('#ffd8a0', 5, 8, 1.4); inLight.position.set(0, 3.4, 2.5); scene.add(inLight);
+const inLight = new THREE.PointLight('#ffd8a0', 3, 8, 1.6); inLight.position.set(0, 3.4, 2.5); scene.add(inLight);
 // lámpara colgante sobre la ventanilla (pantalla de chapa, foco amarillento)
 { const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.55, 4), M({ color: '#1a1a1a' })); cable.position.set(0, 3.45, 0.75); cable.scale.y = 1.9; scene.add(cable);
   const pant = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.26, 10, 1, true), M({ color: '#3a3430', side: THREE.DoubleSide, metalness: 0.3 })); pant.position.set(0, 2.92, 0.75); scene.add(pant);
   const foco = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), glow('#ffe2a0')); foco.position.set(0, 2.8, 0.75); scene.add(foco); }
-const lampara = new THREE.SpotLight('#ffc070', 15, 7, 1.0, 0.6, 1.3); lampara.position.set(0, 2.78, 0.75); lampara.target.position.set(0, 0.8, 0.6); scene.add(lampara, lampara.target);
+const lampara = new THREE.SpotLight('#ffb060', 8, 6, 0.75, 0.7, 1.6); lampara.position.set(0, 2.78, 0.75); lampara.target.position.set(0, 1.0, 1.0); scene.add(lampara, lampara.target);
+const luzMostrador = new THREE.PointLight('#ffa850', 4.5, 2.6, 2); luzMostrador.position.set(0, 1.75, 1.7); scene.add(luzMostrador);   // charco de luz cálida sobre el mostrador
 [-2, 2].forEach((x) => add(new THREE.Mesh(new THREE.CircleGeometry(0.12, 8), glow('#fff4dc')), x, 3.89, 1.5).rotation.x = Math.PI / 2);
 const ventSpot = new THREE.SpotLight('#ffd8a0', 7, 9, 0.9, 0.7, 1.3);
 ventSpot.position.set(0, 3.2, 1.2); ventSpot.target.position.set(0, 0, -2); ventSpot.castShadow = true; ventSpot.shadow.mapSize.set(1024, 1024); ventSpot.shadow.bias = -0.002;
@@ -147,8 +172,8 @@ scene.add(ventSpot, ventSpot.target);
 
 // --- afuera: vereda, calle y barrio ---
 const cartelFrente = textTexture(96, 14, (g) => { g.fillStyle = '#1a1210'; g.fillRect(0, 0, 96, 14); g.fillStyle = '#e8b04a'; g.font = 'bold 9px monospace'; g.textAlign = 'center'; g.fillText('CASA DE EMPANADAS', 48, 10.5); });
-plane(4.6, 0.7, M({ map: cartelFrente, emissive: '#ffffff', emissiveMap: cartelFrente, emissiveIntensity: 0.9 }), 0, 3.3, -0.14, 0, Math.PI);
-const cartelL = new THREE.PointLight('#ffc070', 4, 6, 1.4); cartelL.position.set(0, 3.0, -1.2); scene.add(cartelL);
+plane(4.6, 0.7, M({ map: cartelFrente, emissive: '#ffffff', emissiveMap: cartelFrente, emissiveIntensity: 0.9 }), 0, 3.3, -0.24, 0, Math.PI);   // delante de la persiana enrollada
+const cartelL = new THREE.PointLight('#ffc070', 4, 6, 1.4); cartelL.position.set(0, 3.0, -1.3); scene.add(cartelL);
 plane(40, 4.5, texMat(TEX.baldosas('#7a746c'), 18, 2), 0, 0.02, -2.3, -Math.PI / 2);
 box(40, 0.14, 0.2, M({ color: '#8a3a30' }), 0, 0.07, -4.6);
 plane(40, 9, psx(PSX.asfalto, 10, 2.5, '#6a6670'), 0, 0, -9, -Math.PI / 2);
@@ -162,10 +187,22 @@ prop(scene, 'arbol1', { x: 6.5, z: -3.6, h: 5 });
 prop(scene, 'auto_rural', { x: -4, z: -6.2, l: 4.4, ry: Math.PI / 2 });
 prop(scene, 'tacho_verde', { x: 3.2, z: -3.9, h: 1.1 });
 prop(scene, 'banco2', { x: -2.6, z: -3.7, l: 1.8 });
+// profundidad: segunda fila de casas, postes con cables, árboles pelados y un farol lejano que apenas alumbra
+prop(scene, 'casa4', { x: -2, z: -27, l: 9, ry: -0.1, tint: '#4a4a58' }); prop(scene, 'casa7', { x: 9, z: -28, l: 9, ry: 0.15, tint: '#4a4a58' });
+prop(scene, 'casa8', { x: -16, z: -26, l: 9, ry: 0.3, tint: '#4a4a58' });
+prop(scene, 'arbol_seco', { x: -9.5, z: -12.5, h: 5.5 }); prop(scene, 'arbol_seco', { x: 7.5, z: -13, h: 6, ry: 2 }); prop(scene, 'arbol2', { x: 17, z: -20, h: 7 });
+{ const posteM = M({ color: '#2a2420' }), cableM = new THREE.LineBasicMaterial({ color: '#0a0a0c' });
+  const postes = [-15, -5, 5, 15].map((x) => { box(0.18, 6.5, 0.18, posteM, x, 3.25, -12.2); box(1.4, 0.1, 0.1, posteM, x, 6.1, -12.2); return x; });
+  [-0.6, 0, 0.6].forEach((dx) => { const pts = []; for (let i = 0; i <= 60; i++) { const x = -15 + i / 2, k = ((x + 15) % 10) / 10; pts.push(new THREE.Vector3(x + dx * 0, 6.15 - Math.sin(k * Math.PI) * 0.45, -12.2 + dx * 0.4)); }
+    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), cableM)); }); }
+prop(scene, 'farol_calle', { x: 9, z: -13.2, h: 4.9, ry: -Math.PI / 2 });
+const farol2 = new THREE.PointLight('#ff9a50', 2.2, 7, 1.6); farol2.position.set(9, 4.3, -12.6); scene.add(farol2);
+// alguna ventana lejana con la luz apagándose detrás de una cortina (chiquitas y tenues, que no distraigan)
+[[-1.2, 2.2, -22.4], [10.5, 1.6, -23.6]].forEach(([x, y, z]) => plane(0.5, 0.35, new THREE.MeshBasicMaterial({ color: '#4a2c18', fog: true }), x, y, z));
 
 // --- la cocina: contra la pared de atrás, todo junto (te das vuelta desde la ventanilla) ---
 const ZK = 5.55;                                                    // frente de los muebles
-box(0.2, 4, 6.2, azul, 4.5, 2, 3);                                  // pared que cierra el local a la derecha
+box(0.2, 4, 6.2, azul(6.2, 4), 4.5, 2, 3);                                  // pared que cierra el local a la derecha
 // heladera de bebidas con puerta de vidrio: latitas y botellas
 const hb = new THREE.Group(); hb.position.set(-3.0, 0, ZK + 0.3); scene.add(hb);
 const hbBody = M({ color: '#e8e4dc' });
@@ -269,7 +306,7 @@ function refreshHot() {
   $('toKitchen').classList.toggle('hl', highlight === 'toKitchen');
   $('toWindow').classList.toggle('hl', highlight === 'toWindow');
   $('deliver').classList.toggle('hl', highlight === 'deliver');
-  vEdges.material.color.set(highlight === 'vitrina' ? '#ffd36a' : '#b8b4ac');
+  vEdges.material.color.set(highlight === 'vitrina' ? '#ffd36a' : '#4a4038');
   $('ovenBadge')?.remove();
   const listos = S.horno.filter((h) => estadoH(h) === 'lista').length;
   hotEls.horno.textContent = '🔥 Horno' + (S.horno.length ? ` (${listos}/${S.horno.length})` : '');
@@ -620,8 +657,9 @@ function nuevoCliente() {
   cliente = { d, inst, estado: 'llega', pedido: { ...d.pedido }, preguntado: false, paciencia: d.paciencia, esperando: false, espero: false };
   emit('cliente:llega');
 }
+function mirarCamara(g) { g.rotation.y = Math.atan2(camera.position.x - g.position.x, camera.position.z - g.position.z); }
 function clienteEnVentana() {
-  cliente.estado = 'ventana'; cliente.inst.group.rotation.y = 0;
+  cliente.estado = 'ventana'; mirarCamara(cliente.inst.group);
   if (cliente.d.misterioso) decir(cliente.d.nombre, cliente.d.hola, opcionesCliente());   // los raros hay que sacarles el pedido
   else { cliente.preguntado = true; mostrarTicket(); decir(cliente.d.nombre, `${cliente.d.hola} ${cliente.d.pide}`, [], null, 6500); }
   emit('cliente:ventana');
@@ -857,7 +895,7 @@ px.renderer.setAnimationLoop(() => {
 updateMoney(); updateTray(); refreshHot(); drawPlato(); drawPlaca(); drawPila(); drawBowls(); drawHeladera();
 $('hud').style.display = 'block'; $('plata').style.display = 'none';
 tutorial();
-window.debug = { S, emit, goView, fin: () => finDelTurno(), donde(tipo, sabor) {   // para las pruebas: dónde está en pantalla un objeto de las estaciones
+window.debug = { S, emit, goView, cliente: () => nuevoCliente(), fin: () => finDelTurno(), donde(tipo, sabor) {   // para las pruebas: dónde está en pantalla un objeto de las estaciones
   let o = null; [helItems, mesa3d].forEach((g) => g.traverse((c) => { if (!o && c.userData.tipo === tipo && (!sabor || c.userData.sabor === sabor)) o = c; }));
   if (!o) return null; const p = o.getWorldPosition(new THREE.Vector3()).project(camera), r = px.renderer.domElement.getBoundingClientRect();
   return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height };
