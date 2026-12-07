@@ -180,17 +180,23 @@ plane(40, 9, psx(PSX.asfalto, 10, 2.5, '#6a6670'), 0, 0, -9, -Math.PI / 2);
 [-8.9, -8.75].forEach((z) => plane(40, 0.07, M({ color: '#b89a30' }), 0, 0.01, z, -Math.PI / 2));
 prop(scene, 'farol_calle', { x: -5, z: -4.2, h: 4.9, ry: Math.PI / 2 });
 const farol = new THREE.PointLight('#ffc880', 5, 9, 1.4); farol.position.set(-5, 4.3, -3.4); scene.add(farol);
-prop(scene, 'casa1', { x: -7, z: -16, l: 8, ry: 0.1 });
-prop(scene, 'casa5', { x: 2.5, z: -17, l: 8, ry: 0.05 }); prop(scene, 'casa6', { x: -14, z: -15, l: 8, ry: 0.2 });
-prop(scene, 'casa2', { x: 12, z: -16, l: 8, ry: -0.2 });
+// enfrente: una cuadra de edificios viejos de ladrillo con locales cerrados (pack "Pizzeria PSX" de Elbolilloduro, CC0)
+plane(60, 3, psx(PSX.hormigon, 20, 1, '#6a6660'), 0, 0.02, -14.9, -Math.PI / 2);          // vereda de enfrente
+box(60, 0.14, 0.2, M({ color: '#5a5650' }), 0, 0.07, -13.45);                                // cordón
+{ let x = -29; [['pz_ed_12', 9.8, 13.4], ['pz_ed_04', 10.3, 16.1], ['pz_ed_09', 11.2, 15.1], ['pz_ed_14', 10.2, 12.9], ['pz_ed_06', 10.2, 16.6], ['pz_ed_19', 12.7, 13.7]].forEach(([n, w, d], i) => {
+  prop(scene, n, { x: x + w / 2, z: -16.4 - d / 2, s: 1, ry: -Math.PI / 2, tint: i % 2 ? '#8a8480' : '#9a928a', onload: (m) => m.traverse((o) => { if (o.isMesh) [].concat(o.material).forEach((mt) => { mt.emissiveIntensity = 0.15; }); }) });
+  x += w; }); }
 prop(scene, 'arbol1', { x: 6.5, z: -3.6, h: 5 });
 prop(scene, 'auto_rural', { x: -4, z: -6.2, l: 4.4, ry: Math.PI / 2 });
 prop(scene, 'tacho_verde', { x: 3.2, z: -3.9, h: 1.1 });
 prop(scene, 'banco2', { x: -2.6, z: -3.7, l: 1.8 });
 // profundidad: segunda fila de casas, postes con cables, árboles pelados y un farol lejano que apenas alumbra
-prop(scene, 'casa4', { x: -2, z: -27, l: 9, ry: -0.1, tint: '#4a4a58' }); prop(scene, 'casa7', { x: 9, z: -28, l: 9, ry: 0.15, tint: '#4a4a58' });
-prop(scene, 'casa8', { x: -16, z: -26, l: 9, ry: 0.3, tint: '#4a4a58' });
-prop(scene, 'arbol_seco', { x: -9.5, z: -12.5, h: 5.5 }); prop(scene, 'arbol_seco', { x: 7.5, z: -13, h: 6, ry: 2 }); prop(scene, 'arbol2', { x: 17, z: -20, h: 7 });
+[[-7, -13.8, '#ffb070', 3.2], [13, -13.8, '#ff9a60', 2.6], [3, -14.5, '#7080b0', 1.6]].forEach(([x, z, c, i]) => { const l = new THREE.PointLight(c, i, 11, 1.5); l.position.set(x, 4.2, z); scene.add(l); });   // vidrieras y carteles de enfrente que apenas alumbran
+// al lado del local: otro edificio pegado (el local es la planta baja que sobresale)
+prop(scene, 'pz_ed_03', { x: -4.1 - 6.3, z: 9.35, s: 1, ry: Math.PI / 2, tint: '#7a7470' });
+prop(scene, 'pz_semaforo', { x: 9.5, z: -4.3, s: 1, ry: Math.PI });
+prop(scene, 'pz_arbol', { x: -9, z: -3.9, s: 1 }); prop(scene, 'pz_basura', { x: 4.2, z: -3.6, s: 1, ry: 0.5 });
+prop(scene, 'arbol_seco', { x: -9.5, z: -14.2, h: 5.5 }); prop(scene, 'arbol_seco', { x: 7.5, z: -14.4, h: 6, ry: 2 });
 { const posteM = M({ color: '#2a2420' }), cableM = new THREE.LineBasicMaterial({ color: '#0a0a0c' });
   const postes = [-15, -5, 5, 15].map((x) => { box(0.18, 6.5, 0.18, posteM, x, 3.25, -12.2); box(1.4, 0.1, 0.1, posteM, x, 6.1, -12.2); return x; });
   [-0.6, 0, 0.6].forEach((dx) => { const pts = []; for (let i = 0; i <= 60; i++) { const x = -15 + i / 2, k = ((x + 15) % 10) / 10; pts.push(new THREE.Vector3(x + dx * 0, 6.15 - Math.sin(k * Math.PI) * 0.45, -12.2 + dx * 0.4)); }
@@ -198,14 +204,14 @@ prop(scene, 'arbol_seco', { x: -9.5, z: -12.5, h: 5.5 }); prop(scene, 'arbol_sec
 prop(scene, 'farol_calle', { x: 9, z: -13.2, h: 4.9, ry: -Math.PI / 2 });
 const farol2 = new THREE.PointLight('#ff9a50', 2.2, 7, 1.6); farol2.position.set(9, 4.3, -12.6); scene.add(farol2);
 // alguna ventana lejana con la luz apagándose detrás de una cortina (chiquitas y tenues, que no distraigan)
-[[-1.2, 2.2, -22.4], [10.5, 1.6, -23.6]].forEach(([x, y, z]) => plane(0.5, 0.35, new THREE.MeshBasicMaterial({ color: '#4a2c18', fog: true }), x, y, z));
+
 
 // --- la cocina: contra la pared de atrás, todo junto (te das vuelta desde la ventanilla) ---
 const ZK = 5.55;                                                    // frente de los muebles
 box(0.2, 4, 6.2, azul(6.2, 4), 4.5, 2, 3);                                  // pared que cierra el local a la derecha
 // heladera de bebidas con puerta de vidrio: latitas y botellas
-const hb = new THREE.Group(); hb.position.set(-3.0, 0, ZK + 0.3); scene.add(hb);
-const hbBody = M({ color: '#e8e4dc' });
+const hb = new THREE.Group(); hb.position.set(-3.08, 0, ZK + 0.3); scene.add(hb);
+const hbBody = M({ color: '#a8a8a4', metalness: 0.4, roughness: 0.5 });   // acero, como la heladera de al lado
 [[1.15, 0.12, 0.75, 0, 0.06], [1.15, 0.25, 0.75, 0, 2.08], [0.07, 2.2, 0.75, -0.54, 1.1], [0.07, 2.2, 0.75, 0.54, 1.1], [1.15, 2.2, 0.05, 0, 1.1, 0.35]].forEach(([w, h, d, x, y, z = 0]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), hbBody); m.position.set(x, y, z); hb.add(m); });
 const hbIn = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.9), M({ color: '#cfe4ea', emissive: '#a8d0dc', emissiveIntensity: 0.6 })); hbIn.position.set(0, 1.1, 0.3); hbIn.rotation.y = Math.PI; hb.add(hbIn);
 for (let i = 0; i < 5; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.02, 0.6), M({ color: '#b8c0c4' })); st.position.set(0, 0.35 + i * 0.36, 0); hb.add(st); }
@@ -213,7 +219,7 @@ const vidrio = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 1.95), new THREE.Mes
 const manija = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.6, 0.05), M({ color: '#8a8a8a' })); manija.position.set(0.42, 1.2, -0.4); hb.add(manija);
 const cartelHel = textTexture(40, 8, (g) => { g.fillStyle = '#2a6ab0'; g.fillRect(0, 0, 40, 8); g.fillStyle = '#fff'; g.font = 'bold 7px monospace'; g.textAlign = 'center'; g.fillText('BEBIDAS', 20, 7); });
 const ch = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.2), M({ map: cartelHel, emissive: '#ffffff', emissiveMap: cartelHel, emissiveIntensity: 0.5 })); ch.position.set(0, 2.08, -0.38); ch.rotation.y = Math.PI; hb.add(ch);
-const hbLuz = new THREE.PointLight('#d8f0ff', 2, 2.2, 1.5); hbLuz.position.set(-3.0, 1.2, ZK - 0.3); scene.add(hbLuz);
+const hbLuz = new THREE.PointLight('#d8f0ff', 2, 2.2, 1.5); hbLuz.position.set(-3.08, 1.2, ZK - 0.3); scene.add(hbLuz);
 const latas = new THREE.Group(); scene.add(latas);
 function drawLatas() {   // cada fila es una bebida: botellas (agua, cerveza) o latitas
   latas.clear();
@@ -223,20 +229,28 @@ function drawLatas() {   // cada fila es una bebida: botellas (agua, cerveza) o 
       const g = new THREE.Group(), mat = M({ color: b.c, emissive: b.c, emissiveIntensity: 0.15, ...(k === 'agua' ? { transparent: true, opacity: 0.75 } : {}) });
       if (botella) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.22, 8), mat); c.position.y = 0.11; g.add(c); const cu = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.045, 0.09, 6), mat); cu.position.y = 0.26; g.add(cu); }
       else { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.15, 8), mat); c.position.y = 0.075; g.add(c); const tapa = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.01, 8), M({ color: '#c8c8c8' })); tapa.position.y = 0.155; g.add(tapa); }
-      g.position.set(-3.38 + i * 0.18, 0.37 + (4 - fila) * 0.36, ZK + 0.12); latas.add(g);
+      g.position.set(-3.46 + i * 0.18, 0.37 + (4 - fila) * 0.36, ZK + 0.12); latas.add(g);
     }
   });
 }
 // heladera común (puertas que se abren): rellenos, tapas y empanadas congeladas
-const heladera = prop(scene, 'heladera3', { x: -1.85, z: ZK + 0.25, h: 2.05, onload: (m) => { heladera.userData.puertas = [m.getObjectByName('r-door1'), m.getObjectByName('r-door2')]; } });
+// (heladera, mesa, estantes, horno y tacho: pack "Pizzeria PSX" de Elbolilloduro, CC0)
+const heladera = prop(scene, 'pz_heladera', { x: -1.8, z: ZK + 0.05, h: 2.2, onload: (m) => {
+  heladera.userData.puertas = ['Refrigerator.001', 'Refrigerator.002'].map((n) => { const p = m.getObjectByName(n); if (p) { p.userData.q0 = p.quaternion.clone(); p.userData.lado = p.position.x < 0 ? 1 : -1; } return p; }); } });
 // mesada: muebles bajos con tapa de mármol, y alacenas arriba
 const MY = 0.95;                                                    // alto de la mesada
-[-0.78, -0.16, 0.46, 1.08].forEach((x) => prop(scene, 'mueble_bajo', { x, z: ZK + 0.25, h: MY, ry: Math.PI }));
-[-0.15, 0.85].forEach((x) => prop(scene, 'mueble_alto', { x, y: 1.75, z: ZK + 0.42, h: 0.85, ry: Math.PI }));
-prop(scene, 'tacho_cocina', { x: 3.25, z: ZK - 0.45, h: 0.7 });
+prop(scene, 'pz_mesa_prep', { x: 0.15, z: ZK - 0.03, s: 1 });                    // mesa de acero con las bachas de ingredientes atrás
+[1.75, 2.2].forEach((y) => prop(scene, 'pz_estante', { x: 0.15, y, z: ZK + 0.3, s: 1 }));   // estantes de acero en la pared
+prop(scene, 'pz_harina', { x: -0.35, y: 1.8, z: ZK + 0.32, h: 0.35 }); prop(scene, 'pz_harina', { x: -0.1, y: 1.8, z: ZK + 0.32, h: 0.35, ry: 0.4 });
+[0.25, 0.35, 0.45].forEach((x) => prop(scene, 'pz_aceite', { x, y: 1.8, z: ZK + 0.32, h: 0.3 }));
+[0.7, 0.85].forEach((x) => prop(scene, 'pz_salsa', { x, y: 1.8, z: ZK + 0.32, h: 0.2 }));
+prop(scene, 'pz_bowl', { x: -0.3, y: 2.25, z: ZK + 0.32, l: 0.3 }); prop(scene, 'pz_amasadora', { x: 0.6, y: 2.25, z: ZK + 0.3, h: 0.45, ry: Math.PI });
+prop(scene, 'pz_harina', { x: 0.75, y: 0.12, z: ZK - 0.05, h: 0.4, ry: 1.2 });             // bolsas abajo de la mesa
+prop(scene, 'pz_tacho', { x: 1.4, z: ZK + 0.2, h: 0.75 });
 prop(scene, 'estante_frascos', { x: 4.2, z: ZK - 1.4, h: 1.9, ry: -Math.PI / 2 });
 // horno al lado de la mesada
-const horno = prop(scene, 'horno3', { x: 2.5, z: ZK + 0.25, h: 1.0, ry: Math.PI / 2 });
+const HX = 2.3, HFRENTE = ZK - 0.465;                           // horno pizzero de dos pisos (frente)
+const horno = prop(scene, 'pz_horno', { x: HX, z: ZK - 0.01, s: 1, onload: (m) => ['Pizza_oven.001', 'Pizza_oven.002'].forEach((n) => { const p = m.getObjectByName(n); if (p) p.visible = false; }) });
 // compu para pedir mercadería
 prop(scene, 'mesa_trabajo', { x: 3.75, z: ZK + 0.3, h: 0.95, l: 1.0, ry: Math.PI });
 prop(scene, 'monitor', { x: 3.75, y: 0.95, z: ZK + 0.35, h: 0.42, ry: Math.PI });
@@ -255,12 +269,13 @@ drawVitrina(); drawLatas();
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const VIEWS = {
   afuera: { pos: v3(0, 2.7, -9.5), look: v3(0, 1.7, 0), vel: 0.6 },
+  calle: { pos: v3(0, 2.0, -2.5), look: v3(0, 3.5, -16), vel: 3 },   // (solo para probar)
   ventana: { pos: v3(0, 2.3, 3.3), look: v3(0, 1.35, -0.6) },
   jefe: { pos: v3(-0.4, 2.2, 4.6), look: v3(-3.0, 1.9, 2.5), vel: 1.2 },
   cocina: { pos: v3(0.4, 2.45, 0.45), look: v3(0.4, 1.2, 6.0) },
   mesadaV: { pos: v3(0.1, 1.95, ZK - 0.85), look: v3(0.1, MY, ZK + 0.2), vel: 3.5 },
-  heladeraV: { pos: v3(-2.0, 1.35, ZK - 2.0), look: v3(-1.85, 1.05, ZK + 0.25), vel: 3.5 },
-  hornoV: { pos: v3(2.5, 1.3, ZK - 1.05), look: v3(2.5, 0.5, ZK + 0.25), vel: 3.5 },
+  heladeraV: { pos: v3(-1.9, 1.35, ZK - 2.1), look: v3(-1.8, 1.05, ZK + 0.1), vel: 3.5 },
+  hornoV: { pos: v3(HX, 1.5, ZK - 1.75), look: v3(HX, 1.0, ZK), vel: 3.5 },
 };
 let view = 'afuera';
 const camPos = VIEWS.afuera.pos.clone();
@@ -287,10 +302,10 @@ function addTray(k) { S.bandeja[k] = (S.bandeja[k] || 0) + 1; updateTray(); setT
 // --- puntos tocables sobre la escena ---
 const HOTS = {
   heladera: { view: 'cocina', at: v3(-3.0, 1.5, ZK - 0.1), label: '🥤 Bebidas', open: () => openHeladera() },
-  horno: { view: 'cocina', at: v3(2.5, 1.25, ZK - 0.1), label: '🔥 Horno', open: () => estacion('hornoV') },
+  horno: { view: 'cocina', at: v3(HX, 1.6, ZK - 0.4), label: '🔥 Horno', open: () => estacion('hornoV') },
   mesada: { view: 'cocina', at: v3(0.15, 1.3, ZK - 0.1), label: '🫓 Mesada', open: () => estacion('mesadaV') },
   compu: { view: 'cocina', at: v3(3.75, 1.7, ZK), label: '💻 Compu', open: () => openCompu() },
-  freezer: { view: 'cocina', at: v3(-1.85, 1.7, ZK - 0.1), label: '🧊 Heladera', open: () => estacion('heladeraV') },
+  freezer: { view: 'cocina', at: v3(-1.8, 1.7, ZK - 0.35), label: '🧊 Heladera', open: () => estacion('heladeraV') },
 };
 let highlight = null;
 const hotEls = {};
@@ -504,12 +519,12 @@ function terminarRepulgue() {
 
 // ---------- heladera 3D: se abren las puertas y adentro están las cosas ----------
 const helItems = new THREE.Group(); scene.add(helItems); helItems.visible = false;
-let helAbierta = 0, helObjetivo = 0;
+let helAbierta = 0, helObjetivo = 0; const EJE_Y = new THREE.Vector3(0, 1, 0);
 function abrirHeladera(si) { helObjetivo = si ? 1 : 0; drawHeladera(); }
 function drawHeladera() {
   helItems.clear();
-  const X = -1.85, Z = ZK - 0.27, add2 = (o, x, y, d) => { o.position.set(X + x, y, Z); Object.assign(o.userData, d); o.traverse((c) => Object.assign(c.userData, d)); helItems.add(o); };
-  const fondo = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 1.75), M({ color: '#e8eef0', emissive: '#c8d8e0', emissiveIntensity: 0.35 })); fondo.position.set(X, 1.02, Z + 0.04); fondo.rotation.y = Math.PI; helItems.add(fondo);
+  const X = -1.8, Z = ZK - 0.4, add2 = (o, x, y, d) => { o.position.set(X + x, y, Z); Object.assign(o.userData, d); o.traverse((c) => Object.assign(c.userData, d)); helItems.add(o); };
+  const fondo = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.75), M({ color: '#e8eef0', emissive: '#c8d8e0', emissiveIntensity: 0.35 })); fondo.position.set(X, 1.02, Z + 0.06); fondo.rotation.y = Math.PI; helItems.add(fondo);
   [0.45, 0.85, 1.35].forEach((y) => { const st = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.015, 0.12), M({ color: '#c8d0d4' })); st.position.set(X, y - 0.01, Z); helItems.add(st); });
   // arriba (freezer): cajas de congeladas, con el color del sabor
   Object.keys(SABORES).forEach((k, i) => { for (let j = 0; j < Math.min(3, S.congeladas[k]); j++) { const c = new THREE.Group(); const cj = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 0.1), M({ color: '#f4f8fa' })); c.add(cj); const et = new THREE.Mesh(new THREE.BoxGeometry(0.124, 0.018, 0.104), M({ color: SABORES[k].c })); c.add(et); add2(c, -0.21 + i * 0.14, 1.375 + j * 0.055, { tipo: 'cong', sabor: k }); } });
@@ -529,17 +544,25 @@ function tocarHeladera(o) {
 // ---------- horno 3D: la puerta baja y adentro están las rejillas ----------
 const T_CRUDA = 22, T_QUEMA = 36, T_CONG = 13, T_CONG_QUEMA = 26;
 let sinQuemar = true;   // en el tutorial no se quema
-const hornoIn = new THREE.Group(); hornoIn.position.set(2.5, 0, ZK - 0.08); scene.add(hornoIn);
-const boca = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.42), M({ color: '#1a1210', emissive: '#a83a10', emissiveIntensity: 0.25 })); boca.position.set(0, 0.42, 0.005); boca.rotation.y = Math.PI; hornoIn.add(boca);
-const rejillas = [0.33, 0.52].map((y) => {
-  const g = new THREE.Group(); g.position.set(0, y, -0.06); hornoIn.add(g);
-  g.add(new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.008, 0.22), M({ color: '#6a6a6a', metalness: 0.5 })));
-  const items = new THREE.Group(); const p = hacerPlaca(); p.scale.setScalar(0.85); p.add(items); p.position.y = 0.01; g.add(p);
+const hornoIn = new THREE.Group(); hornoIn.position.set(HX + 0.04, 0, HFRENTE - 0.012); scene.add(hornoIn);
+const PISOS = [0.85, 1.21];                                       // altura de cada piso del horno
+PISOS.forEach((y) => { const boca = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.2), M({ color: '#1a1210', emissive: '#a83a10', emissiveIntensity: 0.3 })); boca.position.set(0, y + 0.09, 0.006); boca.rotation.y = Math.PI; hornoIn.add(boca); });
+const rejillas = PISOS.map((y) => {
+  const g = new THREE.Group(); g.position.set(0, y + 0.01, -0.07); hornoIn.add(g);
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.008, 0.22), M({ color: '#6a6a6a', metalness: 0.5 })));
+  const items = new THREE.Group(); const p = hacerPlaca(); p.scale.setScalar(0.78); p.add(items); p.position.y = 0.01; g.add(p);
   g.userData = { placa: p, items }; return g;
 });
-const puertaHorno = new THREE.Group(); puertaHorno.position.set(0, 0.2, -0.03); hornoIn.add(puertaHorno);
-{ const v = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.46, 0.03), M({ color: '#141210', metalness: 0.3, roughness: 0.4 })); v.position.y = 0.23; puertaHorno.add(v); const mj = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.03, 0.04), M({ color: '#c8c8c8', metalness: 0.6 })); mj.position.set(0, 0.42, -0.04); puertaHorno.add(mj); }
-const hornoLuz = new THREE.PointLight('#ff8a40', 0, 1.6, 1.5); hornoLuz.position.set(2.5, 0.45, ZK - 0.3); scene.add(hornoLuz);
+// una puerta de acero con visor por piso; se bajan las dos cuando mirás el horno
+const puertasH = PISOS.map((y) => {
+  const d = new THREE.Group(); d.position.set(0, y - 0.005, -0.015); hornoIn.add(d);
+  const v = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.22, 0.025), M({ color: '#8a8a86', metalness: 0.5, roughness: 0.5 })); v.position.y = 0.11; d.add(v);
+  const vis = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.08), M({ color: '#2a1810', emissive: '#c85a18', emissiveIntensity: 0.35 })); vis.position.set(0, 0.11, -0.014); vis.rotation.y = Math.PI; d.add(vis);
+  const mj = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.025, 0.035), M({ color: '#2a2a2a', metalness: 0.4 })); mj.position.set(0, 0.19, -0.03); d.add(mj);
+  return d;
+});
+const puertaHorno = puertasH[0];
+const hornoLuz = new THREE.PointLight('#ff8a40', 0, 1.6, 1.5); hornoLuz.position.set(HX, 1.05, HFRENTE - 0.25); scene.add(hornoLuz);
 function dial(h) {
   const tot = h.quema + 6, R = 40, arc = (a0, a1, c) => { const p = (a) => [50 + R * Math.sin(a * 2 * Math.PI / tot), 50 - R * Math.cos(a * 2 * Math.PI / tot)]; const [x0, y0] = p(a0), [x1, y1] = p(a1); return `<path d="M${x0} ${y0} A${R} ${R} 0 ${a1 - a0 > tot / 2 ? 1 : 0} 1 ${x1} ${y1}" stroke="${c}" stroke-width="12" fill="none"/>`; };
   return `<svg class="dial" viewBox="0 0 100 100" width="4.6em">${arc(0, h.ok, '#6a6a6a')}${arc(h.ok, h.quema, '#4ab84a')}${arc(h.quema, tot - 0.01, '#c83a2a')}<line class="aguja" x1="50" y1="50" x2="50" y2="14" stroke="#fff4d8" stroke-width="4" stroke-linecap="round" transform="rotate(${agujaT(h) / tot * 360} 50 50)"/><circle cx="50" cy="50" r="5" fill="#fff4d8"/></svg>`;
@@ -842,9 +865,9 @@ px.renderer.setAnimationLoop(() => {
   for (const h of S.horno) h.t += dt;
   if (Math.floor(t * 4) !== Math.floor((t - dt) * 4)) { const avisa = S.horno.some((h) => estadoH(h) === 'lista' && h.t - h.ok < 0.3); if (avisa) toast('🔔 ¡Bandeja lista en el horno!', 2200); }
   helAbierta += (helObjetivo - helAbierta) * Math.min(1, dt * 5);
-  if (heladera.userData.puertas) heladera.userData.puertas.forEach((p, i) => { if (p) p.rotation.y = 1.9 * helAbierta * (i ? 1 : 0.95); });
+  if (heladera.userData.puertas) heladera.userData.puertas.forEach((p) => { if (p) p.quaternion.setFromAxisAngle(EJE_Y, p.userData.lado * 1.75 * helAbierta).multiply(p.userData.q0); });
   helItems.visible = helAbierta > 0.3;
-  const pa = puertaHorno.userData.abrir ? 1 : 0; puertaHorno.rotation.x += (-1.45 * pa - puertaHorno.rotation.x) * Math.min(1, dt * 5);
+  const pa = puertaHorno.userData.abrir ? 1 : 0; puertasH.forEach((d) => { d.rotation.x += (-1.5 * pa - d.rotation.x) * Math.min(1, dt * 5); });
   hornoLuz.intensity = S.horno.length ? 2.5 : 0;
   if (Math.floor(t * 3) !== Math.floor((t - dt) * 3)) drawRejillas();
   if (est === 'hornoV') {
@@ -895,7 +918,7 @@ px.renderer.setAnimationLoop(() => {
 updateMoney(); updateTray(); refreshHot(); drawPlato(); drawPlaca(); drawPila(); drawBowls(); drawHeladera();
 $('hud').style.display = 'block'; $('plata').style.display = 'none';
 tutorial();
-window.debug = { S, emit, goView, cliente: () => nuevoCliente(), fin: () => finDelTurno(), donde(tipo, sabor) {   // para las pruebas: dónde está en pantalla un objeto de las estaciones
+window.debug = { S, emit, goView, estacion: (v) => estacion(v), cliente: () => nuevoCliente(), fin: () => finDelTurno(), donde(tipo, sabor) {   // para las pruebas: dónde está en pantalla un objeto de las estaciones
   let o = null; [helItems, mesa3d].forEach((g) => g.traverse((c) => { if (!o && c.userData.tipo === tipo && (!sabor || c.userData.sabor === sabor)) o = c; }));
   if (!o) return null; const p = o.getWorldPosition(new THREE.Vector3()).project(camera), r = px.renderer.domElement.getBoundingClientRect();
   return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height };

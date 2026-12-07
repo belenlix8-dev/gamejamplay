@@ -33,6 +33,8 @@ y abrir `http://localhost:3000/personajes.html`.
 - Música y sonido: sin IA.
 
 ## Créditos de objetos 3D (packs gratis)
+
+- **Pizzeria PSX** de Elbolilloduro (CC0) — https://elbolilloduro.itch.io/pizzeria-psx — heladera, horno pizzero, mesa de preparación, estantes, frascos, tacho y los edificios de la calle (`models/props/pz_*`).
 - **PSX Style Cars** — GGBotNet (CC0): https://ggbot.itch.io/psx-style-cars
 - **Retro Psx Street Furniture** — Kkryy: https://kkryy.itch.io/streetfurniture
 - **Low Poly Household Items Pack** — LowPolyAssets (CC0): https://lowpolyassets.itch.io/low-poly-household-item-pack
