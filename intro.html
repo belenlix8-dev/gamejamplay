@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>Intro — Repulgue</title>
+<title>Repulgue</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/vt323@5/index.css">
 <style>
   * { box-sizing: border-box; }
@@ -25,6 +25,36 @@
   #title a { font-size: clamp(16px, 5vmin, 40px); color: #e8dcc4; border: 2px solid #8a7a6a; border-radius: 6px; padding: .1em .8em; text-decoration: none; }
   #polaroid { position: absolute; inset: 0; width: 100%; height: 100%; display: none; image-rendering: pixelated; pointer-events: none; animation: sube .9s ease-out; }
   @keyframes sube { from { transform: translateY(30%) rotate(-6deg); opacity: 0; } }
+  /* ---------- pantalla de inicio (marcos de FREE PSX UI de rohhsa, letra Analog Mono de Andrew Gleeson) ---------- */
+  @font-face { font-family: "AnalogMono"; src: url("./fonts/AnalogMono.ttf") format("truetype"); font-display: block; }
+  #menu { position: absolute; inset: 0; z-index: 20; font-family: "AnalogMono", "VT323", monospace; color: #efe2c8; image-rendering: pixelated;
+          background: linear-gradient(90deg, rgba(4,3,6,.88) 0%, rgba(4,3,6,.55) 38%, rgba(4,3,6,0) 70%), radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0,0,0,.7)); }
+  #menu .scan { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 1px, transparent 1px 3px); }
+  #logo { position: absolute; left: 6%; top: 10%; }
+  #logo h1 { margin: 0; font-weight: normal; font-size: clamp(30px, 13vmin, 120px); letter-spacing: .06em; color: #e8a24a;
+             text-shadow: 0 0 .12em #c84a10, .05em .05em 0 #3a1408, 0 0 .5em rgba(200,74,16,.45); animation: titila 6s infinite; }
+  #logo p { margin: .1em 0 0 .2em; font-size: clamp(11px, 3vmin, 26px); color: #b8a88c; letter-spacing: .08em; }
+  @keyframes titila { 0%, 92%, 100% { opacity: 1; } 93% { opacity: .55; } 94% { opacity: 1; } 96% { opacity: .7; } }
+  #opciones { position: absolute; left: 5%; top: 44%; width: min(46%, 520px); padding: 4% 5% 5% 6%;
+              background: url("./ui/panel.png") center / 100% 100% no-repeat; }
+  #opciones button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: .12em 0; cursor: pointer; font: inherit;
+                     font-size: clamp(14px, 4.6vmin, 40px); color: #d8ccb4; letter-spacing: .04em; }
+  #opciones button::before { content: "\00a0\00a0\00a0"; }
+  #opciones button.sel { color: #fff4d8; text-shadow: 0 0 .25em #e86a20, 0 0 .6em rgba(232,106,32,.6); }
+  #opciones button.sel::before { content: ">> "; color: #e8a24a; }
+  #opciones button:disabled { opacity: .35; }
+  #prensa { position: absolute; left: 0; right: 0; bottom: 14%; text-align: center; font-size: clamp(14px, 4.4vmin, 38px); letter-spacing: .12em; color: #e8dcc4;
+            animation: parpadea 1.1s steps(1) infinite; text-shadow: 0 0 .3em #c84a10; }
+  @keyframes parpadea { 50% { opacity: 0; } }
+  #menu .pie { position: absolute; right: 3%; bottom: 3%; font-size: clamp(9px, 2.2vmin, 18px); color: #7a6e60; }
+  #sub { position: absolute; right: 5%; top: 12%; bottom: 12%; width: min(48%, 560px); padding: 3% 3.5%; display: none; overflow: hidden;
+         background: url("./ui/panel_rojo.png") center / 100% 100% no-repeat; font-size: clamp(11px, 3vmin, 24px); line-height: 1.25; }
+  #sub h2 { margin: 0 0 .4em; font-weight: normal; color: #e8a24a; font-size: 1.4em; letter-spacing: .08em; }
+  #sub .rueda { height: 82%; overflow-y: auto; scrollbar-width: none; }
+  #sub .fila { display: flex; justify-content: space-between; align-items: center; margin: .5em 0; gap: 1em; }
+  #sub input[type=range] { accent-color: #e86a20; width: 45%; }
+  #sub .tog { font: inherit; background: none; border: 1px solid #8a6a4a; color: #efe2c8; padding: 0 .5em; cursor: pointer; }
+  #sub small { color: #a8987c; }
   #rotate { display: none; padding: 12px; font-size: 20px; text-align: center; opacity: .8; }
   @media (orientation: portrait) { #rotate { display: block; } }
 </style>
@@ -35,9 +65,22 @@
 <body>
 <div id="stage">
   <button id="skip">Saltar ▸▸</button>
-  <canvas id="polaroid"></canvas>
+  <canvas id="polaroid" style="display:none"></canvas>
   <div id="dialog" class="box"><div id="who"></div><div id="line"></div><div class="arrow">▼</div></div>
   <div id="title"><h1>NOCHE 1</h1><a href="./local.html">Empezar turno</a></div>
+  <div id="menu">
+    <div id="logo"><h1>REPULGUE</h1><p>un turno de noche en Villa Madriguera</p></div>
+    <div id="prensa">TOCÁ PARA EMPEZAR</div>
+    <div id="opciones" style="display:none">
+      <button data-a="nueva">nueva partida</button>
+      <button data-a="turno">ir al turno</button>
+      <button data-a="opc">opciones</button>
+      <button data-a="cred">créditos</button>
+    </div>
+    <div id="sub"></div>
+    <div class="pie">2026 · hecho para la jam de itch.io</div>
+    <div class="scan"></div>
+  </div>
 </div>
 <div id="rotate">Girá el celular para verlo mejor ↻</div>
 
@@ -659,6 +702,7 @@ function lightsFor(sc) {
 // ================== guion ==================
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 const shots = {   // dr = hacia dónde se desliza la cámara; dl = hacia dónde se mueve la mirada
+  portada: { pos: v(X0 + 6.5, 0.9, 3.4), look: v(X0 - 4, 1.5, -1.2), dr: v(-1.2, 0.25, 0.4) },        // pantalla de inicio: el auto en la ruta, de noche
   ruta: { pos: v(X0 - 1.5, 7.5, 11), look: v(X0 + 0.5, 0.4, 0.9), dr: v(2.5, -1.5, -1.5) },          // desde arriba, de costado
   ruta2: { pos: v(X0 + 0.3, 1.25, 7.2), look: v(X0 + 0.3, 0.75, 0.9), dr: v(-0.8, 0, -0.8) },        // de costado, a la altura del auto
   llegada: { pos: v(X1 + 0.4, 6.5, 12), look: v(X1, 0.6, 0.5), dr: v(0, -1.3, -1.6) },
@@ -756,7 +800,7 @@ function knock() {   // golpe en la puerta, hecho por código
 }
 function voice(who) {
   clearInterval(voiceTimer);
-  if (!actx) return;
+  if (!actx || !CFG.voces) return;
   let n = 0;
   voiceTimer = setInterval(() => {
     if (!typing || typing.n >= typing.text.length || n++ > 40) return clearInterval(voiceTimer);
@@ -769,7 +813,7 @@ function voice(who) {
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 let curShot = null;
 function sceneOf(shot) { return Math.floor(shots[shot].pos.x / 40 + 0.5); }
-window.go = (i) => go(i);
+window.go = (i) => { if (enMenu) { enMenu = false; $('menu').style.display = 'none'; $('dialog').style.display = ''; $('skip').style.display = ''; } go(i); };   // (para las pruebas)
 function go(i) {
   if (i >= steps.length) return finish();
   const prev = steps[step];
@@ -792,19 +836,69 @@ function finish() {
   setTimeout(() => { $('title').style.display = 'flex'; $('dialog').style.display = 'none'; $('skip').style.display = 'none'; }, 600);
 }
 stage.addEventListener('click', (e) => {
-  if (e.target.id === 'skip' || e.target.tagName === 'A') return;
+  if (e.target.id === 'skip' || e.target.tagName === 'A' || enMenu) return;
   audio();
   if (typing && typing.n < typing.text.length) { typing.n = typing.text.length; return; }   // primer toque: muestra todo el texto
   go(step + 1);
 });
 $('skip').onclick = (e) => { e.stopPropagation(); step = steps.length; finish(); };
 
+// ================== pantalla de inicio ==================
+let enMenu = true, sel = 0, musica = null;
+const CFG = (() => { try { return JSON.parse(localStorage.getItem('repulgue_cfg')) || {}; } catch (e) { return {}; } })();
+CFG.musica ??= 0.5; CFG.voces ??= true;
+const guardarCfg = () => { try { localStorage.setItem('repulgue_cfg', JSON.stringify(CFG)); } catch (e) {} };
+const botones = [...document.querySelectorAll('#opciones button')];
+function marcar(i) { sel = (i + botones.length) % botones.length; botones.forEach((b, j) => b.classList.toggle('sel', j === sel)); }
+function bip(f = 520, d = 0.06) { if (!actx) return; const o = actx.createOscillator(), g = actx.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(0.05 * (CFG.musica > 0 ? 1 : 0.5), actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + d); o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + d); }
+function arrancarMenu() {
+  if ($('opciones').style.display !== 'none') return;
+  audio(); $('prensa').style.display = 'none'; $('opciones').style.display = 'block'; marcar(0); bip(330, 0.15);
+  musica = new Audio('./audio/mansion.mp3'); musica.loop = true; musica.volume = CFG.musica * 0.6; musica.play().catch(() => {});
+}
+function bajarMusica(ms = 1500) { if (!musica) return; const m = musica, v0 = m.volume, t0 = performance.now(); const f = () => { const k = (performance.now() - t0) / ms; if (k >= 1) { m.pause(); return; } m.volume = v0 * (1 - k); requestAnimationFrame(f); }; f(); }
+function cerrarSub() { $('sub').style.display = 'none'; }
+function accion(a) {
+  bip(660, 0.08);
+  if (a === 'nueva') { enMenu = false; cerrarSub(); bajarMusica(); $('menu').style.transition = 'opacity 1.2s'; $('menu').style.opacity = 0; setTimeout(() => { $('menu').style.display = 'none'; $('dialog').style.display = ''; $('skip').style.display = ''; go(0); }, 1200); }
+  else if (a === 'turno') { bajarMusica(800); $('menu').style.transition = 'opacity .8s'; $('menu').style.opacity = 0; setTimeout(() => { location.href = './local.html'; }, 850); }
+  else if (a === 'opc') {
+    $('sub').innerHTML = `<h2>OPCIONES</h2><div class="rueda">
+      <div class="fila">Volumen de música <input id="volM" type="range" min="0" max="1" step="0.1" value="${CFG.musica}"></div>
+      <div class="fila">Voces de los personajes <button class="tog" id="togV">${CFG.voces ? 'SÍ' : 'NO'}</button></div>
+      <div class="fila"><small>Se juega con el mouse o tocando la pantalla. En el celu, ponelo acostado.</small></div>
+      <div class="fila"><button class="tog" id="volver">◂ volver</button></div></div>`;
+    $('sub').style.display = 'block';
+    $('volM').oninput = (e) => { CFG.musica = +e.target.value; if (musica) musica.volume = CFG.musica * 0.6; guardarCfg(); };
+    $('togV').onclick = () => { CFG.voces = !CFG.voces; $('togV').textContent = CFG.voces ? 'SÍ' : 'NO'; guardarCfg(); };
+    $('volver').onclick = cerrarSub;
+  } else if (a === 'cred') {
+    $('sub').innerHTML = `<h2>CRÉDITOS</h2><div class="rueda">
+      <p>Idea, guion y dirección: <b>Belen</b><br>Código: Belen con Claude</p>
+      <p><small>MÚSICA</small><br>"Mansion" — Breezy's Resident Horror, de RyanAvx</p>
+      <p><small>INTERFAZ Y LETRA</small><br>FREE PSX UI — rohhsa<br>Analog Mono — Andrew Gleeson</p>
+      <p><small>MODELOS Y TEXTURAS</small><br>Pizzeria PSX, House — Elbolilloduro<br>PSX Forest — StarkCrafts<br>PSX Anomaly Horror Textures — bitkiln<br>PSX Style Cars — GGBotNet<br>Retro PSX Street Furniture — Kkryy<br>Low Poly Household Items — LowPolyAssets<br>PSX Prop asset pack — Wosek_One<br>Awesome PSX Asset Collection — BEDTIMESTORIES<br>City Survival, cercas y barreras retro — sus autores (ver README)<br>Old Retro Junk — heyitscdr · chikievna · Dazed Crow Games · Duhgless · indddx · gataki</p>
+      <p><button class="tog" id="volver">◂ volver</button></p></div>`;
+    $('sub').style.display = 'block'; $('volver').onclick = cerrarSub;
+  }
+}
+botones.forEach((b, i) => { b.onmouseenter = () => { if (sel !== i) { marcar(i); bip(440, 0.04); } }; b.onclick = (e) => { e.stopPropagation(); marcar(i); accion(b.dataset.a); }; });
+$('menu').addEventListener('click', (e) => { e.stopPropagation(); if ($('opciones').style.display === 'none') arrancarMenu(); });
+addEventListener('keydown', (e) => {
+  if (!enMenu) return;
+  if ($('opciones').style.display === 'none') { arrancarMenu(); return; }
+  if ($('sub').style.display === 'block') { if (e.key === 'Escape' || e.key === 'Backspace') cerrarSub(); return; }
+  if (e.key === 'ArrowDown' || e.key === 's') { marcar(sel + 1); bip(440, 0.04); }
+  else if (e.key === 'ArrowUp' || e.key === 'w') { marcar(sel - 1); bip(440, 0.04); }
+  else if (e.key === 'Enter' || e.key === ' ') accion(botones[sel].dataset.a);
+});
+
 // ================== loop ==================
 const clock = new THREE.Clock();
 let started = false;
 px.renderer.setAnimationLoop(() => {
   const t = clock.getElapsedTime(), lt = t - t0, dt = Math.min(0.1, t - (window._lastT ?? t)); window._lastT = t;
-  if (!started && t > 0.3) { started = true; go(0); curShot = pendingShot; lightsFor(sceneOf(curShot)); pendingShot = null; fadeTarget = 0; }
+  if (!started && t > 0.3) { started = true; curShot = 'portada'; lightsFor(sceneOf(curShot)); fadeTarget = 0; $('dialog').style.display = 'none'; $('skip').style.display = 'none'; }
   // fundidos entre escenas
   fade += (fadeTarget - fade) * Math.min(1, dt * 3.2);
   if (fadeTarget === 1 && fade > 0.9) fade = Math.min(1, fade + dt * 2);

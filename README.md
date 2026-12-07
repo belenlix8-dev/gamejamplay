@@ -63,3 +63,9 @@ y abrir `http://localhost:3000/personajes.html`.
 - Retro Furniture Set with Dithering — chikievna (CC0): estante con frascos.
 - Old Retro Junk — heyitscdr (CC0): tacho de cocina, máquina expendedora, lata genérica.
 - PSX Horror Textures (FREE Sample) y PSX Anomaly Horror Textures (Free Sampler) — Art by bitkiln: azulejos sucios, madera oscura, piso de roble, techo manchado, asfalto.
+
+## Créditos de interfaz, letra y música
+- **FREE PSX UI** — rohhsa (https://rohhsa.itch.io): marcos del menú de inicio (`ui/panel.png`, `ui/panel_rojo.png`).
+- **Analog Mono** — Andrew Gleeson (https://gleeson.itch.io/analog-mono): letra del menú (`fonts/AnalogMono.ttf`).
+- **"Mansion"**, de *Breezy's Resident Horror* — RyanAvx (https://ryanavx.itch.io/psx-survival-horror-music-pack): música del menú (`audio/mansion.mp3`). Música hecha por una persona, no con IA.
+
