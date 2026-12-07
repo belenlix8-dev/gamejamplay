@@ -675,22 +675,22 @@ function openCompu() {
 const CLIENTES = [   // noche 1: 6 clientes (como el día 1 de That's not my Neighbor o Papers, Please), con tiempo libre entre medio
   { id: 'ernesto', nombre: 'Ernesto', pedido: { cebolla: 2, cola: 1 }, paciencia: Infinity,
     hola: 'Buenas noches… ¿Usted es nuevo? No me acuerdo de su olor.', pide: 'Deme dos de cebolla y una cola.',
-    gracias: 'Gracias. Muy… prolijo el repulgue.', mal: 'Esto no es lo que pedí. Pero bueno, sos nuevo.' },
+    gracias: 'Gracias. Muy… prolijo el repulgue.', pista: 'Ernesto dice que no se acuerda de mi olor. Acá se fijan en el olor de todos.', mal: 'Esto no es lo que pedí. Pero bueno, sos nuevo.' },
   { id: 'perro-ia', nombre: 'Comisario Benítez', pedido: { jyq: 2, agua: 1 }, paciencia: 80,
     hola: 'Buenas. Ronda de rutina.', pide: 'Dos de jamón y queso y un agua. Y míreme a los ojos.',
-    gracias: 'Bien. Lo tengo en la mira, ¿eh? Es un decir.', mal: 'Mmm. Esto no es lo que le pedí. Anotado.' },
+    gracias: 'Bien. Lo tengo en la mira, ¿eh? Es un decir. Saludos a la señora.', pista: 'Benítez me mandó saludos "a la señora". Nunca le dije que estoy casado.', mal: 'Mmm. Esto no es lo que le pedí. Anotado.' },
   { id: 'benitez', nombre: 'Lucho', pedido: { carne: 2, naranja: 1 }, paciencia: 75,
     hola: '¡Ay! Perdón, me asusté con el ruido del horno.', pide: 'Dos de carne y una de naranja… si no es molestia.',
-    gracias: 'Gracias, gracias. Cuidate, eh. Dicen que anda alguien raro de noche.', mal: 'Ah… esto no era. Bueno, no importa, me voy.' },
+    gracias: 'Gracias, gracias. Cuidate, eh. Dicen que anda alguien raro de noche.', pista: 'Lucho: "anda alguien raro de noche". ¿Habla de mí o de otro?', mal: 'Ah… esto no era. Bueno, no importa, me voy.' },
   { id: 'erica', nombre: 'Erica', pedido: { cebolla: 2, lima: 1 }, paciencia: 80,
     hola: '¡Mirá vos! El inquilino del 12 trabajando acá.', pide: 'Dos de cebolla y una de lima. Y contame, ¿de dónde dijiste que venías?',
-    gracias: 'Mmm, ricas. Otra cosa: no te olvides de pagar la pieza, querido.', mal: 'Esto no es lo que pedí. Se lo voy a comentar a Sergio.' },
+    gracias: 'Mmm, ricas. ¿Sabés que en el 12 paraba una chica muy fina? Se fue sin pagar. No te olvides de pagar vos, querido.', pista: 'Erica: en el cuarto 12 paraba "una chica muy fina" que se fue sin pagar.', mal: 'Esto no es lo que pedí. Se lo voy a comentar a Sergio.' },
   { id: 'ernesto', nombre: 'Ernesto', pedido: { verdura: 1, cola: 1 }, paciencia: 80,
     hola: 'Volví. Me olvidé de algo… o de alguien.', pide: 'Una de verdura y otra cola. ¿Vio a una cierva por acá, alguna vez?',
-    gracias: 'Hay cosas que este barrio no quiere recordar. Buenas noches.', mal: 'No era esto. Qué raro está usted hoy.' },
+    gracias: 'Una cierva de pollera rosa. La vi subir a un auto de la Patrulla. Yo no le dije nada, ¿eh?', pista: 'Ernesto vio a una cierva de pollera rosa subir a un auto de la Patrulla.', mal: 'No era esto. Qué raro está usted hoy.' },
   { id: 'cuervo-ia', nombre: 'Zahir', misterioso: true, pedido: { verdura: 2, cerveza: 1 }, paciencia: 85,
     hola: 'Psst. Vos. El nuevo. ¿Sabés lo que quiero?', pide: 'Dos de verdura y una cerveza. Y no le cuentes a nadie que vine.',
-    gracias: 'Te debo una. O vos me debés una. Ya vamos a ver.', mal: '¿Me estás cargando? Esto no es lo mío.' },
+    gracias: 'Te debo una. Si algún día estas te dejan con hambre… yo tengo otra cosa. Carne de verdad, de la que acá no se vende.', pista: 'Zahir vende "carne de verdad, de la que acá no se vende". Sabe lo que soy.', mal: '¿Me estás cargando? Esto no es lo mío.' },
 ];
 let cliente = null, colaIdx = 0;
 function nuevoCliente() {
@@ -745,7 +745,8 @@ $('deliver').onclick = () => {
   for (const [k, n] of Object.entries(cliente.pedido)) { const dado = Math.min(n, S.bandeja[k] || 0); cobro += dado * precio(k); if (dado < n) ok = false; }
   for (const [k, n] of Object.entries(S.bandeja)) if (n > (cliente.pedido[k] || 0)) ok = false;
   S.bandeja = {}; updateTray(); drawPlato(); $('ticket').style.display = 'none';
-  decir(cliente.d.nombre, ok ? cliente.d.gracias : cliente.d.mal, [], null, 3500);
+  decir(cliente.d.nombre, ok ? cliente.d.gracias : cliente.d.mal, [], null, ok ? 5500 : 3500);
+  if (ok && cliente.d.pista) anotar(cliente.d.pista);
   if (!ok) cobro = Math.round(cobro * 0.6);
   cliente.cobro = cobro; cliente.estado = 'paga';
   const c = $('cash'); c.textContent = `💵 ${fmt(cobro)} — tocá para cobrar`; c.style.display = 'block';
@@ -755,6 +756,24 @@ $('cash').onclick = () => {
   $('cash').style.display = 'none'; S.hoy += cliente.cobro; updateMoney(); toast(`+${fmt(cliente.cobro)} a la caja`);
   emit('cobrar'); irse(true);
 };
+// ---------- ambiente: zumbido de heladera y de tubo, hecho por código (nada de música) ----------
+let ambiente = null;
+function arrancarAmbiente() {
+  if (ambiente) return;
+  try {
+    const cfg = JSON.parse(localStorage.getItem('repulgue_cfg') || '{}'); const vol = (cfg.musica ?? 0.5) * 0.06;
+    const ac = new AudioContext(), g = ac.createGain(); g.gain.value = vol; g.connect(ac.destination);
+    const o1 = ac.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = 50; const f1 = ac.createBiquadFilter(); f1.type = 'lowpass'; f1.frequency.value = 140; o1.connect(f1).connect(g); o1.start();   // heladera
+    const o2 = ac.createOscillator(); o2.type = 'square'; o2.frequency.value = 100; const g2 = ac.createGain(); g2.gain.value = 0.12; const f2 = ac.createBiquadFilter(); f2.type = 'bandpass'; f2.frequency.value = 1200; f2.Q.value = 6; o2.connect(f2).connect(g2).connect(g); o2.start();   // tubo
+    const lfo = ac.createOscillator(); lfo.frequency.value = 0.13; const lg = ac.createGain(); lg.gain.value = vol * 0.35; lfo.connect(lg).connect(g.gain); lfo.start();
+    ambiente = { ac, g };
+  } catch (e) {}
+}
+addEventListener('pointerdown', arrancarAmbiente, { once: true });
+// ---------- el cuaderno: lo que los clientes dejan escapar ----------
+const pistas = [];
+function anotar(t) { if (pistas.includes(t)) return; pistas.push(t); $('cuadN').textContent = pistas.length; $('cuad').classList.add('nuevo'); setTimeout(() => $('cuad').classList.remove('nuevo'), 2400); toast('📓 Lo anoté en el cuaderno', 2000); }
+$('cuad').onclick = (e) => { e.stopPropagation(); openPanel('Cuaderno', pistas.length ? '<ol class="pistas">' + pistas.map((p) => `<li>${p}</li>`).join('') + '</ol>' : '<p class="tip">Todavía no anoté nada. Escuchá a los clientes.</p>', 'cuaderno'); };
 function irse() { if (!cliente) return; cliente.estado = 'se_va'; cliente.inst.group.rotation.y = -Math.PI / 2; }
 
 // persiana de la ventanilla (al final del turno se baja)
@@ -764,8 +783,9 @@ function finDelTurno() {
   if (cierreT0 === null) {   // primero: bajar la persiana, apagar y volver al hotel
     goView('ventana'); $('ticket').style.display = 'none'; $('tray').style.display = 'none'; $('talk').style.display = 'none';
     toast('Fin del turno: bajás la persiana…', 2600); cierreT0 = clock.getElapsedTime();
-    setTimeout(() => { $('negro').style.display = 'flex'; $('negro').textContent = 'Bajé la persiana, apagué las luces y volví caminando al hotel.'; }, 3200);
-    setTimeout(() => { $('negro').style.display = 'none'; finDelTurno(); }, 7200);
+    setTimeout(() => { $('negro').style.display = 'flex'; $('negro').textContent = 'Sergio, mientras cerraba: "El chico de antes también preguntaba por una cierva. Una noche dejó el delantal y no volvió." Después se rió, como si fuera un chiste.'; anotar('Sergio: el empleado anterior también preguntaba por una cierva. No se fue del país.'); }, 3200);
+    setTimeout(() => { $('negro').textContent = 'Bajé la persiana, apagué las luces y volví caminando al hotel.'; }, 9200);
+    setTimeout(() => { $('negro').style.display = 'none'; finDelTurno(); }, 12500);
     return;
   }
   const total = S.hoy - ALQUILER - HOTEL;

@@ -17,6 +17,9 @@
   button:disabled { opacity: .4; }
   #hud { top: 2%; left: 1.5%; font-size: 1.1em; line-height: 1.15; letter-spacing: .06em; background: rgba(20,16,14,.78); border-color: #6a5e52; }
   #hud #plata { font-size: .8em; margin-top: .2em; }
+  #cuad { position: absolute; top: 2%; right: 17%; font: inherit; font-size: 1.05em; color: #e8dcc4; background: rgba(20,16,14,.78); border-color: #6a5e52; cursor: pointer; z-index: 5; }
+  #cuad.nuevo { animation: brilla .6s 3; } @keyframes brilla { 50% { box-shadow: 0 0 .8em #e8a24a; border-color: #e8a24a; } }
+  ol.pistas { margin: 0; padding-left: 1.3em; line-height: 1.25; } ol.pistas li { margin: .35em 0; }
   #emp { top: 2%; right: 1.5%; font-size: 1.1em; letter-spacing: .06em; background: rgba(20,16,14,.78); border-color: #6a5e52; }
   #hud b { color: #e8c062; }
   #ticket { top: 13%; right: 1.5%; min-width: 19%; display: none; background: #efe6d2; color: #2a1a12; border-color: #6a5a4a; }
@@ -76,6 +79,7 @@
   <button id="toWindow" class="arrow" title="Darse vuelta a la ventanilla">↻ Ventanilla</button>
   <div id="hud" class="box">DÍA 1<br><span id="clock">21:00</span><div id="plata">Caja: <b id="today">$0</b><br>Ahorros: <span id="total">$0</span></div></div>
   <div id="emp" class="box">EMPANADAS: <span id="empN">0</span></div>
+  <button id="cuad" class="box">📓 <span id="cuadN">0</span></button>
   <div id="ticket" class="box"><h4>PEDIDO</h4><div id="ticketList"></div><div id="pac"></div><div id="ticketOps"></div></div>
   <div id="negro"></div>
   <div id="estacion" class="box"></div>
