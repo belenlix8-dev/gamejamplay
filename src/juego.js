@@ -72,8 +72,8 @@ box(18, 0.2, 6, psx(PSX.techo_mancha, 9, 3, '#b8ac98'), 5, 4.0, 3);             
 box(0.2, 4, 6, azul(6, 4), -4, 2, 3); box(0.2, 4, 6, azul(6, 4), 14, 2, 3);                                 // paredes de los costados
 box(18, 4, 0.2, azul(18, 4), 5, 2, 6.1);                                                              // pared de atrás (no se ve casi)
 // pared del frente con la VENTANILLA (hueco de x -1.7 a 1.7, alto de 1.15 a 2.5)
-// por fuera la pared es de revoque gris manchado (los azulejos van solo adentro)
-const frente = (w, h) => { const a = azul(w, h), e = psx(PSX.hormigon, w / 2.5, h / 2.5, '#948c84'); return [a, a, a, a, a, e]; };
+// por fuera es ladrillo, como los edificios viejos de la cuadra (los azulejos van solo adentro)
+const frente = (w, h) => { const a = azul(w, h), e = psx(PSX.ladrillo, w / 1.6, h / 1.6, '#a89884'); return [a, a, a, a, a, e]; };
 box(2.3, 4, 0.25, frente(2.3, 4), -2.85, 2, 0); box(12.3, 4, 0.25, frente(12.3, 4), 7.85, 2, 0);
 box(3.4, 1.15, 0.25, frente(3.4, 1.15), 0, 0.575, 0); box(3.4, 1.5, 0.25, frente(3.4, 1.5), 0, 3.25, 0);
 zocalo(2.1, -2.85, 0.14, 0); zocalo(2.55, 3.1, 0.14, 0);                 // pared del frente, a los lados del mostrador
@@ -172,7 +172,26 @@ scene.add(ventSpot, ventSpot.target);
 
 // --- afuera: vereda, calle y barrio ---
 const cartelFrente = textTexture(96, 14, (g) => { g.fillStyle = '#1a1210'; g.fillRect(0, 0, 96, 14); g.fillStyle = '#e8b04a'; g.font = 'bold 9px monospace'; g.textAlign = 'center'; g.fillText('CASA DE EMPANADAS', 48, 10.5); });
-plane(4.6, 0.7, M({ map: cartelFrente, emissive: '#ffffff', emissiveMap: cartelFrente, emissiveIntensity: 0.9 }), 0, 3.3, -0.24, 0, Math.PI);   // delante de la persiana enrollada
+// frente estilo local de barrio: marquesina verde con el nombre, toldo a rayas, puerta, persiana y dos pisos de departamentos arriba
+box(10.6, 0.85, 0.2, M({ color: '#1e3a2a' }), 1.2, 3.42, -0.32);                                  // marquesina (tapa la persiana enrollada)
+plane(5.2, 0.62, M({ map: cartelFrente, emissive: '#ffffff', emissiveMap: cartelFrente, emissiveIntensity: 0.9 }), 0, 3.42, -0.43, 0, Math.PI);
+{ const rayas = textTexture(32, 16, (g) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#d8ccb0' : '#8a2a22'; g.fillRect(i * 4, 0, 4, 16); } g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, 12, 32, 4); });
+  rayas.wrapS = THREE.RepeatWrapping; rayas.repeat.set(1.2, 1);
+  const toldo = plane(4.2, 1.0, M({ map: rayas, side: THREE.DoubleSide }), 0, 2.78, -0.75, 0, Math.PI); toldo.rotation.x = -0.75;   // toldo inclinado sobre la ventanilla
+  const flecos = textTexture(32, 4, (g) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#d8ccb0' : '#8a2a22'; g.beginPath(); g.moveTo(i * 4, 0); g.lineTo(i * 4 + 4, 0); g.lineTo(i * 4 + 2, 4); g.fill(); } });
+  flecos.wrapS = THREE.RepeatWrapping; flecos.repeat.set(1.2, 1);
+  plane(4.2, 0.18, M({ map: flecos, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }), 0, 2.36, -1.12, 0, Math.PI); }
+box(1.05, 2.3, 0.08, M({ color: '#2a1c14' }), 2.9, 1.15, -0.16);                                  // puerta de madera con vidrio
+plane(0.7, 0.9, M({ color: '#1a2228', emissive: '#3a2a18', emissiveIntensity: 0.4 }), 2.9, 1.55, -0.205, 0, Math.PI);
+box(0.06, 0.25, 0.06, M({ color: '#b8a070', metalness: 0.6 }), 2.55, 1.1, -0.23);
+box(3.4, 2.9, 0.06, texMat(TEX.chapa(), 3, 2, { metalness: 0.3, roughness: 0.7, color: '#8a8478' }), 6.0, 1.45, -0.16);   // persiana bajada del local de al lado
+box(3.5, 0.12, 0.14, M({ color: '#3a3a3a' }), 6.0, 2.95, -0.18);
+{ const cartelito = textTexture(40, 12, (g) => { g.fillStyle = '#e8e0c8'; g.fillRect(0, 0, 40, 12); g.fillStyle = '#8a1a10'; g.font = 'bold 6px monospace'; g.textAlign = 'center'; g.fillText('SE ALQUILA', 20, 8); });
+  plane(0.8, 0.24, M({ map: cartelito }), 6.6, 1.6, -0.2, 0, Math.PI); }
+const pisosTex = new THREE.TextureLoader().load(PSX.fachada_pisos); pisosTex.colorSpace = THREE.SRGBColorSpace; pisosTex.wrapS = THREE.RepeatWrapping; pisosTex.repeat.set(1.8, 1);
+plane(18, 7, M({ map: pisosTex, color: '#a89a8a' }), 5, 7.5, -0.13, 0, Math.PI);                  // dos pisos de departamentos arriba del local
+box(18.4, 0.35, 0.5, M({ color: '#3a2e26' }), 5, 11.1, -0.1);                                       // cornisa
+box(18, 0.25, 0.3, psx(PSX.ladrillo, 9, 0.2, '#8a7a68'), 5, 4.0, -0.2);                             // moldura entre el local y los pisos
 const cartelL = new THREE.PointLight('#ffc070', 4, 6, 1.4); cartelL.position.set(0, 3.0, -1.3); scene.add(cartelL);
 plane(40, 4.5, texMat(TEX.baldosas('#7a746c'), 18, 2), 0, 0.02, -2.3, -Math.PI / 2);
 box(40, 0.14, 0.2, M({ color: '#8a3a30' }), 0, 0.07, -4.6);
@@ -194,6 +213,7 @@ prop(scene, 'banco2', { x: -2.6, z: -3.7, l: 1.8 });
 [[-7, -13.8, '#ffb070', 3.2], [13, -13.8, '#ff9a60', 2.6], [3, -14.5, '#7080b0', 1.6]].forEach(([x, z, c, i]) => { const l = new THREE.PointLight(c, i, 11, 1.5); l.position.set(x, 4.2, z); scene.add(l); });   // vidrieras y carteles de enfrente que apenas alumbran
 // al lado del local: otro edificio pegado (el local es la planta baja que sobresale)
 prop(scene, 'pz_ed_03', { x: -4.1 - 6.3, z: 9.35, s: 1, ry: Math.PI / 2, tint: '#7a7470' });
+prop(scene, 'pz_ed_06', { x: 14.1 + 5.1, z: 8.3, s: 1, ry: Math.PI / 2, tint: '#7a7470' });
 prop(scene, 'pz_semaforo', { x: 9.5, z: -4.3, s: 1, ry: Math.PI });
 prop(scene, 'pz_arbol', { x: -9, z: -3.9, s: 1 }); prop(scene, 'pz_basura', { x: 4.2, z: -3.6, s: 1, ry: 0.5 });
 prop(scene, 'arbol_seco', { x: -9.5, z: -14.2, h: 5.5 }); prop(scene, 'arbol_seco', { x: 7.5, z: -14.4, h: 6, ry: 2 });
@@ -270,6 +290,7 @@ const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const VIEWS = {
   afuera: { pos: v3(0, 2.7, -9.5), look: v3(0, 1.7, 0), vel: 0.6 },
   calle: { pos: v3(0, 2.0, -2.5), look: v3(0, 3.5, -16), vel: 3 },   // (solo para probar)
+  frente: { pos: v3(1, 2.2, -12), look: v3(1, 4.5, 0), vel: 3 },   // (solo para probar)
   ventana: { pos: v3(0, 2.3, 3.3), look: v3(0, 1.35, -0.6) },
   jefe: { pos: v3(-0.4, 2.2, 4.6), look: v3(-3.0, 1.9, 2.5), vel: 1.2 },
   cocina: { pos: v3(0.4, 2.45, 0.45), look: v3(0.4, 1.2, 6.0) },

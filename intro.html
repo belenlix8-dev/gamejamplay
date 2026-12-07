@@ -49,6 +49,7 @@ import { CHARACTERS } from './src/characters.js';
 import { createPixelRenderer, textTexture, W, H } from './src/post.js';
 import { TEX, texMat } from './src/materiales.js';
 import { prop } from './src/props.js';
+import * as PSX from './src/texturas_psx.js';
 
 const stage = document.getElementById('stage');
 const px = createPixelRenderer(stage);
@@ -162,6 +163,13 @@ for (let i = 0; i < 26; i++) {
   const lado = i % 2 ? 1 : -1, z = lado * (5.5 + (i * 37 % 11) * 0.9);
   const g = prop(scene, tiposArbol[i % tiposArbol.length], { x: X0 - 50 + i * 4.2, z, h: tiposArbol[i % 6].startsWith('arbusto') ? 1.4 : 4 + (i % 3) });
   pasan.push(g);
+}
+// bosque de fondo a los dos lados (pinos de StarkCrafts): varias filas, cada vez más lejos y más oscuros
+for (let fila = 0; fila < 4; fila++) for (let i = 0; i < 22; i++) for (const lado of [-1, 1]) {
+  if (lado > 0 && fila > 2) continue;                                        // del lado de la cámara alcanza con menos
+  const k = (i * 7 + fila * 13 + (lado > 0 ? 5 : 0)) % 17;
+  const z = lado * ((lado > 0 ? 15 : 10) + fila * 5.5 + (k % 5) * 0.9), x = X0 - 55 + i * 5 + (k % 3) * 1.6 + fila * 1.3;
+  pasan.push(prop(scene, 'pino' + (1 + (k % 4)), { x, z, h: 6 + (k % 5) * 1.3 + fila, ry: k, tint: ['#6a7a6a', '#4a5a50', '#3a4640', '#2a3432'][fila] }));
 }
 for (let i = 0; i < 14; i++) { const poste = box(0.1, 1.0, 0.1, M({ color: '#6a5a4a' }), X0 - 50 + i * 8, 0.5, 3.9); pasan.push(poste); }
 for (let i = 0; i < 28; i++) pasan.push(prop(scene, 'guardarrail', { x: X0 - 55 + i * 4, z: -3.9, l: 4.05 }));
@@ -422,16 +430,31 @@ const p2 = actor('lobo-ia', X2 - 0.15, 1.5, Math.PI, 0.82);
 
 // ================== ESCENA 3: el cuarto y el espejo (x = 80) ==================
 const X3 = 80;
-const papel = TEX.papel('#7a6248').clone(); papel.needsUpdate = true;
-papel.repeat.set(4, 2);
-box(8, 4, 0.2, M({ map: papel }), X3, 2, -1.2);
-[-1, 1].forEach((s) => box(0.2, 4, 7, M({ map: papel }), X3 + s * 3.4, 2, 2.2));
-plane(8, 7, texMat(TEX.madera('#5a3a26'), 4, 3), X3, 0, 2.2, -Math.PI / 2);
-prop(scene, 'cama2', { x: X3 - 2.0, z: -0.3, l: 2.2, ry: Math.PI / 2 });
-prop(scene, 'estante', { x: X3 - 0.8, z: -0.85, h: 1.8 });
+// pieza de hotel barato: papel a rayas manchado, zócalo de madera, piso de tablas con un camino bordó gastado, techo con humedad
+const tl3 = new THREE.TextureLoader();
+function psx3(url, rx, ry, color = '#ffffff') { const t = tl3.load(url); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.NearestFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return M({ map: t, color }); }
+const papel = psx3(PSX.papel_rayas, 6, 3, '#9a8a70');
+box(8, 4, 0.2, papel, X3, 2, -1.2);
+[-1, 1].forEach((s) => box(0.2, 4, 7, psx3(PSX.papel_rayas, 5, 3, '#9a8a70'), X3 + s * 3.4, 2, 2.2));
+plane(8, 7, psx3(PSX.piso_roble, 5, 4, '#8a7060'), X3, 0, 2.2, -Math.PI / 2);
+plane(1.4, 4.2, psx3(PSX.alfombra_bordo, 1, 3, '#8a6a60'), X3 + 0.3, 0.012, 2.5, -Math.PI / 2);          // camino bordó gastado
+box(8, 0.2, 7, psx3(PSX.techo_yeso, 4, 3, '#a89a88'), X3, 4.05, 2.2);                                   // techo con humedad
+const zoc = psx3(PSX.zocalo_madera, 6, 1, '#7a6050');
+plane(6.6, 0.9, zoc, X3, 0.45, -1.09); [-1, 1].forEach((s) => plane(6.8, 0.9, psx3(PSX.zocalo_madera, 5, 1, '#7a6050'), X3 + s * 3.29, 0.45, 2.2, 0, -s * Math.PI / 2));
+box(6.6, 0.05, 0.05, M({ color: '#3a2a1e' }), X3, 0.92, -1.07);
+{ const mancha = textTexture(32, 32, (g) => { const gr = g.createRadialGradient(16, 14, 2, 16, 16, 15); gr.addColorStop(0, 'rgba(60,40,20,.55)'); gr.addColorStop(0.7, 'rgba(70,50,25,.3)'); gr.addColorStop(1, 'rgba(70,50,25,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); });
+  const mm = new THREE.MeshBasicMaterial({ map: mancha, transparent: true, depthWrite: false });
+  plane(1.6, 2.2, mm, X3 + 2.6, 2.9, -1.09);                                                             // humedad que baja de la ventana
+  plane(1.2, 1.4, mm, X3 - 3.28, 3.2, 0.4, 0, Math.PI / 2); }
+// muebles (pack "House" de Elbolilloduro, CC0): cama vieja, mesita de luz con velador, ropero
+prop(scene, 'ho_bed_03', { x: X3 - 2.0, z: -0.15, l: 2.1, ry: Math.PI / 2 });
+prop(scene, 'ho_chest_drawers_03', { x: X3 - 0.65, z: -0.9, h: 0.62 });
+prop(scene, 'ho_desk_lamp_01', { x: X3 - 0.65, y: 0.62, z: -0.92, h: 0.45 });
+const velador = new THREE.PointLight('#ffb060', 2.2, 3.2, 1.6); velador.position.set(X3 - 0.65, 1.0, -0.6); scene.add(velador);
+prop(scene, 'ho_box', { x: X3 + 0.9, z: 4.9, h: 0.4, ry: 0.4 });                                       // caja con cosas del inquilino anterior
 prop(scene, 'silla_vieja', { x: X3 + 2.4, z: 2.0, h: 1.0, ry: -2.2 });
 prop(scene, 'maceta', { x: X3 + 2.9, z: -0.7, h: 0.6 });
-prop(scene, 'ropero', { x: X3 - 2.8, z: 1.0, h: 2.2, ry: Math.PI / 2 });
+prop(scene, 'ho_wardrobe_01', { x: X3 - 2.95, z: 1.45, h: 2.1, ry: Math.PI / 2 });
 prop(scene, 'estufa', { x: X3 + 0.5, z: -0.95, h: 1.0 });
 
 prop(scene, 'sillon', { x: X3 + 2.6, z: 0.2, h: 1.1, ry: -1.0 });
@@ -440,7 +463,7 @@ prop(scene, 'sillon', { x: X3 + 2.6, z: 0.2, h: 1.1, ry: -1.0 });
 plane(1.0, 1.3, M({ color: '#0e1420', emissive: '#0e1420' }), X3 + 1.5, 2.4, -1.08);   // ventana
 prop(scene, 'cortinas', { x: X3 + 1.5, y: 1.5, z: -0.95, h: 1.9 });
 box(0.06, 1.3, 0.05, M({ color: '#2a1a12' }), X3 + 1.5, 2.4, -1.05);
-prop(scene, 'escritorio', { x: X3 + 1.6, z: 1.3, h: 0.9, l: 1.2, ry: -Math.PI / 2 });  // mesita
+prop(scene, 'escritorio', { x: X3 + 1.6, z: 1.3, h: 0.9, l: 1.2, ry: -Math.PI / 2, tint: '#8a6a5a' });  // mesita
 
 // foto de ella (la va a dibujar Belen; por ahora un retrato pixel simple)
 const fotoTex = makeTexture(24, 30, ({ rect, px: p }) => {
@@ -540,10 +563,13 @@ const fotoLibro = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.14), M({ map: f
 const tapa = new THREE.Group(); tapa.position.set(0, 0.045, 0); libro.add(tapa);
 const tapaM = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.012, 0.27), tapaMat); tapaM.position.set(0.1, 0, 0); tapa.add(tapaM);
 const titulo = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.03), M({ color: '#c8a050' })); titulo.rotation.x = -Math.PI / 2; titulo.position.set(0.1, 0.007, -0.05); tapa.add(titulo);
-const relleno = new THREE.PointLight('#ffe0b8', 5, 8, 1.2); relleno.position.set(X3 + 1.5, 2.6, 3.6); scene.add(relleno);
-const bulb = add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 5, 3), glow('#ffe0a0')), X3, 3.7, 1.2);
-const roomLight = new THREE.PointLight('#ffd090', 10, 9, 1.2); roomLight.position.set(X3, 3.5, 1.8); scene.add(roomLight);
-const roomSpot = new THREE.SpotLight('#ffd8a0', 7, 9, 1.0, 0.8, 1.2); roomSpot.position.set(X3 + 0.2, 3.6, 2.6); roomSpot.target.position.set(X3, 0, 0.6); roomSpot.castShadow = true; roomSpot.shadow.mapSize.set(1024, 1024); roomSpot.shadow.bias = -0.002; scene.add(roomSpot, roomSpot.target);
+const relleno = new THREE.PointLight('#ffe0b8', 3, 8, 1.3); relleno.position.set(X3 + 1.5, 2.6, 3.6); scene.add(relleno);
+const bulb = add(new THREE.Mesh(new THREE.SphereGeometry(0.05, 5, 3), glow('#ffe0a0')), X3, 3.35, 1.2);
+add(new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.6, 4), M({ color: '#111' })), X3, 3.7, 1.2);   // foco pelado colgando de un cable
+prop(scene, 'ho_focus_02', { x: X3, y: 3.28, z: 1.2, h: 0.18 });
+const roomLight = new THREE.PointLight('#ffc070', 6, 8, 1.4); roomLight.position.set(X3, 3.5, 1.8); scene.add(roomLight);
+const lunaVentana = new THREE.PointLight('#6a80b0', 1.6, 4, 1.5); lunaVentana.position.set(X3 + 1.5, 2.3, -0.5); scene.add(lunaVentana);   // luz fría de la calle por la ventana
+const roomSpot = new THREE.SpotLight('#ffd0a0', 5, 9, 1.0, 0.8, 1.3); roomSpot.position.set(X3 + 0.2, 3.6, 2.6); roomSpot.target.position.set(X3, 0, 0.6); roomSpot.castShadow = true; roomSpot.shadow.mapSize.set(1024, 1024); roomSpot.shadow.bias = -0.002; scene.add(roomSpot, roomSpot.target);
 // el protagonista en dos partes: cuerpo + cabeza del disfraz (para sacarse la máscara)
 const NECK = 1.62; // altura del corte entre cuerpo y cabeza del disfraz
 const clipBody = new THREE.Plane(new THREE.Vector3(0, -1, 0), NECK);

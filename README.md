@@ -34,6 +34,10 @@ y abrir `http://localhost:3000/personajes.html`.
 
 ## Créditos de objetos 3D (packs gratis)
 
+- **House** de Elbolilloduro — https://elbolilloduro.itch.io — cama, mesita de luz, velador, ropero, foco y caja de la pieza del hotel (`models/props/ho_*`).
+- **PSX Forest Level** de StarkCrafts — pinos del bosque de la ruta (`models/props/pino*`). (Falta confirmar licencia/crédito.)
+- Fotos de fachada del pack Pizzeria PSX (Elbolilloduro, CC0) para los pisos de arriba del local (`textures/fachada_pisos.png`, `textures/ladrillo.png`).
+
 - **Pizzeria PSX** de Elbolilloduro (CC0) — https://elbolilloduro.itch.io/pizzeria-psx — heladera, horno pizzero, mesa de preparación, estantes, frascos, tacho y los edificios de la calle (`models/props/pz_*`).
 - **PSX Style Cars** — GGBotNet (CC0): https://ggbot.itch.io/psx-style-cars
 - **Retro Psx Street Furniture** — Kkryy: https://kkryy.itch.io/streetfurniture
