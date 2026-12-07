@@ -35,7 +35,7 @@ y abrir `http://localhost:3000/personajes.html`.
 ## Créditos de objetos 3D (packs gratis)
 
 - **House** de Elbolilloduro — https://elbolilloduro.itch.io — cama, mesita de luz, velador, ropero, foco y caja de la pieza del hotel (`models/props/ho_*`).
-- **PSX Forest Level** de StarkCrafts — pinos del bosque de la ruta (`models/props/pino*`). (Falta confirmar licencia/crédito.)
+- **PSX Forest Asset Collection** de StarkCrafts — https://starkcrafts.itch.io/psx-forest-asset-collection-by-starkcrafts — pinos de la ruta y de la portada (`models/props/pino*`). El autor confirmó en los comentarios que se puede usar en juegos comerciales y en jams.
 - Fotos de fachada del pack Pizzeria PSX (Elbolilloduro, CC0) para los pisos de arriba del local (`textures/fachada_pisos.png`, `textures/ladrillo.png`).
 
 - **Pizzeria PSX** de Elbolilloduro (CC0) — https://elbolilloduro.itch.io/pizzeria-psx — heladera, horno pizzero, mesa de preparación, estantes, frascos, tacho y los edificios de la calle (`models/props/pz_*`).
@@ -65,6 +65,7 @@ y abrir `http://localhost:3000/personajes.html`.
 - PSX Horror Textures (FREE Sample) y PSX Anomaly Horror Textures (Free Sampler) — Art by bitkiln: azulejos sucios, madera oscura, piso de roble, techo manchado, asfalto.
 
 ## Créditos de interfaz, letra y música
+- **Imagen de la portada** — Belen (`ui/portada.jpg`, sin los textos: el menú y el subtítulo los dibuja el juego).
 - **FREE PSX UI** — rohhsa (https://rohhsa.itch.io): marcos del menú de inicio (`ui/panel.png`, `ui/panel_rojo.png`).
 - **Analog Mono** — Andrew Gleeson (https://gleeson.itch.io/analog-mono): letra del menú (`fonts/AnalogMono.ttf`).
 - **"Mansion"**, de *Breezy's Resident Horror* — RyanAvx (https://ryanavx.itch.io/psx-survival-horror-music-pack): música del menú (`audio/mansion.mp3`). Música hecha por una persona, no con IA.

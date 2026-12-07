@@ -27,24 +27,24 @@
   @keyframes sube { from { transform: translateY(30%) rotate(-6deg); opacity: 0; } }
   /* ---------- pantalla de inicio (marcos de FREE PSX UI de rohhsa, letra Analog Mono de Andrew Gleeson) ---------- */
   @font-face { font-family: "AnalogMono"; src: url("./fonts/AnalogMono.ttf") format("truetype"); font-display: block; }
-  #menu { position: absolute; inset: 0; z-index: 20; font-family: "AnalogMono", "VT323", monospace; color: #efe2c8;
-          background: linear-gradient(90deg, rgba(4,3,6,.55) 0%, rgba(4,3,6,.25) 35%, rgba(4,3,6,0) 55%), radial-gradient(ellipse at 55% 45%, transparent 50%, rgba(0,0,0,.65)); }
-  #menu .scan { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 1px, transparent 1px 3px); }
-  #logo { position: absolute; left: 7.5%; top: 17%; }
-  #logo h1 { margin: 0; font-weight: normal; font-size: clamp(34px, 15.5vmin, 150px); line-height: .9; letter-spacing: .02em; color: #e8782a;
-             text-shadow: 0 0 .06em #ff9a40, 0 0 .2em rgba(232,106,32,.75), 0 0 .45em rgba(200,74,16,.45), .04em .05em 0 #2a1006; animation: titila 7s infinite; }
-  #logo p { margin: .45em 0 0 .1em; font-size: clamp(11px, 3.2vmin, 30px); color: #c8bca8; letter-spacing: .02em; padding-bottom: .45em; border-bottom: 2px solid rgba(200,120,60,.55); }
-  @keyframes titila { 0%, 93%, 100% { opacity: 1; } 94% { opacity: .6; } 95% { opacity: 1; } 97% { opacity: .75; } }
-  #opciones { position: absolute; left: 6.2%; top: 49%; width: 27%; min-width: 210px; box-shadow: 0 .4em 1.2em rgba(0,0,0,.6); }
-  #opciones button { position: relative; display: block; width: 100%; text-align: left; border: 0; cursor: pointer; font: inherit;
-                     font-size: clamp(13px, 4.2vmin, 38px); color: #d8ccb4; padding: .3em 0 .3em 2.4em; letter-spacing: .01em;
-                     background: var(--madera) center / 160% auto; filter: brightness(.62) sepia(.55) saturate(1.2); border-bottom: 2px solid rgba(0,0,0,.55); border-top: 1px solid rgba(255,200,140,.12); }
-  #opciones button:nth-child(2n) { background-position: 30% 40%; } #opciones button:nth-child(3n) { background-position: 70% 80%; }
-  #opciones button.sel { filter: brightness(1.05) sepia(.35) saturate(1.3); color: #f4ecdc; }
-  #opciones button.sel::before { content: ">>"; position: absolute; left: .55em; color: #ff8a30; text-shadow: 0 0 .3em #e8501a; }
-  #opciones button.sel::after { content: ""; position: absolute; left: -.35em; top: 50%; width: .5em; height: .5em; transform: translateY(-50%) rotate(45deg); background: #c86a2a; }
+  #menu { position: absolute; inset: 0; z-index: 20; font-family: "AnalogMono", "VT323", monospace; color: #c8c0b0; overflow: hidden; container-type: size; background: #000; }
+  #menu .fondo { position: absolute; inset: 0; background: url("./ui/portada.jpg") center / 100% 100% no-repeat; }
+  #menu .scan { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.12) 0 1px, transparent 1px 3px); }
+  #menu .foco { position: absolute; left: 80%; top: 39%; width: 7%; height: 9%; border-radius: 50%; background: radial-gradient(rgba(255,200,120,.55), rgba(255,170,80,0) 70%); mix-blend-mode: screen; animation: foco 5s infinite; }
+  @keyframes foco { 0%, 88%, 100% { opacity: 1; } 90% { opacity: .3; } 91% { opacity: 1; } 94% { opacity: .5; } }
+  #logo { position: absolute; left: 7.8%; top: 31.6%; }
+  #logo h1 { display: none; }
+  #logo p { margin: 0; font-size: 3.3cqh; color: #cbc3b3; letter-spacing: .01em; white-space: nowrap; }
+  #opciones { position: absolute; left: 6.22%; top: 49.2%; width: 26.75%; height: 33.2%; }
+  #opciones button { position: absolute; left: 0; width: 100%; border: 0; background: none; cursor: pointer; font: inherit; text-align: left;
+                     font-size: 4.2cqh; color: #b4ac9c; padding: 0 0 0 21%; letter-spacing: .02em; }
+  #opciones button:nth-child(1) { top: 0; height: 21.8%; } #opciones button:nth-child(2) { top: 22.8%; height: 18.6%; }
+  #opciones button:nth-child(3) { top: 42.4%; height: 18.2%; } #opciones button:nth-child(4) { top: 61.6%; height: 18.2%; } #opciones button:nth-child(5) { top: 80.8%; height: 19.2%; }
+  #opciones button.sel { color: #dcd4c4; background: linear-gradient(90deg, rgba(190,90,30,.55), rgba(150,70,25,.35) 70%, rgba(150,70,25,.25)); mix-blend-mode: normal; box-shadow: inset 0 1px 0 rgba(255,190,120,.25), 0 0 .6em rgba(0,0,0,.4); }
+  #opciones button.sel::before { content: ">>"; position: absolute; left: 5.5%; color: #f07a28; text-shadow: 0 0 .25em rgba(240,110,30,.7); }
+  #opciones button.sel::after { content: ""; position: absolute; left: -1.2%; top: 50%; width: 2.2%; aspect-ratio: 1; transform: translateY(-50%) rotate(45deg); background: #b8602a; }
   #prensa { display: none; }
-  #menu .pie { position: absolute; left: 6.8%; bottom: 5%; font-size: clamp(9px, 2.4vmin, 22px); color: #a89c8c; }
+  #menu .pie { position: absolute; left: 6.8%; top: 92.2%; font-size: 2.5cqh; color: #b0a898; }
   #negroFin { position: absolute; inset: 0; z-index: 30; background: #000; display: none; align-items: center; justify-content: center; font-family: "AnalogMono", monospace; color: #b8ac98; font-size: clamp(14px, 4vmin, 34px); }
   #sub { position: absolute; right: 5%; top: 12%; bottom: 12%; width: min(48%, 560px); padding: 3% 3.5%; display: none; overflow: hidden;
          background: url("./ui/panel_rojo.png") center / 100% 100% no-repeat; font-size: clamp(11px, 3vmin, 24px); line-height: 1.25; }
@@ -69,6 +69,7 @@
   <div id="title"><h1>NOCHE 1</h1><a href="./local.html">Empezar turno</a></div>
   <div id="negroFin">Gracias por jugar. Ya podés cerrar la pestaña.</div>
   <div id="menu">
+    <div class="fondo"></div><div class="foco"></div>
     <div id="logo"><h1>REPULGUE</h1><p>un local de empanadas en Villa Madriguera</p></div>
     <div id="prensa"></div>
     <div id="opciones">
@@ -917,7 +918,6 @@ const guardarCfg = () => { try { localStorage.setItem('repulgue_cfg', JSON.strin
 const botones = [...document.querySelectorAll('#opciones button')];
 function marcar(i) { sel = (i + botones.length) % botones.length; botones.forEach((b, j) => b.classList.toggle('sel', j === sel)); }
 function bip(f = 520, d = 0.06) { if (!actx) return; const o = actx.createOscillator(), g = actx.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(0.05 * (CFG.musica > 0 ? 1 : 0.5), actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + d); o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + d); }
-$('opciones').style.setProperty('--madera', `url(${PSX.madera_oscura})`);
 function arrancarMenu() {   // el navegador no deja sonar nada hasta que tocás algo: la música arranca con el primer gesto
   audio(); if (musica) return;
   musica = new Audio('./audio/mansion.mp3'); musica.loop = true; musica.volume = CFG.musica * 0.6; musica.play().catch(() => { musica = null; });
