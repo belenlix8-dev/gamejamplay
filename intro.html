@@ -952,7 +952,7 @@ const shots = {   // dr = hacia dónde se desliza la cámara; dl = hacia dónde 
   llegada: { pos: v(X1 + 0.4, 6.5, 12), look: v(X1, 0.6, 0.5), dr: v(0, -1.3, -1.6) },
   bajada: { pos: v(X1 + 3.9, 2.0, 8.6), look: v(X1 + 3.6, 2.0, -30), dr: v(-0.12, 0.02, -0.4) },       // de atrás: él frente al pueblo, la calle se pierde hacia la iglesia
   ruta3: { pos: v(X0 - 4.5, 1.5, 2.4), look: v(X0 + 14, 1.4, -2.5), dr: v(1.2, 0, -0.3) },
-  cartelLejos: { pos: v(STOP - 7, 1.7, -1.2), look: v(STOP, 2.0, -4.6), dr: v(2.2, 0.15, -1.2), dl: v(0, 0.3, 0) },
+  cartelLejos: { pos: v(STOP - 7, 1.7, -1.2), look: v(STOP, 2.0, -4.6), dr: v(2.2, 0.15, -1.2), dl: v(0, 0.3, 0), corte: true },   // corte directo desde ruta3: deslizándose, la cámara atravesaba el techo del auto
   cartelGrande: { pos: v(STOP - 5.2, 2.3, -4.6), look: v(STOP, 2.25, -4.6), dr: v(1.6, -0.05, 0) },
   avisosCerca: { pos: v(STOP - 2.9, 1.5, -4.6), look: v(STOP, 1.45, -4.6), dr: v(0.7, 0, 0) },
   localSolo: { pos: v(X4, 3.0, 10.5), look: v(X4, 2.2, -1.0), dr: v(0, -0.4, -2.5) },
@@ -1073,6 +1073,8 @@ function go(i) {
   $('dialog').className = 'box' + (s.who ? '' : ' caption');
   const jump = !prev || sceneOf(prev.shot) !== sceneOf(s.shot);
   if (jump) { fadeTarget = 1; pendingShot = s.shot; } else curShot = s.shot;
+  // corte directo: la cámara aparece en el punto de partida de la toma (sin deslizarse desde la anterior). Solo cambia la cámara: el mundo sigue igual.
+  if (!jump && shots[s.shot].corte && prev && prev.shot !== s.shot) { camPos.copy(shots[s.shot].pos); camLook.copy(shots[s.shot].look); }
   s.enter?.();
 }
 function finish() {
