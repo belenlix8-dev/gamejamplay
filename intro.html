@@ -160,6 +160,7 @@ function farolCurvo(x, z, color = '#ffc880', dir = 1) {
   prop(scene, 'farol_calle', { x, z, h: 4.9, ry: dir > 0 ? Math.PI / 2 : -Math.PI / 2 });
   add(new THREE.Mesh(new THREE.SphereGeometry(0.14, 6, 4), glow(color)), x, 4.55, z + dir * 0.85);
   const l = new THREE.PointLight(color, 8, 8, 1.4); l.position.set(x, 4.2, z + dir * 0.9); scene.add(l);
+  charcoLuz(x, z + dir * 0.9, 2.6);
   return l;
 }
 // auto viejo de los 80 (sedán cuadrado)
@@ -190,7 +191,17 @@ function semaforo(x, z) {
   const ped = textTex(16, 16, (g) => { g.fillStyle = '#2a5aa8'; g.fillRect(0, 0, 16, 16); g.fillStyle = '#f0f0f0'; g.beginPath(); g.moveTo(8, 2); g.lineTo(14, 14); g.lineTo(2, 14); g.fill(); g.fillStyle = '#111'; g.fillRect(7, 6, 2, 2); g.fillRect(7, 8, 2, 4); g.fillRect(6, 12, 1, 2); g.fillRect(9, 12, 1, 2); });
   plane(0.5, 0.5, M({ map: ped }), x + 0.35, 2.6, z + 0.1);
 }
-const moon = new THREE.Mesh(new THREE.CircleGeometry(2.4, 12), new THREE.MeshBasicMaterial({ color: '#a8c8c4', fog: false }));
+const lunaT = textTex(24, 24, (g) => {
+  const r = rng(7); for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) { const d = Math.hypot(x - 11.5, y - 11.5); if (d > 11.5) continue;
+    const k = 170 + Math.floor(r() * 22) - (d > 9.5 ? 26 : 0); g.fillStyle = `rgb(${k},${k - 8},${k - 22})`; g.fillRect(x, y, 1, 1); }
+  g.fillStyle = 'rgba(120,110,96,.55)'; [[7, 8, 3], [14, 13, 4], [9, 16, 2], [16, 6, 2], [5, 13, 2]].forEach(([x, y, w]) => g.fillRect(x, y, w, w - 1));
+});
+const moon = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), new THREE.MeshBasicMaterial({ map: lunaT, transparent: true, fog: false }));
+{ const hT = textTex(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 6, 32, 32, 32); gr.addColorStop(0, 'rgba(120,124,150,.16)'); gr.addColorStop(1, 'rgba(150,150,170,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
+  const h = new THREE.Mesh(new THREE.PlaneGeometry(11, 11), new THREE.MeshBasicMaterial({ map: hT, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); h.position.z = -0.1; moon.add(h); }
+// mancha de luz de farol en el piso (barata: un círculo que suma luz)
+const charcoT = textTex(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, 'rgba(255,190,110,.55)'); gr.addColorStop(0.5, 'rgba(255,170,90,.18)'); gr.addColorStop(1, 'rgba(255,160,80,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
+function charcoLuz(x, z, r = 2.5, y = 0.14) { return plane(r * 2, r * 2, new THREE.MeshBasicMaterial({ map: charcoT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), x, y, z, -Math.PI / 2); }
 
 // ================== ESCENA 0: la ruta, de noche (x = -40) ==================
 const X0 = -200;
@@ -347,7 +358,7 @@ box(40, 0.14, 0.2, M({ color: '#8a3a30' }), X1, 0.07, 2.9);                     
 plane(40, 2, M({ map: vereda }), X1, 0.12, -4.4, -Math.PI / 2);                                         // vereda de enfrente
 box(40, 0.14, 0.2, M({ color: '#6a6a6e' }), X1, 0.07, -3.4);
 // casas del pueblo enfrente (nada de edificios: es un pueblo)
-[['casa4', -15, 0.05], ['casa1', -7.5, -0.04], ['casa6', 8.5, -0.05], ['casa3', 16.5, 0.04]].forEach(([n, x, ry]) => prop(scene, n, { x: X1 + x, z: -8.6, l: 6.6, ry }));
+[['casa4', -15, 0.05], ['casa1', -7.5, -0.04], ['casa6', 8.5, -0.05], ['casa3', 16.5, 0.04]].forEach(([n, x, ry]) => prop(scene, n, { x: X1 + x, z: -8.6, l: 6.6, ry, onload: (m) => { m.updateWorldMatrix(true, true); window._ventanas?.(new THREE.Box3().setFromObject(m), 0, x * 5); } }));
 // almacén y kiosco de barrio, de una planta, en el hueco del medio
 function almacen(x, w, nombre, colPared, colCartel) {
   const h = 3.2, z = -6.2;
@@ -360,25 +371,95 @@ function almacen(x, w, nombre, colPared, colCartel) {
   const l = new THREE.PointLight('#ffd8a0', 2.5, 4, 1.5); l.position.set(x, 2.9, z + 1.2); scene.add(l);
 }
 almacen(X1 - 1.4, 3.6, 'ALMACÉN DON TITO', '#7a6a52', '#2a4a3a');
-almacen(X1 + 2.7, 2.6, 'KIOSCO', '#6a4a44', '#7a2a24');
 prop(scene, 'cajon', { x: X1 - 2.9, z: -5.4, h: 0.5 }); prop(scene, 'cajon', { x: X1 - 2.4, z: -5.5, h: 0.45, ry: 0.6 });
 // cercas de madera frente a las casas y un buzón
 [-15, -7.5, 8.5, 16.5].forEach((x) => { for (let i = -1; i <= 1; i++) if (i) prop(scene, 'cerca_madera', { x: X1 + x + i * 2.1, z: -4.9, l: 1.9 }); });
 box(0.08, 1.0, 0.08, M({ color: '#2a2a2a' }), X1 + 6.3, 0.5, -4.7); box(0.35, 0.3, 0.45, M({ color: '#8a2a20' }), X1 + 6.3, 1.1, -4.7);
 // segunda fila, más atrás, entre los árboles
-[['casa7', -11, 0.2], ['casa8', -2.5, -0.15], ['casa2', 5, 0.1], ['casa9', 13, -0.2], ['casa4', 21, 0.15]].forEach(([n, x, ry]) => prop(scene, n, { x: X1 + x, z: -18, l: 6.4, ry }));
+[['casa7', -11, 0.2], ['casa4', 21, 0.15]].forEach(([n, x, ry]) => prop(scene, n, { x: X1 + x, z: -18, l: 6.4, ry }));
 // ventanas con luz cálida (alguien despierto) y un par de luces de porche
 [[-7.5, 2.4], [8.5, 2.4]].forEach(([x, y]) => { const l = new THREE.PointLight('#ffb060', 4, 6, 1.5); l.position.set(X1 + x, y, -4.6); scene.add(l); });
-farolCurvo(X1 - 6, -3.9, '#ffc880', 1); farolCurvo(X1 + 3, -3.9, '#ffc880', 1); farolCurvo(X1 + 12, -3.9, '#ffc880', 1);
-const farol1 = farolCurvo(X1 + 7.2, 5.6, '#a8c0e8', -1);
+farolCurvo(X1 - 6, -3.9, '#ffc880', 1); farolCurvo(X1 - 3.4, -3.9, '#ffc880', 1); farolCurvo(X1 + 12, -3.9, '#ffc880', 1);
+const farol1 = farolCurvo(X1 + 7.2, 5.6, '#ffc880', -1);
 prop(scene, 'auto_rural', { x: X1 - 6.5, z: -2.6, l: 4.4, ry: Math.PI / 2 });
 prop(scene, 'auto_oxidado', { x: X1 + 9.5, z: -2.6, l: 4.3, ry: -Math.PI / 2 });
 prop(scene, 'arbol1', { x: X1 - 7.8, z: 6.0, h: 5.0 });
 prop(scene, 'arbol2', { x: X1 + 11.5, z: 6.2, h: 4.6, ry: 1 });
 prop(scene, 'arbusto1', { x: X1 - 9.4, z: 5.4, h: 1.0 });
 prop(scene, 'arbol3', { x: X1 - 12.5, z: -5.2, h: 5.5 });
-semaforo(X1 + 7.5, 3.4);
-moon.position.set(X1 + 3, 11, -26); scene.add(moon);
+semaforo(X1 + 9.8, 3.4);
+// árboles y cercas de la vereda de acá: enmarcan la vista hacia el pueblo
+prop(scene, 'arbol1', { x: X1 - 0.3, z: 4.3, h: 4.8, ry: 2 }); prop(scene, 'arbol2', { x: X1 + 8.3, z: 4.5, h: 4.6, ry: 0.5 });
+moon.position.set(X1 + 9, 14, -43); scene.add(moon);
+// --- profundidad: una calle que sale de frente hacia el pueblo, con la iglesia al fondo (referencia de Belen) ---
+{
+  const CX = X1 + 3.7, Z0 = -5.4, LARGO = 40, zc = Z0 - LARGO / 2;
+  plane(70, 48, M({ color: '#1c2418' }), X1, -0.02, -29, -Math.PI / 2);                                  // pasto detrás de las casas
+  const asf2 = TEX.asfalto().clone(); asf2.needsUpdate = true; asf2.repeat.set(1.5, 14);
+  plane(3.8, LARGO, M({ map: asf2 }), CX, 0.005, zc, -Math.PI / 2);
+  plane(3.8, 2.0, M({ map: asf2 }), CX, 0.125, -4.4, -Math.PI / 2);                                        // donde cruza la vereda
+  const ver2 = TEX.baldosas('#6e6862').clone(); ver2.needsUpdate = true; ver2.repeat.set(1, 20);
+  [-1, 1].forEach((sd) => { plane(1.5, LARGO, M({ map: ver2 }), CX + sd * 2.65, 0.06, zc, -Math.PI / 2); box(0.14, 0.12, LARGO, M({ color: '#5a5a5e' }), CX + sd * 1.93, 0.06, zc); });
+  // cebra en la esquina
+  for (let i = 0; i < 6; i++) plane(0.38, 1.3, M({ color: '#9a968a' }), CX - 1.5 + i * 0.6, 0.014, -2.9, -Math.PI / 2);
+  // casas a los dos lados, mirando a la calle, con luz adentro que se escapa por las ventanas
+  // ventanas con luz cálida sobre la fachada que mira a la calle (dir: +1 mira a +x, -1 a -x, 0 mira a +z)
+  const vMat = [glow('#b87434'), glow('#a0602a'), glow('#c88a44')], marco = M({ color: '#2a1e18' });
+  const ventanas = (b, dir, seed) => {
+    const r = rng(seed), y = b.min.y + Math.max(1.45, (b.max.y - b.min.y) * 0.4);
+    const cara = dir === 0 ? b.max.z + 0.03 : dir > 0 ? b.max.x + 0.03 : b.min.x - 0.03;
+    const a0 = dir === 0 ? b.min.x : b.min.z, a1 = dir === 0 ? b.max.x : b.max.z, n = 2;
+    for (let i = 0; i < n; i++) {
+      if ((Math.abs(seed) + i) % 5 === 3) continue;                                      // alguna apagada
+      const a = a0 + (a1 - a0) * (0.28 + i * 0.44);
+      const w = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.72), vMat[Math.floor(r() * 3)]);
+      const f = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.88), marco), cr = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.72), marco), cr2 = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.05), marco);
+      [f, w, cr, cr2].forEach((m, k) => { m.rotation.y = dir === 0 ? 0 : dir * Math.PI / 2; if (dir === 0) m.position.set(a, y, cara + Math.min(k, 2) * 0.01); else m.position.set(cara + dir * Math.min(k, 2) * 0.01, y, a); scene.add(m); });
+      const l = charcoLuz(dir === 0 ? a : cara + dir * 0.9, dir === 0 ? cara + 0.9 : a, 1.1, 0.03); l.material = l.material.clone(); l.material.opacity = 0.5;
+    }
+  };
+  const casa = (n, x, z, ry, dir, l = 6.2) => prop(scene, n, { x, z, l, ry, onload: (m) => { m.updateWorldMatrix(true, true); ventanas(new THREE.Box3().setFromObject(m), dir, Math.floor(x * 13 + z * 7)); } });
+  [['casa2', -14], ['casa9', -22], ['casa5', -30.5]].forEach(([n, z], i) => casa(n, CX - 6.4, z, Math.PI / 2, 1));
+  [['casa8', -15], ['casa3', -23.5], ['casa1', -31.5]].forEach(([n, z], i) => casa(n, CX + 6.4, z, -Math.PI / 2, -1));
+  // cercas de madera delante de cada casa
+  [-14, -22, -30.5].forEach((z) => [-1, 1].forEach((sd) => { for (const dz of [-2.1, 0, 2.1]) prop(scene, 'cerca_madera', { x: CX + sd * 3.55, z: z + dz + (sd > 0 ? -0.8 : 0), l: 1.95, ry: Math.PI / 2 }); }));
+  // árboles entre las casas y detrás
+  [[-3.2, -18.5, 'arbol2', 5.5], [10.5, -19.5, 'arbol1', 5.2], [-3.4, -26.5, 'arbol3', 6], [10.8, -27.5, 'arbol2', 5.8], [-9, -12, 'arbol1', 6], [15, -14, 'arbol3', 6.5],
+   [-1, -36, 'arbol1', 6], [9, -37, 'arbol3', 6.5], [-12, -24, 'arbol2', 7], [17, -26, 'arbol1', 7]].forEach(([x, z, n, h], i) => prop(scene, n, { x: X1 + x, z, h, ry: i, tint: z < -25 ? '#8a9aa8' : undefined }));
+  // faroles de la calle de enfrente: dos con luz de verdad, el resto solo el foco (más barato)
+  const farolX = (x, z, dir, real) => {
+    prop(scene, 'farol_calle', { x, z, h: 4.9, ry: dir > 0 ? Math.PI : 0 });
+    add(new THREE.Mesh(new THREE.SphereGeometry(0.14, 6, 4), glow('#ffd090')), x + dir * 0.85, 4.55, z);
+    charcoLuz(x + dir * 0.9, z, 2.6);
+    if (real) { const l = new THREE.PointLight('#ffc070', 9, 10, 1.3); l.position.set(x + dir * 0.9, 4.2, z); scene.add(l); }
+  };
+  farolX(CX - 2.2, -11, 1, true); farolX(CX + 2.2, -19, -1, true); farolX(CX - 2.2, -27, 1, false); farolX(CX + 2.2, -35, -1, false);
+  // la iglesia al final de la calle
+  const ig = new THREE.Group(); ig.position.set(CX, 0, -40); scene.add(ig);
+  const pared = texMat(TEX.revoque('#6a625a'), 2, 2), techo = M({ color: '#2a2224' });
+  const pb = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); ig.add(m); return m; };
+  pb(7, 5, 10, pared, 0, 2.5, -2);
+  const tj = new THREE.Mesh(new THREE.CylinderGeometry(4.3, 4.3, 10.4, 3, 1), techo); tj.rotation.set(Math.PI / 2, 0, 0); tj.rotation.z = Math.PI / 2; tj.scale.set(0.62, 1, 1); tj.position.set(0, 6.2, -2); tj.rotation.set(Math.PI / 2, Math.PI / 2, 0); ig.add(tj);
+  pb(2.4, 9, 2.4, pared, 0, 4.5, 3.6);
+  const ag = new THREE.Mesh(new THREE.ConeGeometry(1.9, 4, 4), techo); ag.rotation.y = Math.PI / 4; ag.position.set(0, 11, 3.6); ig.add(ag);
+  const cruz = M({ color: '#3a3436' }); pb(0.12, 1.1, 0.12, cruz, 0, 13.5, 3.6); pb(0.6, 0.12, 0.12, cruz, 0, 13.7, 3.6);
+  const vent = glow('#e8a850');
+  [[-0.35, 7.4], [0.35, 7.4]].forEach(([x, y]) => { const v = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.9), vent); v.position.set(x, y, 4.81); ig.add(v); });
+  { const pu = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.0), glow('#c07a38')); pu.position.set(0, 1.0, 4.81); ig.add(pu); }
+  [-2.2, 0, 2.2].forEach((z) => [-1, 1].forEach((sd) => { const v = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 1.4), vent); v.position.set(sd * 3.51, 2.8, z - 2); v.rotation.y = sd * Math.PI / 2; ig.add(v); }));
+  { const l = new THREE.PointLight('#ffb060', 6, 9, 1.4); l.position.set(0, 1.8, 6.5); ig.add(l); }
+  // tanque de agua a la izquierda, sobre las casas
+  { const g = new THREE.Group(); g.position.set(X1 - 7.5, 0, -33); scene.add(g); const tm = M({ color: '#2c2a2e' });
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 2.6, 10), tm); t.position.y = 10.3; g.add(t);
+    const tt = new THREE.Mesh(new THREE.ConeGeometry(1.8, 1.2, 10), tm); tt.position.y = 12.2; g.add(tt);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.16, 9, 0.16), tm); p.position.set(a * 1.05, 4.5, b * 1.05); p.rotation.set(b * 0.04, 0, -a * 0.04); g.add(p); });
+    [3, 6].forEach((y) => { const r = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.1, 2.3), tm); r.position.y = y; g.add(r); }); }
+  // nubes
+  const nT = textTex(128, 64, (g) => { for (let i = 0; i < 70; i++) { const x = (i * 53) % 128, y = 14 + ((i * 29) % 34), r = 5 + (i % 7) * 2; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(58,62,80,.45)'); gr.addColorStop(1, 'rgba(58,62,80,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); } });
+  const nub = new THREE.Mesh(new THREE.PlaneGeometry(90, 30), new THREE.MeshBasicMaterial({ map: nT, transparent: true, depthWrite: false, fog: false })); nub.position.set(X1 + 4, 19, -45); scene.add(nub);
+  window._ventanas = ventanas;
+}
+
 function prohibidoTex() {
   return textTex(48, 40, (g) => {
     g.fillStyle = '#e8e0cc'; g.fillRect(0, 0, 48, 40);
@@ -400,7 +481,7 @@ const p1 = actor('lobo-ia', X1 + 0.3, 1.9, 0, 0.82); p1.group.visible = false;
 
 
 // --- más cosas de las referencias de Belen ---
-prop(scene, 'arbol2', { x: X1 - 3.5, z: -13, h: 6 }); prop(scene, 'arbol1', { x: X1 + 9.5, z: -13.5, h: 5.5 }); prop(scene, 'arbol3', { x: X1 + 19, z: -12.5, h: 6 });
+prop(scene, 'arbol3', { x: X1 + 19, z: -12.5, h: 6 });
 prop(scene, 'tacho_azul', { x: X1 + 8.6, z: 5.9, h: 0.9 });
 prop(scene, 'muro_piedra', { x: X1 - 9.5, z: 6.6, l: 3 });
 // máquina expendedora roja de gaseosas al lado de los locales
@@ -413,10 +494,10 @@ function toldo(x, z, w, c1, c2) {
   box(w, 0.25, 0.05, M({ map: t }), x, 2.1, z + 1.2);
 }
 // escarabajo amarillo estacionado
-prop(scene, 'camioneta', { x: X1 + 2.5, z: -2.7, l: 4.6, ry: -Math.PI / 2 });
+prop(scene, 'camioneta', { x: X1 - 13, z: -2.7, l: 4.6, ry: -Math.PI / 2 });
 prop(scene, 'volquete', { x: X1 - 11.8, z: -4.6, l: 2.0 });
-prop(scene, 'tacho_verde', { x: X1 + 3.4, z: -4.3, h: 1.1 });
-prop(scene, 'tacho_rojo', { x: X1 + 4.1, z: -4.4, h: 1.1, ry: 0.3 });
+prop(scene, 'tacho_verde', { x: X1 + 0.9, z: -4.3, h: 1.1 });
+prop(scene, 'tacho_rojo', { x: X1 + 1.45, z: -4.4, h: 1.1, ry: 0.3 });
 prop(scene, 'bolsa_basura', { x: X1 - 10.6, z: -4.2, h: 0.6, ry: 1 });
 prop(scene, 'bolsa_basura', { x: X1 - 10.2, z: -4.5, h: 0.5, ry: 2.4 });
 prop(scene, 'cajon', { x: X1 + 7.7, z: -4.8, h: 0.7, ry: 0.3 });
@@ -425,8 +506,8 @@ prop(scene, 'pallet', { x: X1 + 9.3, z: -5.1, h: 0.9, rx: -1.35 });
 
 
 // cartel amarillo en rombo arriba del semáforo
-const rombo = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), M({ color: '#d8b830' })); rombo.position.set(X1 + 7.5, 4.45, 3.62); rombo.rotation.z = Math.PI / 4; scene.add(rombo);
-const romboB = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), M({ color: '#e8e8e0' })); romboB.position.set(X1 + 7.5, 4.45, 3.61); romboB.rotation.z = Math.PI / 4; scene.add(romboB);
+const rombo = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), M({ color: '#d8b830' })); rombo.position.set(X1 + 9.8, 4.45, 3.62); rombo.rotation.z = Math.PI / 4; scene.add(rombo);
+const romboB = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), M({ color: '#e8e8e0' })); romboB.position.set(X1 + 9.8, 4.45, 3.61); romboB.rotation.z = Math.PI / 4; scene.add(romboB);
 // ================== ESCENA 2: la puerta de la pensión, Erica (x = 40) ==================
 const X2 = 40;
 plane(20, 3, M({ map: vereda }), X2, 0.1, 0.9, -Math.PI / 2);
@@ -767,9 +848,9 @@ const allLights = []; scene.traverse((o) => { if (o.isLight && !o.isAmbientLight
 let litScene = null;
 function lightsFor(sc) {
   if (sc === litScene) return; litScene = sc; scene.updateMatrixWorld(true);
-  scene.fog.color.set(sc === -8 ? '#05060c' : sc === -5 ? '#0b1020' : '#0c1120'); scene.fog.near = sc === -8 ? 14 : sc === -5 ? 6 : 12; scene.fog.far = sc === -8 ? 55 : sc === -5 ? 40 : 42;
+  scene.fog.color.set(sc === -8 ? '#05060c' : sc === -5 ? '#0b1020' : '#0c1120'); scene.fog.near = sc === -8 ? 14 : sc === -5 ? 6 : sc === 0 ? 16 : 12; scene.fog.far = sc === -8 ? 55 : sc === -5 ? 40 : sc === 0 ? 64 : 42;
   // la ruta: casi a oscuras, apenas un azul de luna; la luz fuerte la ponen los faros
-  hemiG.intensity = sc === -5 ? 0.5 : 1.25; ambG.intensity = sc === -5 ? 0.14 : 0.35; hemiG.color.set(sc === -5 ? '#4a5a8a' : '#5a6a98');
+  hemiG.intensity = sc === -5 ? 0.5 : sc === 0 ? 1.6 : 1.25; ambG.intensity = sc === -5 ? 0.14 : 0.35; hemiG.color.set(sc === -5 ? '#4a5a8a' : '#5a6a98');
   scene.background.set(sc === -5 ? '#05070e' : '#0a0e1a');
   const wp = new THREE.Vector3();
   for (const l of allLights) {
@@ -788,7 +869,7 @@ const shots = {   // dr = hacia dónde se desliza la cámara; dl = hacia dónde 
   ruta: { pos: v(X0 - 1.5, 7.5, 11), look: v(X0 + 0.5, 0.4, 0.9), dr: v(2.5, -1.5, -1.5) },          // desde arriba, de costado
   ruta2: { pos: v(X0 + 0.3, 1.25, 7.2), look: v(X0 + 0.3, 0.75, 0.9), dr: v(-0.8, 0, -0.8) },        // de costado, a la altura del auto
   llegada: { pos: v(X1 + 0.4, 6.5, 12), look: v(X1, 0.6, 0.5), dr: v(0, -1.3, -1.6) },
-  bajada: { pos: v(X1 + 2.3, 0.35, 8.8), look: v(X1 + 0.3, 1.9, 3.6), dr: v(-0.5, 0.05, -0.5) },       // contrapicada: desde el piso, mirando para arriba
+  bajada: { pos: v(X1 + 3.9, 2.0, 8.6), look: v(X1 + 3.6, 2.0, -30), dr: v(-0.12, 0.02, -0.4) },       // de atrás: él frente al pueblo, la calle se pierde hacia la iglesia
   ruta3: { pos: v(X0 - 4.5, 1.5, 2.4), look: v(X0 + 14, 1.4, -2.5), dr: v(1.2, 0, -0.3) },
   cartelLejos: { pos: v(STOP - 7, 1.7, -1.2), look: v(STOP, 2.0, -4.6), dr: v(2.2, 0.15, -1.2), dl: v(0, 0.3, 0) },
   cartelGrande: { pos: v(STOP - 5.2, 2.3, -4.6), look: v(STOP, 2.25, -4.6), dr: v(1.6, -0.05, 0) },
@@ -823,7 +904,7 @@ const steps = [
   C('Un pueblo donde los humanos están prohibidos.', 'avisosCerca'),
   // 1. llegada al pueblo
   C('…', 'llegada', () => { bus.userData.target = X1; }),
-  C('Llegué.', 'bajada', () => { p1.group.visible = true; p1.group.userData.walk = { to: v(X1 + 0.4, 0, 4.5), delay: 0.2, face: Math.PI - 0.5 }; }),
+  C('Llegué.', 'bajada', () => { p1.group.visible = true; bus.userData.target = X1 + 22; p1.group.userData.walk = { to: v(X1 + 3.3, 0, 3.6), delay: 0.6, face: Math.PI + 0.08 }; }),
   N('Vos', 'Necesito trabajo. Con lo que traje no duro ni una semana acá.', 'bajada'),
   N('Vos', 'Trabajar, pasar desapercibido… y buscarla.', 'llegada', () => { bus.userData.target = X1 + 22; }),
   // 2. el local
