@@ -15,6 +15,7 @@
   .box { position: absolute; border: 1px solid rgba(205, 185, 138, .35); background: rgba(14, 10, 10, .8); border-radius: 3px;
          box-shadow: 0 .3em 1.2em rgba(0,0,0,.5); padding: .45em 1.6em .45em .8em; line-height: 1.05; letter-spacing: .04em; }
   #dialog { left: 19%; right: 19%; bottom: 2.2%; min-height: 10.5%; font-size: clamp(13px, 3.8vmin, 34px); }
+  #dialog.lateral { left: auto; right: 2%; width: 18%; bottom: 34%; min-height: 0; }
   #dialog.caption { background: rgba(0, 0, 0, .55); border-color: transparent; box-shadow: none; text-align: center; font-style: italic; color: #d8ccb8; }
   #who { color: #e0b040; font-size: .8em; letter-spacing: .08em; }
   #dialog .arrow { position: absolute; right: .55em; bottom: .35em; font-size: .55em; color: #b8a68c; opacity: .75; animation: bob 1.4s ease-in-out infinite; }
@@ -211,7 +212,7 @@ const rutaTex = TEX.asfalto().clone(); rutaTex.needsUpdate = true; rutaTex.repea
 // --- RUTA v2 (mejora visual; la versión anterior quedó en git): asfalto de PSX Horror Textures, banquinas de tierra y pasto con textura ---
 const scrollRuta = [];
 // PRUEBA RUTA v3: solo se ve con el modo editor prendido, hasta que Belen la apruebe (la v2.1 queda como está para todos)
-const R3 = (() => { try { return !!JSON.parse(localStorage.getItem('repulgue_cfg') || '{}').editor; } catch (e) { return false; } })();                                   // texturas que se corren con la velocidad del auto: [textura, metros por repetición]
+const R3 = true;   // ruta v3 aprobada: asfalto sin placas, bosque con profundidad, guardarraíl con desgaste (antes solo se veía con el modo editor)
 const tlR = new THREE.TextureLoader();
 const psxR = (url, rx, ry, color, m) => { const t = tlR.load(url); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.NearestFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); if (m) scrollRuta.push([t, m]); return M({ map: t, color }); };
 const rutaMat = psxR(PSX.asfalto, 30, 1.75, '#6a6a72', 4);                       // gris apagado, sin brillo
@@ -281,7 +282,10 @@ for (let i = 0; i < 14; i++) { const poste = box(0.1, 1.0, 0.1, M({ color: '#4a3
 for (let i = 0; i < 28; i++) pasan.push(prop(scene, 'guardarrail', { x: X0 - 55 + i * 4, z: -4.9, l: 4.05, tint: R3 ? ['#62666c', '#787c82', '#6c5c4e', '#5a5e64', '#70747a', '#66625c', '#7c7e82'][(i * 3) % 7] : i % 3 ? '#6a6a6e' : '#7a6a5e' }));   // apagado y con algún tramo oxidado
 // montañas a lo lejos y la luna
 for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.ConeGeometry(9 + i % 3 * 3, 6 + i % 2 * 3, 5), M({ color: '#1c2236', fog: false })); m.position.set(X0 - 40 + i * 17, 2.5, -34); scene.add(m); }
-const luna0 = new THREE.Mesh(new THREE.CircleGeometry(2.2, 14), new THREE.MeshBasicMaterial({ color: '#c8d8d4', fog: false })); luna0.position.set(X0 + 10, 10, -30); scene.add(luna0);
+const luna0 = moon.clone(); luna0.visible = false; scene.add(luna0);   // la misma luna pixelada del pueblo (con su halo), solo en ruta2 y cartelLejos
+// dónde cae en pantalla (x, y de -1 a 1) en el encuadre inicial de cada toma; queda fija en el cielo como una luna real (lejos, no se corre con la cámara)
+const LUNA_EN = { ruta2: [0.3, 0.72, 20], cartelLejos: [-0.76, 0.8] }, lunaCam = new THREE.PerspectiveCamera(46, W / H, 0.05, 60), lunaDir = new THREE.Vector3();
+let lunaDe = null;
 // el auto andando, con ruedas que giran
 const autoRuta = new THREE.Group(); autoRuta.position.set(X0, 0, 0.9); scene.add(autoRuta);
 // El modelo original (auto_sedan) trae las 4 ruedas pegadas a la carrocería, quietas. Antes se le sumaban 4 ruedas que giran,
@@ -299,15 +303,15 @@ const ruedas = [];
   ruedas.push(giro);
 }));
 // dos haces, uno por faro: luz cálida que cae de a poco sobre el asfalto
-const farosRuta = new THREE.SpotLight('#ffe8b0', 52, 26, 0.36, 1.0, 1.2);      // angostos y largos: se estiran sobre la ruta, borde muy gradual
+const farosRuta = new THREE.SpotLight('#ffe8b0', 60, 26, 0.33, 0.82, 1.2);   // v3: centro algo más fuerte, borde suave      // angostos y largos: se estiran sobre la ruta, borde muy gradual
 farosRuta.position.set(2.2, 0.72 - 0.06, -0.64); farosRuta.target.position.set(15, -1.5, -0.35); autoRuta.add(farosRuta, farosRuta.target);
-const faroRuta2 = new THREE.SpotLight('#ffe8b0', 52, 26, 0.36, 1.0, 1.2);
+const faroRuta2 = new THREE.SpotLight('#ffe8b0', 60, 26, 0.33, 0.82, 1.2);
 faroRuta2.position.set(2.2, 0.72 - 0.06, 0.64); faroRuta2.target.position.set(15, -1.5, 0.35);   // los dos haces convergen un poco: se funden en uno autoRuta.add(faroRuta2, faroRuta2.target);
 [-0.62, 0.62].forEach((z) => { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.11), glow('#fff0c8')); f.rotation.y = Math.PI / 2; f.position.set(2.185, 0.715 - 0.06, z * 1.03); autoRuta.add(f); });   // pegados a los faros del modelo
 const rebote = new THREE.PointLight('#ffe0b0', 1.6, 7, 1.8); rebote.position.set(5.5, 0.8, 0); autoRuta.add(rebote);
 // el auto: una luz azul tenue de arriba para que se lea la carrocería, y dos luces traseras rojas
-{ const az = new THREE.PointLight('#7a90c8', 3.2, 6.5, 1.4); az.position.set(0.1, 2.6, 2.1); autoRuta.add(az);   // de arriba y del lado de la cámara: capó, puertas y ventanas
-  const az2 = new THREE.PointLight('#6a7eb8', 1.4, R3 ? 2.4 : 4, 1.5); az2.position.set(0.4, R3 ? 0.95 : 1.0, R3 ? 2.0 : 2.7); autoRuta.add(az2);   // relleno bajo: puertas y ruedas
+{ const az = new THREE.PointLight('#7a90c8', 4.0, 6.5, 1.4); az.position.set(0.1, 2.6, 2.1); autoRuta.add(az);   // de arriba y del lado de la cámara: capó, puertas y ventanas
+  const az2 = new THREE.PointLight('#6a7eb8', 2.3, R3 ? 2.4 : 4, 1.5); az2.position.set(0.4, R3 ? 0.95 : 1.0, R3 ? 2.0 : 2.7); autoRuta.add(az2);   // relleno bajo: puertas y ruedas
   autoRuta.userData.az = az; autoRuta.userData.az2 = az2;
   if (R3) { const az3 = new THREE.PointLight('#5a6ea8', 0.7, 1.5, 2); az3.position.set(0, 0.45, 1.55); autoRuta.add(az3); autoRuta.userData.az3 = az3; }   // v3: muy tenue y bajo: despega las ruedas de la carrocería
   // luces traseras: una lámina roja apenas encendida sobre cada óptica del modelo (medidas sobre el modelo: 34 × 17 cm, centro a 1,03 m de altura)
@@ -421,7 +425,7 @@ function claroDelCartel() {
   // farolito arriba del cartel
   b(0.08, 0.08, 0.7, hierro, 0, 3.45, 0.3); b(0.08, 0.35, 0.08, hierro, 0, 3.3, -0.02);
   const pant = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.18, 8, 1, true), M({ color: '#1e1e1e', side: THREE.DoubleSide })); pant.position.set(0, 3.38, 0.62); bienv.add(pant);
-  const foco = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 4), glow('#ffd890')); foco.position.set(0, 3.28, 0.62); bienv.add(foco);
+  const foco = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 4), glow('#d89848')); foco.position.set(0, 3.3, 0.62); bienv.add(foco);   // lamparita chica y cálida, metida en la pantalla (la luz que tira es la misma)
   const luz = new THREE.SpotLight('#ffc070', 7, 6, 0.9, 0.7, 1.4); luz.position.set(0, 3.25, 0.65); luz.target.position.set(0, 1.6, 0); luz.userData.sceneId = -5; bienv.add(luz, luz.target);
   const halo = new THREE.PointLight('#ffb060', 1.2, 3.5, 1.5); halo.position.set(0, 2.6, 1.0); halo.userData.sceneId = -5; bienv.add(halo);
   // pastito y piedras al pie
@@ -946,9 +950,9 @@ let litScene = null;
 function lightsFor(sc) {
   if (sc === litScene) return; litScene = sc; scene.updateMatrixWorld(true);
   if (window._nub1) window._nub1.visible = sc === 0;
-  scene.fog.color.set(sc === -8 ? '#05060c' : sc === -5 ? '#141e36' : '#0c1120'); scene.fog.near = sc === -8 ? 14 : sc === -5 ? 13 : sc === 0 ? 16 : 12; scene.fog.far = sc === -8 ? 55 : sc === -5 ? 46 : sc === 0 ? 64 : 42;
+  scene.fog.color.set(sc === -8 ? '#05060c' : sc === -5 ? '#162240' : '#0c1120'); scene.fog.near = sc === -8 ? 14 : sc === -5 ? 11 : sc === 0 ? 16 : 12; scene.fog.far = sc === -8 ? 55 : sc === -5 ? 44 : sc === 0 ? 64 : 42;
   // la ruta: casi a oscuras, apenas un azul de luna; la luz fuerte la ponen los faros
-  hemiG.intensity = sc === -5 ? 0.85 : sc === 0 ? 1.6 : 1.25; ambG.intensity = sc === -5 ? 0.14 : 0.35; hemiG.color.set(sc === -5 ? '#4a5a8a' : '#5a6a98');
+  hemiG.intensity = sc === -5 ? 0.75 : sc === 0 ? 1.6 : 1.25; ambG.intensity = sc === -5 ? 0.14 : 0.35; hemiG.color.set(sc === -5 ? '#506498' : '#5a6a98');
   scene.background.set(sc === -5 ? '#05070e' : '#0a0e1a');
   const wp = new THREE.Vector3();
   for (const l of allLights) {
@@ -971,7 +975,8 @@ const shots = {   // dr = hacia dónde se desliza la cámara; dl = hacia dónde 
   ruta3: { pos: v(X0 - 4.5, 1.5, 2.4), look: v(X0 + 14, 1.4, -2.5), dr: v(1.2, 0, -0.3) },
   cartelLejos: { pos: v(STOP - 7, 1.7, -1.2), look: v(STOP, 2.0, CARTEL_Z), dr: v(2.2, 0.15, -1.2), dl: v(0, 0.3, 0), corte: true },   // corte directo desde ruta3: deslizándose, la cámara atravesaba el techo del auto
   cartelGrande: { pos: v(STOP - 5.2, 2.3, CARTEL_Z), look: v(STOP, 2.25, CARTEL_Z), dr: v(1.6, -0.05, 0), sigueCartel: true, corteSiLejos: true },   // si el cartel todavía no llegó, la cámara lo acompaña
-  avisosCerca: { pos: v(STOP - 2.9, 1.5, CARTEL_Z), look: v(STOP, 1.45, CARTEL_Z), dr: v(0.7, 0, 0), sigueCartel: true },
+  avisosCerca: { pos: v(STOP - 2.9, 1.65, CARTEL_Z), look: v(STOP, 1.6, CARTEL_Z),   // 15 cm más arriba (misma inclinación): entra entera la línea «Habitantes»
+    dr: v(0.7, 0, 0), sigueCartel: true },
   localSolo: { pos: v(X4, 3.0, 10.5), look: v(X4, 2.2, -1.0), dr: v(0, -0.4, -2.5) },
   avisoGrande: { pos: v(X4 + 4.25, 2.2, 0.85), look: v(X4 + 4.25, 2.2, -0.6), dr: v(0, 0, -0.15) },
   mostrador: { pos: v(X4 + 1.3, 2.2, 3.0), look: v(X4 - 0.2, 1.6, -1.5), dr: v(-0.3, 0, -0.4) },
@@ -1087,7 +1092,8 @@ function go(i) {
   for (const a of speakers) a.setMode?.('idle');
   const sp = s.who && speakerOf[s.who]?.(); if (sp) sp.setMode?.('talk');
   if (s.who) voice(s.who);
-  $('dialog').className = 'box' + (s.who ? '' : ' caption');
+  $('dialog').className = 'box' + (s.who ? '' : ' caption') + (s.shot === 'cartelGrande' ? ' lateral' : '');   // en cartelGrande el subtítulo va al costado: abajo tapaba «Toque de queda»
+  $('dialog').style.visibility = s.shot === 'cartelLejos' && s.text === '…' ? 'hidden' : '';             // en cartelLejos, el «…» no muestra la caja vacía
   const jump = !prev || sceneOf(prev.shot) !== sceneOf(s.shot);
   if (jump) { fadeTarget = 1; pendingShot = s.shot; } else curShot = s.shot;
   // corte directo: la cámara aparece en el punto de partida de la toma (sin deslizarse desde la anterior). Solo cambia la cámara: el mundo sigue igual.
@@ -1175,7 +1181,7 @@ const presetRuta3 = (idLuz) => { const l = {}; const ud = autoRuta.userData;
   [farosRuta, faroRuta2].forEach((f) => (l[idLuz(f)] = { i: 60, a: 0.33, pen: 0.82 }));            // faros: centro algo más fuerte, borde suave
   const t = { luces: l, amb: { near: 11, far: 44, fc: '#162240', hi: 0.75, hc: '#506498' } };      // niebla y cielo: separa cerca y lejos
   return { ruta: t, ruta2: JSON.parse(JSON.stringify(t)), ruta3: JSON.parse(JSON.stringify(t)) }; };
-const prenderEditor = () => { if (!editor) editor = crearEditor({ THREE, scene, camera, stage: $('stage'), shots, getShot: () => curShot, preset: presetRuta3, resetAmbiente: () => { litScene = null; if (curShot) lightsFor(sceneOf(curShot)); }, hemi: hemiG, amb: ambG }); };
+const prenderEditor = () => { if (!editor) editor = crearEditor({ THREE, scene, camera, stage: $('stage'), shots, getShot: () => curShot, resetAmbiente: () => { litScene = null; if (curShot) lightsFor(sceneOf(curShot)); }, hemi: hemiG, amb: ambG }); };
 if (CFG.editor) prenderEditor();
 px.renderer.setAnimationLoop(() => {
   const t = clock.getElapsedTime(), lt = t - t0, dt = Math.min(0.1, t - (window._lastT ?? t)); window._lastT = t;
@@ -1341,6 +1347,12 @@ px.renderer.setAnimationLoop(() => {
   if (ericaBrazo) erica.parts.arms[0].rotation.x = -0.85 * ericaBrazo;
   mask3.group.updateMatrixWorld(); clipHead.copy(headLocal).applyMatrix4(mask3.group.matrixWorld);
   roomLight.intensity = 10 + (Math.random() < 0.006 ? -6 : 0);
+  { const lu = LUNA_EN[curShot]; luna0.visible = !!lu;
+    if (lu) {
+      if (lunaDe !== curShot) { const sh = shots[curShot]; lunaCam.aspect = camera.aspect; lunaCam.updateProjectionMatrix(); lunaCam.position.copy(sh.pos); lunaCam.lookAt(sh.look); lunaCam.updateMatrixWorld();
+        lunaDir.set(lu[0], lu[1], 0.5).unproject(lunaCam).sub(lunaCam.position).normalize(); lunaDe = curShot; }
+      const dl = lu[2] || 52; luna0.position.copy(camera.position).addScaledVector(lunaDir, dl); luna0.scale.setScalar(1.15 * dl / 52);   // mismo tamaño aparente a cualquier distancia luna0.quaternion.copy(camera.quaternion);
+    } }
   editor?.tick();
   px.render(scene, camera);
 });
