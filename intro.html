@@ -1201,7 +1201,7 @@ px.renderer.setAnimationLoop(() => {
     for (const [t, m] of scrollRuta) t.offset.x += dt * vel / m; lineasTex.offset.x += dt * vel / 4;
     for (const g of pasan) { g.position.x -= dt * vel; if (g.position.x < X0 - 55) g.position.x += 110; }
     for (const r of ruedas) r.rotation.z -= dt * vel / 0.32;
-    autoRuta.position.y = Math.sin(t * 11) * 0.012;
+    autoRuta.position.y = Math.sin(t * 11) * 0.012 * Math.min(1, vel / 9);   // rebote de ±1,2 cm a 9 m/s; se apaga con la velocidad y con el auto quieto desaparece
   }
   // el CV: en la mano del lobo, pasa a la mano de Sergio y lo lee
   if (cvPhase) {
