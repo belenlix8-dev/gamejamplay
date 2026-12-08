@@ -307,7 +307,7 @@ const farosRuta = new THREE.SpotLight('#ffe8b0', 60, 26, 0.33, 0.82, 1.2);   // 
 farosRuta.position.set(2.2, 0.72 - 0.06, -0.64); farosRuta.target.position.set(15, -1.5, -0.35); autoRuta.add(farosRuta, farosRuta.target);
 const faroRuta2 = new THREE.SpotLight('#ffe8b0', 60, 26, 0.33, 0.82, 1.2);
 faroRuta2.position.set(2.2, 0.72 - 0.06, 0.64); faroRuta2.target.position.set(15, -1.5, 0.35);   // los dos haces convergen un poco: se funden en uno autoRuta.add(faroRuta2, faroRuta2.target);
-[-0.62, 0.62].forEach((z) => { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.11), glow('#fff0c8')); f.rotation.y = Math.PI / 2; f.position.set(2.185, 0.715 - 0.06, z * 1.03); autoRuta.add(f); });   // pegados a los faros del modelo
+[-0.62, 0.62].forEach((z) => { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.11), glow('#fff0c8')); f.rotation.y = Math.PI / 2; f.position.set(2.185, 0.715 - 0.06, z * 1.03); f.userData.faro = true; autoRuta.add(f); });   // pegados a los faros del modelo
 const rebote = new THREE.PointLight('#ffe0b0', 1.6, 7, 1.8); rebote.position.set(5.5, 0.8, 0); autoRuta.add(rebote);
 // el auto: una luz azul tenue de arriba para que se lea la carrocería, y dos luces traseras rojas
 { const az = new THREE.PointLight('#7a90c8', 4.0, 6.5, 1.4); az.position.set(0.1, 2.6, 2.1); autoRuta.add(az);   // de arriba y del lado de la cámara: capó, puertas y ventanas
@@ -322,7 +322,7 @@ const rebote = new THREE.PointLight('#ffe0b0', 1.6, 7, 1.8); rebote.position.set
   const roja = new THREE.PointLight('#a83020', 0.15, 1.2, 2); roja.position.set(-2.45, 1.0 - 0.06, 0); autoRuta.add(roja); }   // reflejo rojo chiquito, sin mancha en el asfalto
 { // una mancha chica y gradual de luz sobre el pavimento, delante del auto (va con él)
   const mT = textTexture(64, 32, (g) => { g.save(); g.scale(2, 1); const gr = g.createRadialGradient(10, 16, 0, 15, 16, 16); gr.addColorStop(0, 'rgba(255,230,180,.10)'); gr.addColorStop(0.55, 'rgba(255,222,165,.05)'); gr.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); g.restore(); });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(8, 3.6), new THREE.MeshBasicMaterial({ map: mT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.rotation.x = -Math.PI / 2; m.scale.set(1.3, 1, 0.75); m.position.set(7.0, 0.03, 0); autoRuta.add(m); }   // un velo muy tenue que une los dos haces y borra sus bordes   // lo que los faros alumbran adelante
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(8, 3.6), new THREE.MeshBasicMaterial({ map: mT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.rotation.x = -Math.PI / 2; m.scale.set(1.3, 1, 0.75); m.position.set(7.0, 0.03, 0); m.userData.faro = true; autoRuta.add(m); }   // un velo muy tenue que une los dos haces y borra sus bordes   // lo que los faros alumbran adelante
 const lunaLuz = new THREE.DirectionalLight('#7a8ac0', 0.95); lunaLuz.position.set(X0 + 10, 12, -10); lunaLuz.target.position.set(X0, 0, 0); scene.add(lunaLuz, lunaLuz.target);
 
 // cartel de entrada al pueblo, al final de la ruta, con un farolito y avisos pegados
@@ -472,7 +472,7 @@ prop(scene, 'arbusto1', { x: X1 - 9.4, z: 5.4, h: 1.0 });
 prop(scene, 'arbol3', { x: X1 - 12.5, z: -5.2, h: 5.5 });
 semaforo(X1 + 9.8, 3.4);
 // árboles y cercas de la vereda de acá: enmarcan la vista hacia el pueblo
-prop(scene, 'arbol1', { x: X1 - 0.3, z: 4.3, h: 4.8, ry: 2 }); prop(scene, 'arbol2', { x: X1 + 8.3, z: 4.5, h: 4.6, ry: 0.5 });
+prop(scene, 'arbol1', { x: X1 - 11.5, z: 5.2, h: 4.8, ry: 2 });   /* corrido: tapaba la llegada del auto (antes en x −0,3, z 4,3) */ prop(scene, 'arbol2', { x: X1 + 8.3, z: 4.5, h: 4.6, ry: 0.5 });
 moon.position.set(X1 + 9, 14, -43); scene.add(moon);
 // --- profundidad: una calle que sale de frente hacia el pueblo, con la iglesia al fondo (referencia de Belen) ---
 {
@@ -561,6 +561,29 @@ prop(bus, 'sombra_auto', { l: 4.6, ry: Math.PI / 2, y: 0.02 });
 
 const busLight = new THREE.SpotLight('#fff0c8', 25, 14, 0.5, 0.5, 1.2); busLight.position.set(2.3, 0.8, 0); busLight.target.position.set(12, 0, 0); bus.add(busLight, busLight.target);
 const p1 = actor('lobo-ia', X1 + 0.3, 1.9, 0, 0.82); p1.group.visible = false;
+// --- llegada en el sedán azul de la ruta: es el mismo auto (se traslada al pueblo durante el fundido), no una copia ---
+// entra por la calle principal a 9 m/s (la velocidad de la ruta), frena de a poco y se arrima al cordón frente al almacén. Todo por tiempo real.
+const LLEGA = { x0: X1 - 19, x1: X1 - 1, z0: 0.9, z1: 1.85, T: 6 };
+const autoPueblo = { fase: 'ruta', t0: 0, apagadoT: 0, e: 0 };
+const farosLuz = [[farosRuta, farosRuta.intensity], [faroRuta2, faroRuta2.intensity], [rebote, rebote.intensity]];
+function farosAuto(on) {   // solo los faros delanteros (haces, focos y mancha en el piso); las luces traseras no se tocan
+  for (const [l, i0] of farosLuz) l.intensity = on ? i0 : 0;   // intensidad 0 (no visible = false): así no se recompilan los materiales
+  autoRuta.children.forEach((o) => { if (o.userData.faro) o.visible = on; });
+}
+function autoEntra() { if (autoPueblo.fase !== 'ruta') return; if (autoPueblo.directo) return autoEstaciona();   /* toque rápido durante el fundido: no se lo saca de la ruta mientras todavía se ve; aparece ya estacionado */ autoPueblo.fase = 'entrando'; autoPueblo.t0 = clock.getElapsedTime(); autoPueblo.e = 0; autoRuta.position.set(LLEGA.x0, 0, LLEGA.z0); autoRuta.rotation.y = 0; }
+function autoEstaciona() { autoPueblo.fase = 'estacionado'; autoPueblo.apagadoT = clock.getElapsedTime(); autoRuta.position.set(LLEGA.x1, 0, LLEGA.z1); autoRuta.rotation.y = 0; farosAuto(false); }
+const curvaZ = (e) => { const k = Math.min(1, Math.max(0, (e - 0.45) / 0.55)); return { z: LLEGA.z0 + (LLEGA.z1 - LLEGA.z0) * k * k * (3 - 2 * k), dz: (LLEGA.z1 - LLEGA.z0) * 6 * k * (1 - k) / 0.55 }; };
+function autoPuebloTick(t, dt) {
+  if (autoPueblo.fase !== 'entrando') return;
+  const u = Math.min(1, (t - autoPueblo.t0) / LLEGA.T), e = 1 - (1 - u) ** 3;   // frena suave: arranca a 9 m/s y llega a 0 justo en el lugar
+  const px = autoRuta.position.x, pz = autoRuta.position.z, c = curvaZ(e);
+  autoRuta.position.x = LLEGA.x0 + (LLEGA.x1 - LLEGA.x0) * e; autoRuta.position.z = c.z;
+  autoRuta.rotation.y = -Math.atan2(c.dz, LLEGA.x1 - LLEGA.x0);   // apunta hacia donde va: se abre un poco hacia el cordón y se endereza
+  const paso = Math.hypot(autoRuta.position.x - px, autoRuta.position.z - pz), vel = dt > 0 ? paso / dt : 0;
+  for (const r of ruedas) r.rotation.z -= paso / 0.32;
+  autoRuta.position.y = Math.sin(t * 11) * 0.012 * Math.min(1, vel / 9);   // el mismo rebote de la ruta: se apaga con la velocidad
+  if (u >= 1) autoEstaciona();
+}
 
 
 // --- más cosas de las referencias de Belen ---
@@ -577,7 +600,7 @@ function toldo(x, z, w, c1, c2) {
   box(w, 0.25, 0.05, M({ map: t }), x, 2.1, z + 1.2);
 }
 // escarabajo amarillo estacionado
-prop(scene, 'camioneta', { x: X1 - 13, z: -2.7, l: 4.6, ry: -Math.PI / 2 });
+prop(scene, 'camioneta', { x: X1 - 15.5, z: -2.7, l: 4.6, ry: -Math.PI / 2 });
 prop(scene, 'volquete', { x: X1 - 11.8, z: -4.6, l: 2.0 });
 prop(scene, 'tacho_verde', { x: X1 + 0.9, z: -4.3, h: 1.1 });
 prop(scene, 'tacho_rojo', { x: X1 + 1.45, z: -4.4, h: 1.1, ry: 0.3 });
@@ -970,7 +993,7 @@ const shots = {   // dr = hacia dónde se desliza la cámara; dl = hacia dónde 
   portada: { pos: v(XP - 0.6, 1.7, 9.5), look: v(XP + 2.8, 2.6, -3), dr: v(0.25, 0.05, -0.3) },        // pantalla de inicio: el local de noche, desde la calle mojada
   ruta: { pos: v(X0 + 0.2, 5.2, 9.6), look: v(X0 + 0.9, 0.3, -0.8), dr: v(0.9, -0.35, -0.5) },          // elevada, de costado: el auto, la ruta y el bosque oscuro
   ruta2: { pos: v(X0 + 0.3, 1.25, 7.2), look: v(X0 + 0.3, 0.75, 0.9), dr: v(-0.8, 0, -0.8) },        // de costado, a la altura del auto
-  llegada: { pos: v(X1 + 0.4, 6.5, 12), look: v(X1, 0.6, 0.5), dr: v(0, -1.3, -1.6) },
+  llegada: { pos: v(X1 + 2.2, 4.2, 11), look: v(X1 - 2.5, 0.9, 0), dr: v(-0.3, -0.5, -1.0) },   // desde la vereda de acá: el auto entra y se estaciona frente al almacén, el pueblo atrás
   bajada: { pos: v(X1 + 3.9, 2.0, 8.6), look: v(X1 + 3.6, 2.0, -30), dr: v(-0.12, 0.02, -0.4) },       // de atrás: él frente al pueblo, la calle se pierde hacia la iglesia
   ruta3: { pos: v(X0 - 4.5, 1.5, 2.4), look: v(X0 + 14, 1.4, -2.5), dr: v(1.2, 0, -0.3) },
   cartelLejos: { pos: v(STOP - 7, 1.7, -1.2), look: v(STOP, 2.0, CARTEL_Z), dr: v(2.2, 0.15, -1.2), dl: v(0, 0.3, 0), corte: true },   // corte directo desde ruta3: deslizándose, la cámara atravesaba el techo del auto
@@ -1006,10 +1029,10 @@ const steps = [
   C('Villa Madriguera.', 'cartelGrande'),                                                // (ya no lo pone en su lugar ni frena el mundo de golpe: frena solo)
   C('Un pueblo donde los humanos están prohibidos.', 'avisosCerca'),
   // 1. llegada al pueblo
-  C('…', 'llegada', () => { bus.userData.target = X1; }),
-  C('Llegué.', 'bajada', () => { p1.group.visible = true; bus.userData.target = X1 + 22; p1.group.userData.walk = { to: v(X1 + 3.3, 0, 3.6), delay: 0.6, face: Math.PI + 0.08 }; }),
+  C('…', 'llegada', () => { bus.visible = false; }),   /* el remís queda desactivado: llega el sedán azul */
+  C('Llegué.', 'bajada', () => { if (autoPueblo.fase === 'entrando') autoEstaciona(); else if (autoPueblo.fase === 'ruta') autoPueblo.directo = true; p1.group.position.set(X1 - 0.6, 0, 0.15); p1.group.userData.baja = true; p1.group.userData.walk = { via: [v(X1 + 2.1, 0, 0.4)], to: v(X1 + 3.3, 0, 3.6), delay: 0.6, face: Math.PI + 0.08 }; }),
   N('Vos', 'Necesito trabajo. Con lo que traje no duro ni una semana acá.', 'bajada'),
-  N('Vos', 'Trabajar, pasar desapercibido… y buscarla.', 'llegada', () => { bus.userData.target = X1 + 22; }),
+  N('Vos', 'Trabajar, pasar desapercibido… y buscarla.', 'llegada'),   /* el sedán queda estacionado */
   // 2. el local
   C('…', 'localSolo'),
   C('SE BUSCA EMPLEADO. Turno noche.', 'avisoGrande'),
@@ -1099,7 +1122,8 @@ function go(i) {
   // corte directo: la cámara aparece en el punto de partida de la toma (sin deslizarse desde la anterior). Solo cambia la cámara: el mundo sigue igual.
   // cartelGrande: corte directo solo si el cartel todavía está a más de 2 m (toques rápidos); si ya casi llegó, el deslizamiento aprobado
   const corteLejos = shots[s.shot].corteSiLejos && bienv.position.x - STOP > 2;
-  if (!jump && (shots[s.shot].corte || corteLejos) && prev && prev.shot !== s.shot) {
+  const corteAuto = s.shot === 'bajada' && autoPueblo.fase !== 'estacionado';   // toques rápidos: el auto queda estacionado de golpe, así que corte (no deslizamiento)
+  if (!jump && (shots[s.shot].corte || corteLejos || corteAuto) && prev && prev.shot !== s.shot) {
     const sh = shots[s.shot], dx = sh.sigueCartel ? bienv.position.x - STOP : 0;   // si la toma acompaña al cartel, aparece ya corrida hasta donde está él
     camPos.copy(sh.pos); camLook.copy(sh.look); camPos.x += dx; camLook.x += dx; cartelXPrev = bienv.position.x;
   }
@@ -1189,7 +1213,7 @@ px.renderer.setAnimationLoop(() => {
   // fundidos entre escenas
   fade += (fadeTarget - fade) * Math.min(1, dt * 3.2);
   if (fadeTarget === 1 && fade > 0.9) fade = Math.min(1, fade + dt * 2);
-  if (pendingShot && fade > 0.97) { curShot = pendingShot; lightsFor(sceneOf(curShot)); pendingShot = null; const s = shots[curShot]; camPos.copy(s.pos); camLook.copy(s.look); fadeTarget = 0; }
+  if (pendingShot && fade > 0.97) { curShot = pendingShot; if (sceneOf(curShot) === 0) autoEntra(); lightsFor(sceneOf(curShot)); pendingShot = null; const s = shots[curShot]; camPos.copy(s.pos); camLook.copy(s.look); fadeTarget = 0; }
   px.setFade(curShot && shots[curShot].black ? 1 : Math.min(1, Math.max(0, fade)));
   if (typing && typing.n < typing.text.length && fade < 0.5) { typing.n = Math.min(typing.text.length, typing.n + dt * 38); $('line').textContent = typing.text.slice(0, Math.floor(typing.n)); }
   else if (typing) $('line').textContent = typing.text;
@@ -1213,6 +1237,9 @@ px.renderer.setAnimationLoop(() => {
   espejo.position.copy(camera.position); espejo.quaternion.copy(camera.quaternion); espejo.translateZ(-0.6);
   espejo.visible = curShot === 'espejo';
 
+  // el sedán azul en el pueblo
+  autoPuebloTick(t, dt);
+  if (p1.group.userData.baja && autoPueblo.fase === 'estacionado' && t - autoPueblo.apagadoT >= 0.25) { p1.group.visible = true; p1.group.userData.baja = false; }   // baja después de que se apagan los faros
   // micro
   if (bus.userData.target !== undefined) {
     const d = bus.userData.target - bus.position.x;
@@ -1302,7 +1329,9 @@ px.renderer.setAnimationLoop(() => {
   [p1, p2, p4].forEach((p) => {
     const w = p.group.userData.walk; if (!w) return;
     if (lt < w.delay) return;
-    const d = w.to.clone().sub(p.group.position); d.y = 0;
+    const dest = w.via?.length ? w.via[0] : w.to;   // via: puntos intermedios (rodear el auto)
+    const d = dest.clone().sub(p.group.position); d.y = 0;
+    if (d.length() < 0.03 && w.via?.length) { w.via.shift(); return; }
     if (d.length() < 0.03) { p.group.rotation.y = w.face ?? 0.3; p.group.position.y = 0; p.group.userData.walk = null; p.setMode?.('idle'); return; }
     p.setMode?.('walk');
     p.group.position.add(d.clampLength(0, dt * 1.1));
