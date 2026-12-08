@@ -78,6 +78,55 @@ box(2.3, 4, 0.25, frente(2.3, 4), -2.85, 2, 0); box(12.3, 4, 0.25, frente(12.3, 
 box(3.4, 1.15, 0.25, frente(3.4, 1.15), 0, 0.575, 0); box(3.4, 1.5, 0.25, frente(3.4, 1.5), 0, 3.25, 0);
 zocalo(2.1, -2.85, 0.14, 0); zocalo(2.55, 3.1, 0.14, 0);                 // pared del frente, a los lados del mostrador
 zocalo(6, -3.88, 3, Math.PI / 2); zocalo(6, 4.38, 3, -Math.PI / 2);     // costados
+// --- el salón (referencia de Belen): piso a cuadros, estante con frascos, cuadro de empanada, pizarrón y una mesa con mantel ---
+{
+  const tt = (w, h, draw) => { const t = textTexture(w, h, draw); t.magFilter = t.minFilter = THREE.NearestFilter; return t; };
+  // piso de baldosas a cuadros, gastado
+  const cuad = tt(32, 32, (g) => { for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { g.fillStyle = (x + y) % 2 ? '#2a2420' : '#b8aa90'; g.fillRect(x * 16, y * 16, 16, 16); }
+    for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(${i % 2 ? '60,44,30' : '210,196,170'},${0.08 + (i % 5) * 0.03})`; g.fillRect((i * 37) % 32, (i * 53) % 32, 1 + (i % 3), 1); } });
+  cuad.wrapS = cuad.wrapT = THREE.RepeatWrapping; cuad.repeat.set(22, 7.33);
+  plane(18, 6, M({ map: cuad, color: '#c8b8a0' }), 5, 0.004, 3, -Math.PI / 2);
+  // el salón es angosto: dos tabiques cortos a los costados de la ventanilla enmarcan la vista (como en la referencia)
+  const TZ0 = 0.13, TZ1 = 2.1, TL = TZ1 - TZ0, tzc = (TZ0 + TZ1) / 2;
+  [-2.45, 2.45].forEach((x) => { box(0.16, 4, TL, azul(TL, 4), x, 2, tzc); zocalo(TL, x - Math.sign(x) * 0.09, tzc, x < 0 ? Math.PI / 2 : -Math.PI / 2);
+    box(0.24, 4, 0.12, psx(PSX.moldura_madera, 1, 2, '#5a4434'), x, 2, TZ1); });                     // canto de madera
+  // tabique izquierdo: estante con frascos y cuadro de una empanada
+  const izq = -2.36;
+  box(0.26, 0.05, 1.3, psx(PSX.madera_oscura, 1, 0.2, '#7a5a40'), izq + 0.13, 2.75, 1.0);
+  [0.5, 1.5].forEach((z) => box(0.2, 0.22, 0.04, M({ color: '#2a2018' }), izq + 0.1, 2.63, z));
+  [['#6a7a4a', '#a8783a'], ['#8a6a3a', '#c8a060'], ['#5a6a5a', '#b89048']].forEach(([vid, tapa], i) => {
+    const z = 0.55 + i * 0.42, h = 0.28 + (i % 2) * 0.05;
+    const f = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, h, 8), M({ color: vid })); f.position.set(izq + 0.13, 2.78 + h / 2, z); scene.add(f);
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.05, 8), M({ color: tapa })); t.position.set(izq + 0.13, 2.8 + h, z); scene.add(t);
+  });
+  const cuadro = tt(32, 40, (g) => { g.fillStyle = '#6a1a14'; g.fillRect(0, 0, 32, 40); g.fillStyle = '#3a0e0a'; g.fillRect(2, 2, 28, 36);
+    g.fillStyle = '#c8903c'; g.beginPath(); g.ellipse(16, 22, 11, 7, -0.4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#e0b058'; g.beginPath(); g.ellipse(14, 20, 8, 4, -0.4, Math.PI, Math.PI * 2); g.fill();
+    g.strokeStyle = '#8a5a24'; g.lineWidth = 1; for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(7 + i * 3, 15 + i * 1.6); g.lineTo(9 + i * 3, 13 + i * 1.6); g.stroke(); } });
+  plane(0.72, 0.9, M({ map: cuadro }), izq + 0.01, 1.95, 1.05, 0, Math.PI / 2);
+  // tabique derecho: pizarrón con el menú y los precios, escrito a tiza
+  const der = 2.36;
+  const piz = tt(64, 96, (g) => { g.fillStyle = '#5a3a22'; g.fillRect(0, 0, 64, 96); g.fillStyle = '#1e2620'; g.fillRect(4, 4, 56, 88);
+    for (let i = 0; i < 50; i++) { g.fillStyle = 'rgba(200,210,200,.05)'; g.fillRect((i * 29) % 52 + 4, (i * 41) % 84 + 4, 7, 2); }
+    g.fillStyle = '#d8d4c4'; g.textAlign = 'center'; g.font = 'bold 9px monospace'; g.fillText('EMPANADAS', 32, 16);
+    g.fillStyle = '#e8c070'; g.font = 'bold 8px monospace'; g.fillText('$900 c/u', 32, 26);
+    g.fillStyle = '#d8d4c4'; g.font = '7px monospace'; g.textAlign = 'left';
+    ['Carne', 'J. y queso', 'Cebolla', 'Verdura'].forEach((t, i) => g.fillText('· ' + t, 9, 37 + i * 8));
+    g.fillRect(12, 69, 40, 1);
+    ['Gaseosa $1500', 'Agua    $1000', 'Cerveza $2500'].forEach((t, i) => g.fillText(t, 8, 78 + i * 7)); });
+  plane(1.15, 1.72, M({ map: piz }), der - 0.01, 2.2, 1.1, 0, -Math.PI / 2);
+  // mesa con mantel a cuadros rojos y una silla, en el rincón
+  const mantel = tt(16, 16, (g) => { for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = (x + y) % 2 ? '#e8dcc8' : '#9a2a22'; g.fillRect(x * 4, y * 4, 4, 4); }
+    g.fillStyle = 'rgba(160,60,50,.5)'; for (let i = 0; i < 4; i++) { g.fillRect(i * 4, 0, 4, 16); } });
+  mantel.wrapS = mantel.wrapT = THREE.RepeatWrapping; mantel.repeat.set(3, 3);
+  const mx = -3.25, mz = 4.15;
+  box(1.0, 0.04, 0.9, M({ map: mantel }), mx, 0.78, mz);
+  [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([a, b]) => { const c = box(a ? 0.02 : 1.0, 0.28, b ? 0.02 : 0.9, M({ map: mantel }), mx + a * 0.5, 0.64, mz + b * 0.45); });
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => box(0.05, 0.76, 0.05, psx(PSX.madera_oscura, 0.2, 1, '#5a4030'), mx + a * 0.42, 0.38, mz + b * 0.38));
+  prop(scene, "silla", { x: mx + 0.05, z: mz - 0.72, h: 1.0, ry: 0 });
+  // luz cálida tenue que baña las paredes del salón (la principal sigue siendo la lámpara de la ventanilla)
+  const relleno = new THREE.PointLight('#ffb070', 2.2, 7, 1.6); relleno.position.set(0, 3.2, 3.0); scene.add(relleno);
+}
 box(3.5, 0.08, 0.5, M({ color: '#3a3634', metalness: 0.4, roughness: 0.6 }), 0, 1.15, 0.05);  // repisa de la ventanilla
 [-1.72, 1.72].forEach((x) => box(0.08, 1.4, 0.3, M({ color: '#3e3a38' }), x, 1.85, 0));
 box(3.5, 0.08, 0.3, M({ color: '#3e3a38' }), 0, 2.52, 0);
@@ -87,7 +136,7 @@ const lista = textTexture(80, 40, (g) => {
   g.fillStyle = '#1a1210'; g.fillRect(0, 0, 80, 40); g.fillStyle = '#e8b04a'; g.font = 'bold 7px monospace'; g.fillText('EMPANADAS  $900', 3, 9);
   g.fillStyle = '#e8dcc4'; g.font = '6px monospace'; ['GASEOSA     $1500', 'AGUA        $1000', 'CERVEZA     $2500'].forEach((t, i) => g.fillText(t, 3, 19 + i * 8));
 });
-plane(1.6, 0.8, M({ map: lista, emissive: '#ffffff', emissiveMap: lista, emissiveIntensity: 0.6 }), -2.85, 3.05, 0.14);
+// (los precios ahora están en el pizarrón del salón)
 // mostrador con la VITRINA debajo de la ventanilla
 box(3.6, 1.05, 0.9, psx(PSX.madera_oscura, 2.4, 1, '#6a5446'), 0, 0.525, 0.6);   // mostrador de madera oscura
 plane(3.5, 0.82, psx(PSX.zocalo_madera, 3, 0.8, '#8a6a52'), 0, 0.55, 1.052);                 // frente con paneles
@@ -291,7 +340,7 @@ const VIEWS = {
   afuera: { pos: v3(0, 2.7, -9.5), look: v3(0, 1.7, 0), vel: 0.6 },
   calle: { pos: v3(0, 2.0, -2.5), look: v3(0, 3.5, -16), vel: 3 },   // (solo para probar)
   frente: { pos: v3(1, 2.2, -12), look: v3(1, 4.5, 0), vel: 3 },   // (solo para probar)
-  ventana: { pos: v3(0, 2.3, 3.3), look: v3(0, 1.35, -0.6) },
+  ventana: { pos: v3(0, 2.05, 4.6), look: v3(0, 1.62, -0.6), fov: 56 },        // de lejos: se ve el salón entero, con la ventanilla al medio
   jefe: { pos: v3(-0.4, 2.2, 4.6), look: v3(-3.0, 1.9, 2.5), vel: 1.2 },
   cocina: { pos: v3(0.4, 2.45, 0.45), look: v3(0.4, 1.2, 6.0) },
   mesadaV: { pos: v3(0.1, 1.95, ZK - 0.85), look: v3(0.1, MY, ZK + 0.2), vel: 3.5 },
@@ -901,6 +950,7 @@ px.renderer.setAnimationLoop(() => {
   let dy = td.yaw - camYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
   camYaw += dy * Math.min(1, dt * vv * 1.15); camPitch += (td.pitch - camPitch) * Math.min(1, dt * vv * 1.15);
   camera.position.copy(camPos); camera.position.y += Math.sin(t * 0.8) * 0.01;
+  { const f = V.fov ?? 48; if (Math.abs(camera.fov - f) > 0.05) { camera.fov += (f - camera.fov) * Math.min(1, dt * vv); camera.updateProjectionMatrix(); } }
   camera.lookAt(camera.position.x + Math.sin(camYaw) * Math.cos(camPitch), camera.position.y + Math.sin(camPitch), camera.position.z + Math.cos(camYaw) * Math.cos(camPitch));
   // horno
   for (const h of S.horno) h.t += dt;
