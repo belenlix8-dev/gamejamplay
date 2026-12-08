@@ -307,8 +307,12 @@ const rebote = new THREE.PointLight('#ffe0b0', 1.6, 7, 1.8); rebote.position.set
   const az2 = new THREE.PointLight('#6a7eb8', 1.4, R3 ? 2.4 : 4, 1.5); az2.position.set(0.4, R3 ? 0.95 : 1.0, R3 ? 2.0 : 2.7); autoRuta.add(az2);   // relleno bajo: puertas y ruedas
   autoRuta.userData.az = az; autoRuta.userData.az2 = az2;
   if (R3) { const az3 = new THREE.PointLight('#5a6ea8', 0.7, 1.5, 2); az3.position.set(0, 0.45, 1.55); autoRuta.add(az3); autoRuta.userData.az3 = az3; }   // v3: muy tenue y bajo: despega las ruedas de la carrocería
-  [-0.6, 0.6].forEach((z) => { const t = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.09, 0.22), glow('#8e1c14')); t.position.set(-2.26, 0.74, z); autoRuta.add(t); });
-  const roja = new THREE.PointLight('#d02a1a', 0.35, 1.6, 1.8); roja.position.set(-2.6, 0.7, 0); autoRuta.add(roja); }
+  // luces traseras: una lámina roja apenas encendida sobre cada óptica del modelo (medidas sobre el modelo: 34 × 17 cm, centro a 1,03 m de altura)
+  // la luz SE SUMA al dibujo de la óptica (no lo tapa): rojo apagado, más fuerte al centro y que se apaga hacia los bordes
+  const brilloT = textTexture(32, 16, (g) => { g.save(); g.scale(2, 1); const gr = g.createRadialGradient(8, 8, 0, 8, 8, 8.5); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.6, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 16, 16); g.restore(); });
+  const matTrasera = new THREE.MeshBasicMaterial({ color: '#4a1410', map: brilloT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  [-0.55, 0.635].forEach((z) => { const t = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.17), matTrasera); t.rotation.y = -Math.PI / 2; t.position.set(-2.252, 1.03, z); autoRuta.add(t); });   // las ópticas del modelo no están centradas: medidas una por una
+  const roja = new THREE.PointLight('#a83020', 0.15, 1.2, 2); roja.position.set(-2.45, 1.0, 0); autoRuta.add(roja); }   // reflejo rojo chiquito, sin mancha en el asfalto
 { // una mancha chica y gradual de luz sobre el pavimento, delante del auto (va con él)
   const mT = textTexture(64, 32, (g) => { g.save(); g.scale(2, 1); const gr = g.createRadialGradient(10, 16, 0, 15, 16, 16); gr.addColorStop(0, 'rgba(255,230,180,.10)'); gr.addColorStop(0.55, 'rgba(255,222,165,.05)'); gr.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); g.restore(); });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(8, 3.6), new THREE.MeshBasicMaterial({ map: mT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.rotation.x = -Math.PI / 2; m.scale.set(1.3, 1, 0.75); m.position.set(7.0, 0.03, 0); autoRuta.add(m); }   // un velo muy tenue que une los dos haces y borra sus bordes   // lo que los faros alumbran adelante
