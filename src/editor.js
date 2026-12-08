@@ -9,7 +9,7 @@
 //  - resetAmbiente(): vuelve a poner niebla y luz ambiente de la escena (lo llama al cambiar de toma)
 //  - devuelve { tick() } — llamarlo cada cuadro, justo antes de dibujar
 
-export function crearEditor({ THREE, scene, camera, stage, shots, getShot, resetAmbiente, hemi, amb, clave = 'repulgue_editor_v1' }) {
+export function crearEditor({ THREE, scene, camera, stage, shots, getShot, resetAmbiente, hemi, amb, clave = 'repulgue_editor_v1', preset = null }) {
   const $ = (s, el = document) => el.querySelector(s);
   const V = (a) => new THREE.Vector3().fromArray(a), A = (v) => v.toArray().map((n) => +n.toFixed(3));
   let datos = {}; try { datos = JSON.parse(localStorage.getItem(clave)) || {}; } catch (e) {}
@@ -21,6 +21,7 @@ export function crearEditor({ THREE, scene, camera, stage, shots, getShot, reset
   const luces = []; scene.traverse((o) => { if (o.isLight && !o.isAmbientLight && !o.isHemisphereLight) luces.push(o); });
   const idLuz = (l) => 'L' + luces.indexOf(l);
   const luzDe = (id) => luces[+id.slice(1)];
+  if (preset) { const pr = preset(idLuz); for (const [n, d] of Object.entries(pr)) if (!datos[n]) datos[n] = d; }   // propuesta inicial (lo guardado manda)
   const idObj = (o) => 'O' + scene.children.indexOf(o);
   const objDe = (id) => scene.children[+id.slice(1)];
   const nombreLuz = (l) => { const t = l.isSpotLight ? 'Foco' : l.isPointLight ? 'Luz' : l.isDirectionalLight ? 'Luna/sol' : 'Luz'; return `${t} ${idLuz(l).slice(1)} · #${l.color.getHexString()}`; };

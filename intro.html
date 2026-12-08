@@ -209,7 +209,9 @@ function charcoLuz(x, z, r = 2.5, y = 0.14) { return plane(r * 2, r * 2, new THR
 const X0 = -200;
 const rutaTex = TEX.asfalto().clone(); rutaTex.needsUpdate = true; rutaTex.repeat.set(20, 1);
 // --- RUTA v2 (mejora visual; la versión anterior quedó en git): asfalto de PSX Horror Textures, banquinas de tierra y pasto con textura ---
-const scrollRuta = [];                                   // texturas que se corren con la velocidad del auto: [textura, metros por repetición]
+const scrollRuta = [];
+// PRUEBA RUTA v3: solo se ve con el modo editor prendido, hasta que Belen la apruebe (la v2.1 queda como está para todos)
+const R3 = (() => { try { return !!JSON.parse(localStorage.getItem('repulgue_cfg') || '{}').editor; } catch (e) { return false; } })();                                   // texturas que se corren con la velocidad del auto: [textura, metros por repetición]
 const tlR = new THREE.TextureLoader();
 const psxR = (url, rx, ry, color, m) => { const t = tlR.load(url); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.NearestFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); if (m) scrollRuta.push([t, m]); return M({ map: t, color }); };
 const rutaMat = psxR(PSX.asfalto, 30, 1.75, '#6a6a72', 4);                       // gris apagado, sin brillo
@@ -217,6 +219,11 @@ plane(120, 7, rutaMat, X0, 0.01, 0, -Math.PI / 2);
 const rutaPatch = textTexture(64, 16, (g) => {
   for (let i = 0; i < 14; i++) { g.fillStyle = `rgba(${i % 2 ? '8,8,12' : '84,82,86'},${i % 2 ? 0.16 + (i % 3) * 0.06 : 0.1})`; g.fillRect((i * 29) % 60, (i * 11) % 13, 5 + (i % 4) * 3, 2 + (i % 3)); }   // parches de bacheo, más claros y más oscuros
   for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(${i % 3 ? '10,10,14' : '80,80,84'},${0.22 + (i % 4) * 0.05})`; g.fillRect((i * 23) % 64, (i * 7) % 16, 2 + (i % 5) * 2, 1); }                // grietas finas y manchas de aceite
+  if (R3) {
+    for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(6,6,10,${0.2 + (i % 3) * 0.07})`; g.fillRect((i * 37) % 56, (i * 5) % 10, 10 + (i % 3) * 6, 5 + (i % 2) * 2); }   // zonas más oscuras: asfalto nuevo o mojado
+    g.fillStyle = "rgba(120,118,122,.1)"; g.fillRect(0, 3, 64, 2); g.fillRect(0, 11, 64, 2);                                                                       // huellas de las ruedas, gastadas y más claras
+    for (let i = 0; i < 18; i++) { g.fillStyle = `rgba(4,4,8,${0.25 + (i % 3) * 0.08})`; g.fillRect((i * 41 + 7) % 64, (i * 9 + 2) % 16, 1 + (i % 2), 1); }           // agujeritos y gotas de aceite
+  }
 });
 rutaPatch.wrapS = THREE.RepeatWrapping; rutaPatch.repeat.set(4, 1); rutaPatch.magFilter = THREE.NearestFilter; scrollRuta.push([rutaPatch, 30]);
 plane(120, 6.6, new THREE.MeshLambertMaterial({ map: rutaPatch, transparent: true, depthWrite: false }), X0, 0.012, 0, -Math.PI / 2);   // parches y grietas sutiles
@@ -227,7 +234,7 @@ plane(120, 6.6, new THREE.MeshLambertMaterial({ map: rutaPatch, transparent: tru
 });
 const lineasTex = textTexture(64, 4, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 64, 4); g.fillStyle = '#e8d070'; g.fillRect(0, 1, 32, 2); });
 lineasTex.wrapS = THREE.RepeatWrapping; lineasTex.repeat.set(30, 1);
-const lineas = plane(120, 0.15, new THREE.MeshLambertMaterial({ color: '#c0a850', map: lineasTex, transparent: true, alphaMap: lineasTex }), X0, 0.02, -0.2, -Math.PI / 2);   // amarillas, pero sin brillar solas: las alumbran los faros
+const lineas = plane(120, 0.15, new THREE.MeshLambertMaterial({ color: R3 ? '#6a5a2c' : '#c0a850', map: lineasTex, transparent: true, alphaMap: lineasTex }), X0, 0.02, -0.2, -Math.PI / 2);   // amarillas, pero sin brillar solas: las alumbran los faros
 { const pT = textTexture(32, 32, (g) => { g.fillStyle = '#26321f'; g.fillRect(0, 0, 32, 32); for (let i = 0; i < 160; i++) { g.fillStyle = ['#1c2618', '#2e3c24', '#34422a', '#202a1a'][i % 4]; g.fillRect((i * 13) % 32, (i * 29) % 32, 1 + (i % 2), 2 + (i % 3)); } });
   pT.wrapS = pT.wrapT = THREE.RepeatWrapping; pT.magFilter = THREE.NearestFilter; pT.repeat.set(60, 15); scrollRuta.push([pT, 2]);
   [-1, 1].forEach((sd) => plane(120, 30, M({ map: pT }), X0, 0, sd * 19.8, -Math.PI / 2)); }   // pasto
@@ -237,7 +244,7 @@ const tiposArbol = ['arbol1', 'arbol2', 'arbol3', 'arbusto1', 'arbol1', 'arbusto
 for (let i = 0; i < 26; i++) {
   const lado = i % 2 ? 1 : -1, z = lado * ((lado < 0 ? 7.5 : 6.2) + (i * 37 % 11) * 0.9);
   const tipo = lado > 0 ? (i % 4 ? 'arbusto1' : 'arbusto2') : tiposArbol[i % tiposArbol.length];   // del lado de la cámara, solo arbustos (no tapan el auto)
-  const g = prop(scene, tipo, { x: X0 - 50 + i * 4.2, z, h: tipo.startsWith('arbusto') ? 1.2 : 4 + (i % 3), tint: lado > 0 ? '#1a201a' : '#2a3628' });
+  const g = prop(scene, tipo, { x: X0 - 50 + i * 4.2, z, h: tipo.startsWith('arbusto') ? 1.2 : 4 + (i % 3), tint: lado > 0 ? '#1a201a' : R3 ? '#1e2820' : '#2a3628' });
   pasan.push(g);
 }
 // bosque de fondo a los dos lados (pinos de StarkCrafts): varias filas, cada vez más lejos y más oscuros
@@ -246,7 +253,7 @@ for (let fila = 0; fila < 4; fila++) for (let i = 0; i < 22; i++) for (const lad
   const k = (i * 7 + fila * 13 + (lado > 0 ? 5 : 0)) % 17;
   if (lado < 0 && fila < 2 && (i + fila * 3) % 7 === 3) continue;            // claros entre grupos: el bosque no es una pared pareja
   const z = lado * ((lado > 0 ? 15 : 10) + fila * 5.5 + (k % 5) * 0.9), x = X0 - 55 + i * 5 + (k % 3) * 1.6 + fila * 1.3;
-  pasan.push(prop(scene, 'pino' + (1 + (k % 4)), { x: x + (k % 2 ? 0.8 : -0.6) * (fila + 1), z: z + ((i * 5) % 3 - 1) * 1.1, h: 5 + (k % 7) * 1.1 + fila * 1.2, ry: k, tint: lado > 0 ? ['#141a16', '#1c2420', '#242e2a'][fila] : ['#1a221e', '#303c44', '#465462', '#5a6a7e'][fila] }));   // lo cercano oscuro, lo lejano más azulado y lavado por la niebla
+  pasan.push(prop(scene, 'pino' + (1 + (k % 4)), { x: x + (k % 2 ? 0.8 : -0.6) * (fila + 1), z: z + ((i * 5) % 3 - 1) * 1.1, h: 5 + (k % 7) * 1.1 + fila * 1.2, ry: k, tint: lado > 0 ? ['#141a16', '#1c2420', '#242e2a'][fila] : (R3 ? ['#161e1a', '#34424e', '#4c5c70', '#62748c'] : ['#1a221e', '#303c44', '#465462', '#5a6a7e'])[fila] }));   // lo cercano oscuro, lo lejano más azulado y lavado por la niebla
 }
 // alguna construcción apenas visible entre los árboles del fondo: un galpón, una casa con una ventana tenue, un tanque de agua
 [[X0 - 40, -27, 'casa3', 6, 0.3], [X0 + 5, -31, 'casa8', 7, -0.2], [X0 + 38, -26, 'casa1', 6, 0.5]].forEach(([x, z, n, l, ry], i) => {
@@ -258,7 +265,7 @@ for (let fila = 0; fila < 4; fila++) for (let i = 0; i < 22; i++) for (const lad
   const tm = M({ color: '#1a1c24' }); const t = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 2, 8), tm); t.position.y = 7; g.add(t);
   [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]].forEach(([a, b]) => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 6, 0.12), tm); p.position.set(a, 3, b); g.add(p); }); }
 for (let i = 0; i < 14; i++) { const poste = box(0.1, 1.0, 0.1, M({ color: '#4a3e32' }), X0 - 50 + i * 8, 0.5, 5.0); poste.rotation.z = ((i * 7) % 5 - 2) * 0.05; pasan.push(poste); }
-for (let i = 0; i < 28; i++) pasan.push(prop(scene, 'guardarrail', { x: X0 - 55 + i * 4, z: -4.9, l: 4.05, tint: i % 3 ? '#6a6a6e' : '#7a6a5e' }));   // apagado y con algún tramo oxidado
+for (let i = 0; i < 28; i++) pasan.push(prop(scene, 'guardarrail', { x: X0 - 55 + i * 4, z: -4.9, l: 4.05, tint: R3 ? ['#5e6268', '#74787e', '#6a5a4c', '#585c62', '#6c7076'][i % 5] : i % 3 ? '#6a6a6e' : '#7a6a5e' }));   // apagado y con algún tramo oxidado
 // montañas a lo lejos y la luna
 for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.ConeGeometry(9 + i % 3 * 3, 6 + i % 2 * 3, 5), M({ color: '#1c2236', fog: false })); m.position.set(X0 - 40 + i * 17, 2.5, -34); scene.add(m); }
 const luna0 = new THREE.Mesh(new THREE.CircleGeometry(2.2, 14), new THREE.MeshBasicMaterial({ color: '#c8d8d4', fog: false })); luna0.position.set(X0 + 10, 10, -30); scene.add(luna0);
@@ -282,6 +289,7 @@ const rebote = new THREE.PointLight('#ffe0b0', 1.6, 7, 1.8); rebote.position.set
 // el auto: una luz azul tenue de arriba para que se lea la carrocería, y dos luces traseras rojas
 { const az = new THREE.PointLight('#7a90c8', 3.2, 6.5, 1.4); az.position.set(0.1, 2.6, 2.1); autoRuta.add(az);   // de arriba y del lado de la cámara: capó, puertas y ventanas
   const az2 = new THREE.PointLight('#6a7eb8', 1.4, 4, 1.5); az2.position.set(0.4, 1.0, 2.7); autoRuta.add(az2);   // relleno bajo: puertas y ruedas
+  autoRuta.userData.az = az; autoRuta.userData.az2 = az2;
   [-0.6, 0.6].forEach((z) => { const t = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.09, 0.22), glow('#8e1c14')); t.position.set(-2.26, 0.74, z); autoRuta.add(t); });
   const roja = new THREE.PointLight('#d02a1a', 0.35, 1.6, 1.8); roja.position.set(-2.6, 0.7, 0); autoRuta.add(roja); }
 { // una mancha chica y gradual de luz sobre el pavimento, delante del auto (va con él)
@@ -1115,7 +1123,13 @@ const clock = new THREE.Clock();
 let started = false;
 // modo editor: se prende en Opciones; cada toma guarda sus propios ajustes
 let editor = null;
-const prenderEditor = () => { if (!editor) editor = crearEditor({ THREE, scene, camera, stage: $('stage'), shots, getShot: () => curShot, resetAmbiente: () => { litScene = null; if (curShot) lightsFor(sceneOf(curShot)); }, hemi: hemiG, amb: ambG }); };
+// propuesta de luces para la ruta v3: el editor la carga como punto de partida (no toca lo que Belen ya guardó)
+const presetRuta3 = (idLuz) => { const l = {}; const ud = autoRuta.userData;
+  l[idLuz(ud.az)] = { i: 4.2 }; l[idLuz(ud.az2)] = { i: 2.0 };                                     // auto: un poco más de azul tenue
+  [farosRuta, faroRuta2].forEach((f) => (l[idLuz(f)] = { i: 60, a: 0.33, pen: 0.82 }));            // faros: centro algo más fuerte, borde suave
+  const t = { luces: l, amb: { near: 11, far: 44, fc: '#162240', hi: 0.75, hc: '#506498' } };      // niebla y cielo: separa cerca y lejos
+  return { ruta: t, ruta2: JSON.parse(JSON.stringify(t)), ruta3: JSON.parse(JSON.stringify(t)) }; };
+const prenderEditor = () => { if (!editor) editor = crearEditor({ THREE, scene, camera, stage: $('stage'), shots, getShot: () => curShot, preset: presetRuta3, resetAmbiente: () => { litScene = null; if (curShot) lightsFor(sceneOf(curShot)); }, hemi: hemiG, amb: ambG }); };
 if (CFG.editor) prenderEditor();
 px.renderer.setAnimationLoop(() => {
   const t = clock.getElapsedTime(), lt = t - t0, dt = Math.min(0.1, t - (window._lastT ?? t)); window._lastT = t;
