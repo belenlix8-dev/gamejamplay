@@ -351,7 +351,7 @@ let view = 'afuera';
 const camPos = VIEWS.afuera.pos.clone();
 const dirDe = (V) => { const d = V.look.clone().sub(V.pos); return { yaw: Math.atan2(d.x, d.z), pitch: Math.atan2(d.y, Math.hypot(d.x, d.z)) }; };
 let camYaw = dirDe(VIEWS.afuera).yaw, camPitch = dirDe(VIEWS.afuera).pitch;
-function goView(v) { view = v; if (v !== 'ventana' && !onNext) $('talk').style.display = 'none'; emit('view:' + v); refreshHot(); }
+function goView(v) { view = v; $('ticket').classList.toggle('mini', v !== 'ventana'); if (v !== 'ventana' && !onNext && $('talk').style.display === 'block') cerrarTalk(); emit('view:' + v); refreshHot(); }
 
 // ================== interfaz ==================
 const $ = (id) => document.getElementById(id);
@@ -723,7 +723,7 @@ function openCompu() {
 // ================== clientes ==================
 const CLIENTES = [   // noche 1: 6 clientes (como el día 1 de That's not my Neighbor o Papers, Please), con tiempo libre entre medio
   { id: 'ernesto', nombre: 'Ernesto', pedido: { cebolla: 2, cola: 1 }, paciencia: Infinity,
-    hola: 'Buenas noches… ¿Usted es nuevo? No me acuerdo de su olor.', pide: 'Deme dos de cebolla y una cola.',
+    hola: 'Buenas noches. ¿Usted es nuevo? No recuerdo su olor.', pide: 'Dos de cebolla y una cola.',
     gracias: 'Gracias. Muy… prolijo el repulgue.', pista: 'Ernesto dice que no se acuerda de mi olor. Acá se fijan en el olor de todos.', mal: 'Esto no es lo que pedí. Pero bueno, sos nuevo.' },
   { id: 'perro-ia', nombre: 'Comisario Benítez', pedido: { jyq: 2, agua: 1 }, paciencia: 80,
     hola: 'Buenas. Ronda de rutina.', pide: 'Dos de jamón y queso y un agua. Y míreme a los ojos.',
@@ -753,13 +753,14 @@ function nuevoCliente() {
 function mirarCamara(g) { g.rotation.y = Math.atan2(camera.position.x - g.position.x, camera.position.z - g.position.z); }
 function clienteEnVentana() {
   cliente.estado = 'ventana'; mirarCamara(cliente.inst.group);
+  // momento 1: la charla (solo el diálogo de abajo). Momento 2: se va el diálogo y queda la tarjeta con el pedido.
   if (cliente.d.misterioso) decir(cliente.d.nombre, cliente.d.hola, opcionesCliente());   // los raros hay que sacarles el pedido
-  else { cliente.preguntado = true; mostrarTicket(); decir(cliente.d.nombre, `${cliente.d.hola} ${cliente.d.pide}`, [], null, 6500); }
+  else decir(cliente.d.nombre, cliente.d.hola, [], () => decir(cliente.d.nombre, cliente.d.pide, [], () => pasarAlPedido()));
   emit('cliente:ventana');
 }
 function opcionesCliente() {
   const o = [];
-  if (!cliente.preguntado) o.push(['¿Qué va a llevar?', () => { cliente.preguntado = true; mostrarTicket(); decir(cliente.d.nombre, cliente.d.pide, [], null, 6500); emit('preguntar'); }]);
+  if (!cliente.preguntado) o.push(['¿Qué va a llevar?', () => { emit('preguntar'); decir(cliente.d.nombre, cliente.d.pide, [], () => pasarAlPedido()); }]);
   else {
     if (!cliente.espero) o.push(['Espere un momentito', () => { cliente.espero = true; cliente.paciencia += 40; decir(cliente.d.nombre, 'Bueno… pero no tarde mucho.', opcionesCliente()); emit('esperar'); }]);
     o.push(['No hay de eso', () => {
@@ -772,18 +773,22 @@ function opcionesCliente() {
   }
   return o;
 }
+function pasarAlPedido() { cliente.preguntado = true; $('talk').style.display = 'none'; mostrarTicket(); emit('pedido'); }
 function mostrarTicket() {
+  if (!cliente || cliente.estado !== 'ventana') return;
+  if ($('talk').style.display === 'block') { cliente.ticketPend = true; return; }   // un solo panel por vez: espera a que termine la charla
+  cliente.ticketPend = false;
   $('ticket').style.display = 'block';
-  $('ticketList').innerHTML = `<b>${cliente.d.nombre}</b><br>` + Object.entries(cliente.pedido).map(([k, n]) => `${n}× ${nombre(k)}`).join('<br>');
+  $('ticketList').innerHTML = Object.entries(cliente.pedido).map(([k, n]) => `<div class="it">${n}× ${nombre(k)}</div>`).join('');
   const ops = $('ticketOps'); ops.innerHTML = '';
-  if (!cliente.espero) { const b = document.createElement('button'); b.textContent = '✋ Que espere'; b.onclick = (e) => { e.stopPropagation(); cliente.espero = true; cliente.paciencia += 40; decir(cliente.d.nombre, 'Bueno… pero no tarde mucho.', [], null, 2500); mostrarTicket(); emit('esperar'); }; ops.appendChild(b); }
+  if (!cliente.espero) { const b = document.createElement('button'); b.textContent = '⏱ Que espere'; b.onclick = (e) => { e.stopPropagation(); cliente.espero = true; cliente.paciencia += 40; decir(cliente.d.nombre, 'Bueno… pero no tarde mucho.', [], null, 2200); emit('esperar'); }; ops.appendChild(b); }
   const nh = document.createElement('button'); nh.textContent = '🚫 No hay'; nh.onclick = (e) => {
     e.stopPropagation();
     const falta = Object.keys(cliente.pedido).filter((k) => SABORES[k] && !S.vitrina[k] && !(S.bandeja[k] >= cliente.pedido[k]));
-    if (!falta.length) return decir(cliente.d.nombre, '¿Cómo que no? Si lo veo desde acá.', [], null, 2500);
+    if (!falta.length) return decir(cliente.d.nombre, '¿Cómo que no? Si lo veo desde acá.', [], null, 2200);
     falta.forEach((k) => delete cliente.pedido[k]);
     if (!Object.keys(cliente.pedido).length) { $('ticket').style.display = 'none'; decir(cliente.d.nombre, 'Entonces nada. Chau.', [], null, 2500); return irse(false); }
-    mostrarTicket(); decir(cliente.d.nombre, 'Ufa. Bueno, entonces lo otro nomás.', [], null, 2500);
+    decir(cliente.d.nombre, 'Ufa. Bueno, entonces lo otro nomás.', [], null, 2200);
   }; ops.appendChild(nh);
 }
 $('deliver').onclick = () => {
@@ -850,13 +855,15 @@ function finDelTurno() {
 let onNext = null, locked = true;
 let talkTimer = null;
 function decir(who, text, opts = [], next = null, ms = 0) {   // ms: se borra sola (la charla es en el momento)
-  clearTimeout(talkTimer); if (ms) talkTimer = setTimeout(() => { if (!onNext) $('talk').style.display = 'none'; }, ms);
+  clearTimeout(talkTimer); if (ms) talkTimer = setTimeout(() => { if (!onNext) cerrarTalk(); }, ms);
+  if ($('ticket').style.display === 'block' && cliente) { $('ticket').style.display = 'none'; cliente.ticketPend = true; }
   $('talk').style.display = 'block'; $('who').textContent = who; $('line').textContent = text;
   $('opts').innerHTML = ''; opts.forEach(([label, fn]) => { const b = document.createElement('button'); b.textContent = label; b.onclick = (e) => { e.stopPropagation(); fn(); }; $('opts').appendChild(b); });
   onNext = next; $('next').style.display = next ? '' : 'none';
   if (cliente && cliente.estado === 'ventana') cliente.inst.setMode?.(who === cliente.d.nombre ? 'talk' : 'idle');
 }
-$('talk').onclick = () => { if (onNext) { const f = onNext; onNext = null; f(); } };
+function cerrarTalk() { $('talk').style.display = 'none'; if (cliente && cliente.ticketPend && cliente.preguntado) mostrarTicket(); }
+$('talk').onclick = () => { if (onNext) { const f = onNext; onNext = null; f(); } else if (!$('opts').children.length) cerrarTalk(); };
 
 const listeners = [];
 function emit(ev) { for (const l of [...listeners]) if (l.ev === ev || (l.ev.endsWith('*') && ev.startsWith(l.ev.slice(0, -1)))) { listeners.splice(listeners.indexOf(l), 1); l.fn(ev); } }
@@ -905,9 +912,10 @@ async function tutorial() {
   await new Promise((r) => setTimeout(r, 1800));
   await jefe('¡Llegaste! Bienvenido a la Casa de Empanadas. Yo soy Sergio, el dueño.');
   await jefe('Vos atendés por la ventanilla. Abajo está la vitrina… vacía. Todo lo que vendas lo vas a cocinar vos. Hoy te enseño.', { vista: 'ventana' });
+  await jefe('Cuando llega un cliente, primero charlás: tocá el diálogo para seguir. Al final te queda una tarjeta con el pedido.', { vista: 'ventana' });
   nuevoCliente();
-  await jefe('Ahí viene tu primer cliente. Escuchá lo que pide: queda anotado en el ticket de arriba.', { vista: 'ventana', until: 'cliente:ventana', pista: 'Esperá: el cliente está caminando hasta la ventanilla.' });
-  await jefe('No tenemos nada hecho. Pedile que espere: las vas a hacer vos.', { vista: null, until: 'esperar', pista: 'Tocá "✋ Que espere" en el ticket de arriba a la derecha.' });
+  await esperar('pedido');                                                     // mientras el cliente habla, Sergio no aparece
+  await jefe('No tenemos nada hecho. Pedile que espere: las vas a hacer vos.', { vista: null, until: 'esperar', pista: 'Tocá "⏱ Que espere" en la tarjeta del pedido.' });
   await jefe('La cocina está atrás tuyo: date vuelta con el botón de la derecha.', { vista: null, hl: 'toKitchen', until: 'view:cocina', pista: 'Tocá el botón ↻ de la derecha.' });
   await jefe('Para la de cebolla falta relleno. Abrí la heladera.', { vista: null, hl: 'freezer', until: 'open:freezer', pista: 'Tocá el botón "Heladera".' });
   await jefe('Tocá la bolsita de cebolla (la amarilla clarita): va al bowl de la mesada.', { vista: null, until: 'bolsa:cebolla', pista: 'Tocá la bolsita del medio, la de cebolla.' });
