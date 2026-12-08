@@ -781,9 +781,8 @@ function mostrarTicket() {
   $('ticket').style.display = 'block';
   $('ticketList').innerHTML = Object.entries(cliente.pedido).map(([k, n]) => `<div class="it">${n}× ${nombre(k)}</div>`).join('');
   const ops = $('ticketOps'); ops.innerHTML = '';
-  if (!cliente.espero) { const b = document.createElement('button'); b.textContent = '⏱ Que espere'; b.onclick = (e) => { e.stopPropagation(); cliente.espero = true; cliente.paciencia += 40; decir(cliente.d.nombre, 'Bueno… pero no tarde mucho.', [], null, 2200); emit('esperar'); }; ops.appendChild(b); }
-  if (!cliente.espero) return;                                                   // un botón por vez: primero que espere; después, si falta algo, "No hay"
-  const nh = document.createElement('button'); nh.textContent = '🚫 No hay'; nh.onclick = (e) => {
+  if (!cliente.espero) { const b = document.createElement('button'); b.textContent = 'Que espere'; b.onclick = (e) => { e.stopPropagation(); cliente.espero = true; cliente.paciencia += 40; decir(cliente.d.nombre, 'Bueno… pero no tarde mucho.', [], null, 2200); emit('esperar'); }; ops.appendChild(b); }
+  const nh = document.createElement('button'); nh.textContent = 'No hay'; nh.onclick = (e) => {
     e.stopPropagation();
     const falta = Object.keys(cliente.pedido).filter((k) => SABORES[k] && !S.vitrina[k] && !(S.bandeja[k] >= cliente.pedido[k]));
     if (!falta.length) return decir(cliente.d.nombre, '¿Cómo que no? Si lo veo desde acá.', [], null, 2200);
@@ -855,7 +854,16 @@ function finDelTurno() {
 // ================== diálogo y tutorial de Sergio ==================
 let onNext = null, locked = true;
 let talkTimer = null;
+// lo largo se dice en partes cortas: cada toque, una intervención
+function trozos(text, max = 78) {
+  if (text.length <= max) return [text];
+  const fr = text.match(/[^.!?…]+[.!?…]+["»”]?\s*|[^.!?…]+$/g) || [text], out = [];
+  for (const f of fr) { const t = f.trim(); if (out.length && (out[out.length - 1] + ' ' + t).length <= max) out[out.length - 1] += ' ' + t; else out.push(t); }
+  return out;
+}
 function decir(who, text, opts = [], next = null, ms = 0) {   // ms: se borra sola (la charla es en el momento)
+  const pt = trozos(text);
+  if (pt.length > 1) return decir(who, pt[0], [], () => decir(who, pt.slice(1).join(' '), opts, next, ms));
   clearTimeout(talkTimer); if (ms) talkTimer = setTimeout(() => { if (!onNext) cerrarTalk(); }, ms);
   if ($('ticket').style.display === 'block' && cliente) { $('ticket').style.display = 'none'; cliente.ticketPend = true; }
   $('talk').style.display = 'block'; $('who').textContent = who; $('line').textContent = text;
@@ -887,14 +895,18 @@ document.addEventListener('click', (e) => {     // cuento los toques que no dier
 }, true);
 function mostrarSergio(who, text, pista = false) {
   $('sergio').style.display = 'block'; $('sergio').classList.toggle('pista', pista);
-  $('sergio').querySelector('.who').textContent = pista ? '💡 Pista' : 'Sergio (el dueño)';
+  $('sergio').querySelector('.who').textContent = pista ? 'PISTA' : 'SERGIO';
   $('sline').textContent = text;
 }
 async function jefe(text, { vista = 'jefe', hl = null, until = null, pista = null, cond = null } = {}) {
   if (vista && view !== vista) goView(vista);
   highlight = hl; refreshHot();
+  const pt = trozos(text);
+  for (const p of pt.slice(0, -1)) { mostrarSergio('Sergio', p); $('snext').textContent = '▼'; sergio.setMode?.('talk'); await new Promise((res) => (sNext = res)); }
+  text = pt[pt.length - 1];
   mostrarSergio('Sergio', text);
-  $('snext').textContent = until ? '▼ tocá para cerrar' : '▼ tocá';
+  $('snext').textContent = until ? '▼ tocá para cerrar' : '▼';
+  if (until) setTimeout(() => { if (esperando && $('sline').textContent === text && !$('sergio').classList.contains('pista')) $('sergio').style.display = 'none'; }, 7000);   // se muestra una vez y se va solo
   sergio.setMode?.('talk');
   if (until) {
     esperando = { pista: pista || text }; intentos = 0;

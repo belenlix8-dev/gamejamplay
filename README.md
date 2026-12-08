@@ -68,5 +68,6 @@ y abrir `http://localhost:3000/personajes.html`.
 - **Imagen de la portada** — Belen (`ui/portada.jpg`, sin los textos: el menú y el subtítulo los dibuja el juego).
 - **FREE PSX UI** — rohhsa (https://rohhsa.itch.io): marcos del menú de inicio (`ui/panel.png`, `ui/panel_rojo.png`).
 - **Analog Mono** — Andrew Gleeson (https://gleeson.itch.io/analog-mono): letra del menú (`fonts/AnalogMono.ttf`).
+- **VT323** — Peter Hull, licencia SIL Open Font License 1.1 (https://fonts.google.com/specimen/VT323): letra pixelada de la interfaz y los diálogos (`fonts/VT323.woff2`).
 - **"Mansion"**, de *Breezy's Resident Horror* — RyanAvx (https://ryanavx.itch.io/psx-survival-horror-music-pack): música del menú (`audio/mansion.mp3`). Música hecha por una persona, no con IA.
 

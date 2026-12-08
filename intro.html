@@ -8,14 +8,15 @@
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: #07060a; color: #e8dcc4; font-family: "VT323", "Courier New", monospace; overflow: hidden; }
+  @font-face { font-family: "VT323"; src: url("./fonts/VT323.woff2") format("woff2"); font-display: block; }
   body { display: flex; align-items: center; justify-content: center; flex-direction: column; }
   #stage { position: relative; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; cursor: pointer; user-select: none; }
   #stage canvas { width: 100%; height: 100%; display: block; }
-  .box { position: absolute; border: 1px solid rgba(170, 150, 128, .28); background: rgba(10, 8, 10, .78); border-radius: 3px;
+  .box { position: absolute; border: 1px solid rgba(205, 185, 138, .35); background: rgba(14, 10, 10, .8); border-radius: 3px;
          box-shadow: 0 .3em 1.2em rgba(0,0,0,.5); padding: .45em 1.6em .45em .8em; line-height: 1.05; letter-spacing: .04em; }
   #dialog { left: 19%; right: 19%; bottom: 2.2%; min-height: 10.5%; font-size: clamp(13px, 3.8vmin, 34px); }
   #dialog.caption { background: rgba(0, 0, 0, .55); border-color: transparent; box-shadow: none; text-align: center; font-style: italic; color: #d8ccb8; }
-  #who { color: #d8a24a; font-size: .8em; }
+  #who { color: #e0b040; font-size: .8em; letter-spacing: .08em; }
   #dialog .arrow { position: absolute; right: .55em; bottom: .35em; font-size: .55em; color: #b8a68c; opacity: .75; animation: bob 1.4s ease-in-out infinite; }
   @keyframes bob { 50% { transform: translateY(2px); opacity: .3; } }
   #skip { position: absolute; top: 3%; right: 2%; font: inherit; font-size: clamp(12px, 3vmin, 26px); color: #b8ac98; background: rgba(0,0,0,.5);
