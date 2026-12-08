@@ -286,7 +286,8 @@ const autoRuta = new THREE.Group(); autoRuta.position.set(X0, 0, 0.9); scene.add
 // corridas de lugar (la de atrás 22 cm), y se veían dos ruedas superpuestas. Ahora: carrocería sin ruedas (auto_sedan_carroceria,
 // misma malla con esas 4 piezas sacadas) + una sola rueda que gira en cada lugar exacto donde estaban las originales.
 const KA = 4.5 / 6.54;                                   // escala del modelo (largo 6,54 → 4,5 m)
-prop(autoRuta, 'auto_sedan_carroceria', { l: 4.5, ry: Math.PI / 2, y: (0.29 + 0.03) * KA });   // sin ruedas la caja empieza más arriba: la subo lo mismo
+// la carrocería va 6 cm más baja que el modelo original: faros y luces traseras (más abajo) bajan lo mismo para seguir sobre las ópticas
+prop(autoRuta, 'auto_sedan_carroceria', { l: 4.5, ry: Math.PI / 2, y: (0.29 + 0.03) * KA - 0.06 });   // sin ruedas la caja empieza más arriba: la subo lo mismo, menos 6 cm para que las ruedas entren mejor en los guardabarros (queda a 16 cm del piso)
 const ruedas = [];
 // centros de las ruedas originales en el modelo: adelante z 1,90, atrás z −1,815, a los costados x ±1,045, altura 0,435 (el piso del modelo está en −0,03)
 [(-1.815 + 0.03) * KA, (1.90 + 0.03) * KA].forEach((x) => [-1.045 * KA, 1.045 * KA].forEach((z) => {
@@ -297,10 +298,10 @@ const ruedas = [];
 }));
 // dos haces, uno por faro: luz cálida que cae de a poco sobre el asfalto
 const farosRuta = new THREE.SpotLight('#ffe8b0', 52, 26, 0.36, 1.0, 1.2);      // angostos y largos: se estiran sobre la ruta, borde muy gradual
-farosRuta.position.set(2.2, 0.72, -0.64); farosRuta.target.position.set(15, -1.5, -0.35); autoRuta.add(farosRuta, farosRuta.target);
+farosRuta.position.set(2.2, 0.72 - 0.06, -0.64); farosRuta.target.position.set(15, -1.5, -0.35); autoRuta.add(farosRuta, farosRuta.target);
 const faroRuta2 = new THREE.SpotLight('#ffe8b0', 52, 26, 0.36, 1.0, 1.2);
-faroRuta2.position.set(2.2, 0.72, 0.64); faroRuta2.target.position.set(15, -1.5, 0.35);   // los dos haces convergen un poco: se funden en uno autoRuta.add(faroRuta2, faroRuta2.target);
-[-0.62, 0.62].forEach((z) => { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.11), glow('#fff0c8')); f.rotation.y = Math.PI / 2; f.position.set(2.185, 0.715, z * 1.03); autoRuta.add(f); });   // pegados a los faros del modelo
+faroRuta2.position.set(2.2, 0.72 - 0.06, 0.64); faroRuta2.target.position.set(15, -1.5, 0.35);   // los dos haces convergen un poco: se funden en uno autoRuta.add(faroRuta2, faroRuta2.target);
+[-0.62, 0.62].forEach((z) => { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.11), glow('#fff0c8')); f.rotation.y = Math.PI / 2; f.position.set(2.185, 0.715 - 0.06, z * 1.03); autoRuta.add(f); });   // pegados a los faros del modelo
 const rebote = new THREE.PointLight('#ffe0b0', 1.6, 7, 1.8); rebote.position.set(5.5, 0.8, 0); autoRuta.add(rebote);
 // el auto: una luz azul tenue de arriba para que se lea la carrocería, y dos luces traseras rojas
 { const az = new THREE.PointLight('#7a90c8', 3.2, 6.5, 1.4); az.position.set(0.1, 2.6, 2.1); autoRuta.add(az);   // de arriba y del lado de la cámara: capó, puertas y ventanas
@@ -311,8 +312,8 @@ const rebote = new THREE.PointLight('#ffe0b0', 1.6, 7, 1.8); rebote.position.set
   // la luz SE SUMA al dibujo de la óptica (no lo tapa): rojo apagado, más fuerte al centro y que se apaga hacia los bordes
   const brilloT = textTexture(32, 16, (g) => { g.save(); g.scale(2, 1); const gr = g.createRadialGradient(8, 8, 0, 8, 8, 8.5); gr.addColorStop(0, 'rgba(255,255,255,.82)'); gr.addColorStop(0.5, 'rgba(255,255,255,.5)'); gr.addColorStop(0.85, 'rgba(255,255,255,0)'); /* halo más corto: deja leer el dibujo de la óptica */ g.fillStyle = gr; g.fillRect(0, 0, 16, 16); g.restore(); });
   const matTrasera = new THREE.MeshBasicMaterial({ color: '#4a1410', map: brilloT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  [-0.55, 0.635].forEach((z) => { const t = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.17), matTrasera); t.rotation.y = -Math.PI / 2; t.position.set(-2.252, 1.03, z); autoRuta.add(t); });   // las ópticas del modelo no están centradas: medidas una por una
-  const roja = new THREE.PointLight('#a83020', 0.15, 1.2, 2); roja.position.set(-2.45, 1.0, 0); autoRuta.add(roja); }   // reflejo rojo chiquito, sin mancha en el asfalto
+  [-0.55, 0.635].forEach((z) => { const t = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.17), matTrasera); t.rotation.y = -Math.PI / 2; t.position.set(-2.252, 1.03 - 0.06, z); autoRuta.add(t); });   // las ópticas del modelo no están centradas: medidas una por una
+  const roja = new THREE.PointLight('#a83020', 0.15, 1.2, 2); roja.position.set(-2.45, 1.0 - 0.06, 0); autoRuta.add(roja); }   // reflejo rojo chiquito, sin mancha en el asfalto
 { // una mancha chica y gradual de luz sobre el pavimento, delante del auto (va con él)
   const mT = textTexture(64, 32, (g) => { g.save(); g.scale(2, 1); const gr = g.createRadialGradient(10, 16, 0, 15, 16, 16); gr.addColorStop(0, 'rgba(255,230,180,.10)'); gr.addColorStop(0.55, 'rgba(255,222,165,.05)'); gr.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); g.restore(); });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(8, 3.6), new THREE.MeshBasicMaterial({ map: mT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.rotation.x = -Math.PI / 2; m.scale.set(1.3, 1, 0.75); m.position.set(7.0, 0.03, 0); autoRuta.add(m); }   // un velo muy tenue que une los dos haces y borra sus bordes   // lo que los faros alumbran adelante
