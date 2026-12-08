@@ -103,7 +103,7 @@ zocalo(6, -3.88, 3, Math.PI / 2); zocalo(6, 4.38, 3, -Math.PI / 2);     // costa
     g.fillStyle = '#c8903c'; g.beginPath(); g.ellipse(16, 22, 11, 7, -0.4, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#e0b058'; g.beginPath(); g.ellipse(14, 20, 8, 4, -0.4, Math.PI, Math.PI * 2); g.fill();
     g.strokeStyle = '#8a5a24'; g.lineWidth = 1; for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(7 + i * 3, 15 + i * 1.6); g.lineTo(9 + i * 3, 13 + i * 1.6); g.stroke(); } });
-  plane(0.72, 0.9, M({ map: cuadro }), izq + 0.01, 1.95, 1.05, 0, Math.PI / 2);
+  plane(0.62, 0.78, M({ map: cuadro }), -2.08, 2.05, 0.15);                                   // en la pared del frente, a la izquierda de la ventanilla
   // tabique derecho: pizarrón con el menú y los precios, escrito a tiza
   const der = 2.36;
   const piz = tt(64, 96, (g) => { g.fillStyle = '#5a3a22'; g.fillRect(0, 0, 64, 96); g.fillStyle = '#1e2620'; g.fillRect(4, 4, 56, 88);
@@ -114,7 +114,7 @@ zocalo(6, -3.88, 3, Math.PI / 2); zocalo(6, 4.38, 3, -Math.PI / 2);     // costa
     ['Carne', 'J. y queso', 'Cebolla', 'Verdura'].forEach((t, i) => g.fillText('· ' + t, 9, 37 + i * 8));
     g.fillRect(12, 69, 40, 1);
     ['Gaseosa $1500', 'Agua    $1000', 'Cerveza $2500'].forEach((t, i) => g.fillText(t, 8, 78 + i * 7)); });
-  plane(1.15, 1.72, M({ map: piz }), der - 0.01, 2.2, 1.1, 0, -Math.PI / 2);
+  plane(1.0, 1.5, M({ map: piz }), der - 0.01, 2.2, 1.5, 0, -Math.PI / 2);
   // mesa con mantel a cuadros rojos y una silla, en el rincón
   const mantel = tt(16, 16, (g) => { for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = (x + y) % 2 ? '#e8dcc8' : '#9a2a22'; g.fillRect(x * 4, y * 4, 4, 4); }
     g.fillStyle = 'rgba(160,60,50,.5)'; for (let i = 0; i < 4; i++) { g.fillRect(i * 4, 0, 4, 16); } });
@@ -340,7 +340,7 @@ const VIEWS = {
   afuera: { pos: v3(0, 2.7, -9.5), look: v3(0, 1.7, 0), vel: 0.6 },
   calle: { pos: v3(0, 2.0, -2.5), look: v3(0, 3.5, -16), vel: 3 },   // (solo para probar)
   frente: { pos: v3(1, 2.2, -12), look: v3(1, 4.5, 0), vel: 3 },   // (solo para probar)
-  ventana: { pos: v3(0, 2.05, 4.6), look: v3(0, 1.62, -0.6), fov: 56 },        // de lejos: se ve el salón entero, con la ventanilla al medio
+  ventana: { pos: v3(0, 2.25, 3.55), look: v3(0, 1.5, -0.6), fov: 53 },        // de cerca: la ventanilla, la lámpara y la vitrina llenan la pantalla
   jefe: { pos: v3(-0.4, 2.2, 4.6), look: v3(-3.0, 1.9, 2.5), vel: 1.2 },
   cocina: { pos: v3(0.4, 2.45, 0.45), look: v3(0.4, 1.2, 6.0) },
   mesadaV: { pos: v3(0.1, 1.95, ZK - 0.85), look: v3(0.1, MY, ZK + 0.2), vel: 3.5 },
@@ -782,6 +782,7 @@ function mostrarTicket() {
   $('ticketList').innerHTML = Object.entries(cliente.pedido).map(([k, n]) => `<div class="it">${n}× ${nombre(k)}</div>`).join('');
   const ops = $('ticketOps'); ops.innerHTML = '';
   if (!cliente.espero) { const b = document.createElement('button'); b.textContent = '⏱ Que espere'; b.onclick = (e) => { e.stopPropagation(); cliente.espero = true; cliente.paciencia += 40; decir(cliente.d.nombre, 'Bueno… pero no tarde mucho.', [], null, 2200); emit('esperar'); }; ops.appendChild(b); }
+  if (!cliente.espero) return;                                                   // un botón por vez: primero que espere; después, si falta algo, "No hay"
   const nh = document.createElement('button'); nh.textContent = '🚫 No hay'; nh.onclick = (e) => {
     e.stopPropagation();
     const falta = Object.keys(cliente.pedido).filter((k) => SABORES[k] && !S.vitrina[k] && !(S.bandeja[k] >= cliente.pedido[k]));
@@ -826,7 +827,7 @@ function arrancarAmbiente() {
 addEventListener('pointerdown', arrancarAmbiente, { once: true });
 // ---------- el cuaderno: lo que los clientes dejan escapar ----------
 const pistas = [];
-function anotar(t) { if (pistas.includes(t)) return; pistas.push(t); $('cuadN').textContent = pistas.length; $('cuad').classList.add('nuevo'); setTimeout(() => $('cuad').classList.remove('nuevo'), 2400); toast('📓 Lo anoté en el cuaderno', 2000); }
+function anotar(t) { if (pistas.includes(t)) return; pistas.push(t); $('cuadN').textContent = pistas.length; $('cuad').style.display = ''; $('cuad').classList.add('nuevo'); setTimeout(() => $('cuad').classList.remove('nuevo'), 2400); toast('📓 Lo anoté en el cuaderno', 2000); }
 $('cuad').onclick = (e) => { e.stopPropagation(); openPanel('Cuaderno', pistas.length ? '<ol class="pistas">' + pistas.map((p) => `<li>${p}</li>`).join('') + '</ol>' : '<p class="tip">Todavía no anoté nada. Escuchá a los clientes.</p>', 'cuaderno'); };
 function irse() { if (!cliente) return; cliente.estado = 'se_va'; cliente.inst.group.rotation.y = -Math.PI / 2; }
 
