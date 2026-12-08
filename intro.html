@@ -282,10 +282,15 @@ for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.ConeGeometry(9 
 const luna0 = new THREE.Mesh(new THREE.CircleGeometry(2.2, 14), new THREE.MeshBasicMaterial({ color: '#c8d8d4', fog: false })); luna0.position.set(X0 + 10, 10, -30); scene.add(luna0);
 // el auto andando, con ruedas que giran
 const autoRuta = new THREE.Group(); autoRuta.position.set(X0, 0, 0.9); scene.add(autoRuta);
-prop(autoRuta, 'auto_sedan', { l: 4.5, ry: Math.PI / 2 });
+// El modelo original (auto_sedan) trae las 4 ruedas pegadas a la carrocería, quietas. Antes se le sumaban 4 ruedas que giran,
+// corridas de lugar (la de atrás 22 cm), y se veían dos ruedas superpuestas. Ahora: carrocería sin ruedas (auto_sedan_carroceria,
+// misma malla con esas 4 piezas sacadas) + una sola rueda que gira en cada lugar exacto donde estaban las originales.
+const KA = 4.5 / 6.54;                                   // escala del modelo (largo 6,54 → 4,5 m)
+prop(autoRuta, 'auto_sedan_carroceria', { l: 4.5, ry: Math.PI / 2, y: (0.29 + 0.03) * KA });   // sin ruedas la caja empieza más arriba: la subo lo mismo
 const ruedas = [];
-[-1.45, 1.38].forEach((x) => [-0.86, 0.86].forEach((z) => {
-  const giro = new THREE.Group(); giro.position.set(x, 0.33, z); autoRuta.add(giro);       // gira alrededor del eje (z)
+// centros de las ruedas originales en el modelo: adelante z 1,90, atrás z −1,815, a los costados x ±1,045, altura 0,435 (el piso del modelo está en −0,03)
+[(-1.815 + 0.03) * KA, (1.90 + 0.03) * KA].forEach((x) => [-1.045 * KA, 1.045 * KA].forEach((z) => {
+  const giro = new THREE.Group(); giro.position.set(x, (0.435 + 0.03) * KA, z); autoRuta.add(giro);       // gira alrededor del eje (z)
   const eje = new THREE.Group(); eje.rotation.y = Math.PI / 2; giro.add(eje);
   prop(eje, 'rueda', { h: 0.64, y: -0.32 });
   ruedas.push(giro);
