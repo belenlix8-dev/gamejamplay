@@ -1117,7 +1117,7 @@ function go(i) {
   if (s.who) voice(s.who);
   $('dialog').className = 'box' + (s.who ? '' : ' caption') + (s.shot === 'cartelGrande' ? ' lateral' : '');   // en cartelGrande el subtítulo va al costado: abajo tapaba «Toque de queda»
   $('dialog').style.visibility = s.shot === 'cartelLejos' && s.text === '…' ? 'hidden' : '';             // en cartelLejos, el «…» no muestra la caja vacía
-  const jump = !prev || sceneOf(prev.shot) !== sceneOf(s.shot);
+  const jump = !prev || !!pendingShot || sceneOf(prev.shot) !== sceneOf(s.shot);   // si todavía hay un fundido en curso, el paso nuevo espera al mismo fundido (no se adelanta la cámara)
   if (jump) { fadeTarget = 1; pendingShot = s.shot; } else curShot = s.shot;
   // corte directo: la cámara aparece en el punto de partida de la toma (sin deslizarse desde la anterior). Solo cambia la cámara: el mundo sigue igual.
   // cartelGrande: corte directo solo si el cartel todavía está a más de 2 m (toques rápidos); si ya casi llegó, el deslizamiento aprobado
@@ -1215,8 +1215,10 @@ px.renderer.setAnimationLoop(() => {
   if (fadeTarget === 1 && fade > 0.9) fade = Math.min(1, fade + dt * 2);
   if (pendingShot && fade > 0.97) { curShot = pendingShot; if (sceneOf(curShot) === 0) autoEntra(); lightsFor(sceneOf(curShot)); pendingShot = null; const s = shots[curShot]; camPos.copy(s.pos); camLook.copy(s.look); fadeTarget = 0; }
   px.setFade(curShot && shots[curShot].black ? 1 : Math.min(1, Math.max(0, fade)));
-  if (typing && typing.n < typing.text.length && fade < 0.5) { typing.n = Math.min(typing.text.length, typing.n + dt * 38); $('line').textContent = typing.text.slice(0, Math.floor(typing.n)); }
-  else if (typing) $('line').textContent = typing.text;
+  if (typing && pendingShot) $('line').textContent = '';   // durante el fundido el texto del paso nuevo todavía no aparece (no se adelanta sobre la escena anterior)
+  else if (typing && typing.n < typing.text.length && fade < 0.5) { typing.n = Math.min(typing.text.length, typing.n + dt * 38); $('line').textContent = typing.text.slice(0, Math.floor(typing.n)); }
+  else if (typing) $('line').textContent = typing.text.slice(0, Math.floor(typing.n));   // lo escrito hasta ahora (todo, si ya se tocó para completarlo): no aparece entero y después vuelve a empezar
+  { const quien = pendingShot ? '' : (steps[step]?.who || ''); if ($('who').textContent !== quien) $('who').textContent = quien; }   // el nombre del que habla, también recién al terminar el fundido
   if (curShot) {
     const s = shots[curShot];
     if (camPos.lengthSq() === 0) { camPos.copy(s.pos); camLook.copy(s.look); }
