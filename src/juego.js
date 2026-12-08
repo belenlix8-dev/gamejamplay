@@ -7,6 +7,7 @@ import { createPixelRenderer, textTexture, W, H } from './post.js';
 import { TEX, texMat } from './materiales.js';
 import { prop } from './props.js';
 import * as PSX from './texturas_psx.js';
+import { crearEditor } from './editor.js';
 
 // ================== datos del juego ==================
 const SABORES = {
@@ -45,8 +46,8 @@ px.setExposure(1.55); px.setGrade({ sepia: 0.55, niveles: 22 });   // estilo PS1
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#0a0e1a');
 scene.fog = new THREE.Fog('#070a12', 8, 34);   // el barrio queda en penumbra: lo importante es el cliente
-scene.add(new THREE.AmbientLight('#4a4038', 0.6));
-scene.add(new THREE.HemisphereLight('#7a7a90', '#4a3828', 1.2));   // poca luz general: manda la lámpara
+const ambL = new THREE.AmbientLight('#4a4038', 0.6); scene.add(ambL);
+const hemiL = new THREE.HemisphereLight('#7a7a90', '#4a3828', 1.2); scene.add(hemiL);   // poca luz general: manda la lámpara
 const camera = new THREE.PerspectiveCamera(48, W / H, 0.05, 80);
 const M = (o) => ps1Material(o);
 const add = (m, x, y, z) => { m.position.set(x, y, z); scene.add(m); return m; };
@@ -1025,11 +1026,19 @@ px.renderer.setAnimationLoop(() => {
   if (Math.floor(t * 2) !== Math.floor((t - dt) * 2)) refreshHot();
   farol.intensity = 5 + (Math.random() < 0.01 ? -4 : 0);
   if (cierreT0 !== null) { const k = Math.min(1, (t - cierreT0) / 2.2); persiana.position.y = 3.4 - (3.4 - 1.85) * k * k * (3 - 2 * k); }
+  editorLocal?.tick();
   px.render(scene, camera);
 });
 updateMoney(); updateTray(); refreshHot(); drawPlato(); drawPlaca(); drawPila(); drawBowls(); drawHeladera();
 $('hud').style.display = 'block'; $('plata').style.display = 'none';
 tutorial();
+// modo editor (se prende en Opciones del menú): cada vista guarda sus propios ajustes
+let editorLocal = null;
+try { if (JSON.parse(localStorage.getItem('repulgue_cfg') || '{}').editor) {
+  const base = { near: scene.fog.near, far: scene.fog.far, fc: scene.fog.color.getHex(), hi: hemiL.intensity, hc: hemiL.color.getHex(), ai: ambL.intensity };
+  editorLocal = crearEditor({ THREE, scene, camera, stage: $('stage'), shots: VIEWS, getShot: () => view, hemi: hemiL, amb: ambL, clave: 'repulgue_editor_local_v1',
+    resetAmbiente: () => { scene.fog.near = base.near; scene.fog.far = base.far; scene.fog.color.setHex(base.fc); hemiL.intensity = base.hi; hemiL.color.setHex(base.hc); ambL.intensity = base.ai; } });
+} } catch (e) { console.warn('editor', e); }
 window.debug = { S, emit, goView, estacion: (v) => estacion(v), cliente: () => nuevoCliente(), fin: () => finDelTurno(), donde(tipo, sabor) {   // para las pruebas: dónde está en pantalla un objeto de las estaciones
   let o = null; [helItems, mesa3d].forEach((g) => g.traverse((c) => { if (!o && c.userData.tipo === tipo && (!sabor || c.userData.sabor === sabor)) o = c; }));
   if (!o) return null; const p = o.getWorldPosition(new THREE.Vector3()).project(camera), r = px.renderer.domElement.getBoundingClientRect();

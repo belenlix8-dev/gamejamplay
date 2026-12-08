@@ -96,6 +96,7 @@ import { createPixelRenderer, textTexture, W, H } from './src/post.js';
 import { TEX, texMat } from './src/materiales.js';
 import { prop } from './src/props.js';
 import * as PSX from './src/texturas_psx.js';
+import { crearEditor } from './src/editor.js';
 
 const stage = document.getElementById('stage');
 const px = createPixelRenderer(stage);
@@ -272,10 +273,10 @@ const ruedas = [];
   ruedas.push(giro);
 }));
 // dos haces, uno por faro: luz cálida que cae de a poco sobre el asfalto
-const farosRuta = new THREE.SpotLight('#ffe8b0', 75, 28, 0.27, 1.0, 1.15);      // angostos y largos: se estiran sobre la ruta, borde muy gradual
-farosRuta.position.set(2.2, 0.72, -0.64); farosRuta.target.position.set(16, -1.35, -1.25); autoRuta.add(farosRuta, farosRuta.target);
-const faroRuta2 = new THREE.SpotLight('#ffe8b0', 75, 28, 0.27, 1.0, 1.15);
-faroRuta2.position.set(2.2, 0.72, 0.64); faroRuta2.target.position.set(16, -1.35, 1.25); autoRuta.add(faroRuta2, faroRuta2.target);
+const farosRuta = new THREE.SpotLight('#ffe8b0', 52, 26, 0.36, 1.0, 1.2);      // angostos y largos: se estiran sobre la ruta, borde muy gradual
+farosRuta.position.set(2.2, 0.72, -0.64); farosRuta.target.position.set(15, -1.5, -0.35); autoRuta.add(farosRuta, farosRuta.target);
+const faroRuta2 = new THREE.SpotLight('#ffe8b0', 52, 26, 0.36, 1.0, 1.2);
+faroRuta2.position.set(2.2, 0.72, 0.64); faroRuta2.target.position.set(15, -1.5, 0.35);   // los dos haces convergen un poco: se funden en uno autoRuta.add(faroRuta2, faroRuta2.target);
 [-0.62, 0.62].forEach((z) => { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.11), glow('#fff0c8')); f.rotation.y = Math.PI / 2; f.position.set(2.185, 0.715, z * 1.03); autoRuta.add(f); });   // pegados a los faros del modelo
 const rebote = new THREE.PointLight('#ffe0b0', 1.6, 7, 1.8); rebote.position.set(5.5, 0.8, 0); autoRuta.add(rebote);
 // el auto: una luz azul tenue de arriba para que se lea la carrocería, y dos luces traseras rojas
@@ -284,8 +285,8 @@ const rebote = new THREE.PointLight('#ffe0b0', 1.6, 7, 1.8); rebote.position.set
   [-0.6, 0.6].forEach((z) => { const t = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.09, 0.22), glow('#8e1c14')); t.position.set(-2.26, 0.74, z); autoRuta.add(t); });
   const roja = new THREE.PointLight('#d02a1a', 0.35, 1.6, 1.8); roja.position.set(-2.6, 0.7, 0); autoRuta.add(roja); }
 { // una mancha chica y gradual de luz sobre el pavimento, delante del auto (va con él)
-  const mT = textTexture(64, 32, (g) => { g.save(); g.scale(2, 1); const gr = g.createRadialGradient(13, 16, 0, 16, 16, 15.5); gr.addColorStop(0, 'rgba(255,232,180,.30)'); gr.addColorStop(0.5, 'rgba(255,222,165,.11)'); gr.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); g.restore(); });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(8, 3.6), new THREE.MeshBasicMaterial({ map: mT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.rotation.x = -Math.PI / 2; m.position.set(5.8, 0.03, 0); m.visible = false; autoRuta.add(m); }   // (la mancha redonda ya no se usa: la reemplazan los dos haces)   // lo que los faros alumbran adelante
+  const mT = textTexture(64, 32, (g) => { g.save(); g.scale(2, 1); const gr = g.createRadialGradient(10, 16, 0, 15, 16, 16); gr.addColorStop(0, 'rgba(255,230,180,.10)'); gr.addColorStop(0.55, 'rgba(255,222,165,.05)'); gr.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); g.restore(); });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(8, 3.6), new THREE.MeshBasicMaterial({ map: mT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.rotation.x = -Math.PI / 2; m.scale.set(1.3, 1, 0.75); m.position.set(7.0, 0.03, 0); autoRuta.add(m); }   // un velo muy tenue que une los dos haces y borra sus bordes   // lo que los faros alumbran adelante
 const lunaLuz = new THREE.DirectionalLight('#7a8ac0', 0.95); lunaLuz.position.set(X0 + 10, 12, -10); lunaLuz.target.position.set(X0, 0, 0); scene.add(lunaLuz, lunaLuz.target);
 
 // cartel de entrada al pueblo, al final de la ruta, con un farolito y avisos pegados
@@ -1079,11 +1080,13 @@ function accion(a) {
     $('sub').innerHTML = `<h2>OPCIONES</h2><div class="rueda">
       <div class="fila">Volumen de música <input id="volM" type="range" min="0" max="1" step="0.1" value="${CFG.musica}"></div>
       <div class="fila">Voces de los personajes <button class="tog" id="togV">${CFG.voces ? 'SÍ' : 'NO'}</button></div>
+      <div class="fila">Modo editor (luces y cámara) <button class="tog" id="togE">${CFG.editor ? 'SÍ' : 'NO'}</button></div>
       <div class="fila"><small>Se juega con el mouse o tocando la pantalla. En el celu, ponelo acostado.</small></div>
       <div class="fila"><button class="tog" id="volver">◂ volver</button></div></div>`;
     $('sub').style.display = 'block';
     $('volM').oninput = (e) => { CFG.musica = +e.target.value; if (musica) musica.volume = CFG.musica * 0.6; guardarCfg(); };
     $('togV').onclick = () => { CFG.voces = !CFG.voces; $('togV').textContent = CFG.voces ? 'SÍ' : 'NO'; guardarCfg(); };
+    $('togE').onclick = () => { CFG.editor = !CFG.editor; $('togE').textContent = CFG.editor ? 'SÍ' : 'NO'; guardarCfg(); if (CFG.editor) prenderEditor(); else if (editor) location.reload(); };
     $('volver').onclick = cerrarSub;
   } else if (a === 'cred') {
     $('sub').innerHTML = `<h2>CRÉDITOS</h2><div class="rueda">
@@ -1110,6 +1113,10 @@ addEventListener('keydown', (e) => {
 // ================== loop ==================
 const clock = new THREE.Clock();
 let started = false;
+// modo editor: se prende en Opciones; cada toma guarda sus propios ajustes
+let editor = null;
+const prenderEditor = () => { if (!editor) editor = crearEditor({ THREE, scene, camera, stage: $('stage'), shots, getShot: () => curShot, resetAmbiente: () => { litScene = null; if (curShot) lightsFor(sceneOf(curShot)); }, hemi: hemiG, amb: ambG }); };
+if (CFG.editor) prenderEditor();
 px.renderer.setAnimationLoop(() => {
   const t = clock.getElapsedTime(), lt = t - t0, dt = Math.min(0.1, t - (window._lastT ?? t)); window._lastT = t;
   if (!started && t > 0.3) { started = true; curShot = 'portada'; lightsFor(sceneOf(curShot)); fadeTarget = 0; $('dialog').style.display = 'none'; $('skip').style.display = 'none'; }
@@ -1263,6 +1270,7 @@ px.renderer.setAnimationLoop(() => {
   if (ericaBrazo) erica.parts.arms[0].rotation.x = -0.85 * ericaBrazo;
   mask3.group.updateMatrixWorld(); clipHead.copy(headLocal).applyMatrix4(mask3.group.matrixWorld);
   roomLight.intensity = 10 + (Math.random() < 0.006 ? -6 : 0);
+  editor?.tick();
   px.render(scene, camera);
 });
 </script>
