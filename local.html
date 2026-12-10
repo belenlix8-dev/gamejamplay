@@ -6,72 +6,120 @@
 <title>Repulgue — Noche 1</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/vt323@5/index.css">
 <style>
-  /* ===== estilo de la interfaz: marco crema, detalles mostaza, letra pixelada (VT323), apenas transparente ===== */
+  /* ===== REPULGUE — interfaz unificada (referencia: mostrador con Ernesto) =====
+     Un solo lenguaje: cajas de madera muy oscura con borde crema gastado (doble filete), letra pixelada VT323,
+     nombres y acentos en ámbar; el papel (pedidos, cuaderno, bandeja) en crema envejecido con tinta marrón. */
   @font-face { font-family: "VT323"; src: url("./fonts/VT323.woff2") format("woff2"); font-display: block; }
-
+  :root {
+    --fondo: rgba(21, 13, 9, .93); --fondo2: rgba(34, 22, 15, .93);
+    --marco: #b39a70; --marco-osc: #120a06; --marco-claro: #e2c98e;
+    --crema: #efe4cc; --crema2: #cdbd9c; --ambar: #e8a33e; --ambar2: #f2c56a; --bordo: #7e2a22;
+    --papel: #e4d5b0; --papel2: #cdb98c; --tinta: #2b1a10; --tinta2: #6a4a2c; --mostaza: #d9a53a;
+  }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; background: #07060a; color: #efe4cc; font-family: "VT323", "Courier New", monospace; overflow: hidden; touch-action: none; }
+  html, body { margin: 0; height: 100%; background: #07060a; color: var(--crema); font-family: "VT323", "Courier New", monospace; overflow: hidden; touch-action: none; }
   body { display: flex; align-items: center; justify-content: center; flex-direction: column; }
   #stage { position: relative; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; user-select: none; font-size: clamp(14px, 3.3vmin, 32px); }
   #stage canvas { width: 100%; height: 100%; display: block; }
-  .box { position: absolute; border: 2px solid #cdb98a; background: rgba(22, 16, 14, .86); border-radius: 4px; box-shadow: inset 0 0 0 2px #1a1210, inset 0 0 0 3px rgba(205, 185, 138, .25); padding: .3em .65em; line-height: 1.0; letter-spacing: .02em; }
-  button { font: inherit; color: #efe4cc; background: rgba(40, 28, 24, .9); border: 2px solid #cdb98a; border-radius: 4px; padding: .15em .5em; cursor: pointer; }
-  button:active { background: #7a5232; }
+  /* caja base: madera casi negra, filete crema gastado por dentro y un borde oscuro por fuera (como el marco de la referencia) */
+  .box { position: absolute; border: 2px solid var(--marco); border-radius: 7px 6px 8px 6px;
+    background: linear-gradient(180deg, var(--fondo2), var(--fondo) 60%);
+    box-shadow: 0 0 0 2px var(--marco-osc), inset 0 0 0 2px var(--marco-osc), inset 0 0 0 3px rgba(179, 154, 112, .2), 0 .2em .6em rgba(0, 0, 0, .55);
+    padding: .3em .7em; line-height: 1.0; letter-spacing: .03em; text-shadow: 0 1px 0 rgba(0, 0, 0, .6); }
+  /* botones: misma familia que las cajas; claros al pasar, hundidos al tocar, ámbar cuando Sergio los señala */
+  button { font: inherit; color: var(--crema); background: linear-gradient(180deg, #33231a, #1d130d); border: 2px solid var(--marco); border-radius: 6px 5px 6px 5px;
+    box-shadow: 0 0 0 1px var(--marco-osc), inset 0 0 0 1px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(226, 201, 142, .18); padding: .12em .55em; cursor: pointer; text-shadow: 0 1px 0 rgba(0, 0, 0, .6); transition: border-color .12s, color .12s, background .12s; }
+  button:hover { border-color: var(--marco-claro); color: #fff2d6; }
+  button:active { background: linear-gradient(180deg, #1a100a, #3a2618); box-shadow: 0 0 0 1px var(--marco-osc), inset 0 2px 3px rgba(0, 0, 0, .6); }   /* hundido sin moverlo: los botones sobre la escena usan transform para ubicarse */
   button:disabled { opacity: .4; }
-  #hud { top: 3%; left: 2%; font-size: 1.15em; padding: .25em .7em; line-height: 1; letter-spacing: .06em; }
-  #hud #plata { font-size: .8em; margin-top: .2em; }
-  #cuad { position: absolute; top: 3%; right: 19%; font: inherit; font-size: 1.05em; color: #e8dcc4; cursor: pointer; z-index: 5; }
-  #cuad.nuevo { animation: brilla .6s 3; } @keyframes brilla { 50% { box-shadow: 0 0 .8em #e8a24a; border-color: #e8a24a; } }
-  ol.pistas { margin: 0; padding-left: 1.3em; line-height: 1.25; } ol.pistas li { margin: .35em 0; }
-  #emp { top: 3%; right: 2%; font-size: 1.15em; padding: .25em .7em; letter-spacing: .06em; } #emp #empN { color: #e0b040; }
-  #hud b, #hud #clock { color: #e0b040; }
-  #ticket { top: 30%; right: 2%; min-width: 17%; max-width: 22%; display: none; background: rgba(226, 210, 172, .96); color: #2a1a12; border-color: #cdb98a; box-shadow: inset 0 0 0 2px #8a7458; padding: .45em .65em .4em; font-size: 1em; line-height: 1.05; }
-  #ticket h4 { display: block; margin: 0 0 .15em; font-weight: normal; color: #9a6a10; letter-spacing: .1em; font-size: 1.05em; }
-  #ticket #pac { height: 2px; background: #8a7458; margin: .45em 0 .35em; border-radius: 0; }
-  #ticket .it { font-size: 1.05em; } #ticketOps button { flex: 1; white-space: nowrap; font-size: .95em !important; padding: .1em .4em; background: #d8a838; border-color: #7a5a1a; color: #2a1a10; } #ticketOps button + button { background: transparent; border-color: #8a7458; }
-  #ticket.mini { top: 13%; min-width: 0; font-size: .85em; padding: .3em .5em; } #ticket.mini #ticketOps { display: none; }   /* en la cocina: solo para recordar el pedido */
-  #pac { height: .4em; background: #c84a3a; margin-top: .3em; border-radius: 3px; }
-  #tray { top: 20%; left: 1.5%; display: none; max-width: 21%; flex-wrap: wrap; gap: .3em; align-items: center; }
-  #tray .chip { background: #3a2a22; border: 1px solid #8a7a6a; border-radius: 4px; padding: 0 .35em; }
-  #sergio { z-index: 6; left: 22%; right: 22%; top: 3%; display: none; cursor: pointer; font-size: .95em; }
-  #sergio .who { color: #e0b040; font-size: .95em; letter-spacing: .08em; }
-  #sergio .next { text-align: right; font-size: .8em; animation: bob 1s infinite; }
-  #sergio.pista { border-color: #e0b040; } #sergio.pista .who { color: #e0b040; }
-  #talk { left: 20%; right: 20%; bottom: 3%; min-height: 11%; display: none; cursor: pointer; padding: .45em 1em; font-size: 1.25em; }
-  #talk .who { color: #e0b040; font-size: 1em; letter-spacing: .08em; text-transform: uppercase; }
-  #talk #line { font-size: 1em; }
-  #talk .opts { display: flex; gap: .4em; flex-wrap: wrap; margin-top: .4em; }
-  #talk .next { position: absolute; right: .5em; bottom: .2em; font-size: .8em; animation: bob 1s infinite; }
+  /* indicadores de arriba: compactos, día y hora en crema, la plata en ámbar */
+  #hud { top: 3%; left: 2%; font-size: 1.2em; padding: .22em .6em .28em; line-height: .95; letter-spacing: .07em; }
+  #hud #clock { color: var(--crema); }
+  #hud #plata { font-size: .68em; margin-top: .3em; padding-top: .25em; border-top: 1px solid rgba(179, 154, 112, .35); letter-spacing: .04em; color: var(--crema2); line-height: 1.05; }
+  #hud b { color: var(--ambar2); font-weight: normal; }
+  #emp { top: 3%; right: 2%; font-size: 1.2em; padding: .22em .6em; letter-spacing: .07em; } #emp #empN { color: var(--ambar2); }
+  #cuad { position: absolute; top: 3%; right: 21%; font-size: 1.1em; color: var(--crema); cursor: pointer; z-index: 5; padding: .22em .55em; }
+  #cuad.nuevo { animation: brilla .6s 3; } @keyframes brilla { 50% { box-shadow: 0 0 0 2px var(--marco-osc), 0 0 .9em var(--ambar); border-color: var(--ambar2); } }
+  /* pedido: ticket de papel crema, tinta marrón; el filete del medio es la paciencia; los botones son parte del papel */
+  #ticket { top: 31%; right: 2%; min-width: 17%; max-width: 23%; display: none; color: var(--tinta); text-shadow: none;
+    background: radial-gradient(ellipse at 45% 35%, #ece0c2 0%, var(--papel) 55%, var(--papel2) 100%);
+    border: 2px solid #8a6a44; border-radius: 6px 7px 6px 8px;
+    box-shadow: 0 0 0 2px var(--marco-osc), inset 0 0 0 2px #f3e8cc, inset 0 0 0 3px rgba(138, 106, 68, .55), 0 .3em .8em rgba(0, 0, 0, .6);
+    padding: .5em .7em .55em; font-size: 1.05em; line-height: 1.05; }
+  #ticket h4 { display: block; margin: 0 0 .25em; font-weight: normal; color: var(--bordo); letter-spacing: .16em; font-size: .78em; opacity: .85; }
+  #ticket .it { font-size: 1.12em; margin: .05em 0; }
+  #ticket #pac { height: 2px; background: var(--tinta2); margin: .5em 0 .45em; border-radius: 0; box-shadow: 0 1px 0 rgba(255, 248, 230, .6); transition: width .3s linear; }
+  #ticketOps { display: flex; gap: .3em; margin-top: .2em; flex-wrap: wrap; }
+  #ticketOps button { flex: 1; white-space: nowrap; font-size: .95em !important; padding: .12em .45em; color: var(--tinta); text-shadow: none;
+    background: linear-gradient(180deg, #e9bd5a, var(--mostaza) 55%, #b88428); border: 2px solid #6a4a1e; box-shadow: inset 0 1px 0 rgba(255, 240, 200, .55), 0 1px 0 rgba(60, 40, 20, .5); }
+  #ticketOps button:hover { color: #1a0e06; border-color: #4a3010; }
+  #ticketOps button + button, #ticketOps button.nohay { background: rgba(255, 248, 230, .35); border-color: #8a6a44; }
+  #ticketOps button.espere::before { content: ''; display: inline-block; width: .8em; height: .8em; margin-right: .35em; vertical-align: -.1em; border: 2px solid currentColor; border-radius: 50%;
+    background: linear-gradient(currentColor, currentColor) 50% 20% / 2px 42% no-repeat, linear-gradient(currentColor, currentColor) 72% 52% / 42% 2px no-repeat; }
+  #ticket.mini { top: 14%; min-width: 0; font-size: .85em; padding: .3em .55em; } #ticket.mini #ticketOps { display: none; }   /* en la cocina: solo para recordar el pedido */
+  /* bandeja del mostrador: lo que vas a entregar, en papelitos */
+  #tray { top: 20%; left: 1.5%; display: none; max-width: 22%; flex-wrap: wrap; gap: .3em; align-items: center; padding: .3em .55em; }
+  #tray .chip { background: var(--papel); color: var(--tinta); text-shadow: none; border: 1px solid #8a6a44; border-radius: 3px; padding: 0 .35em; box-shadow: 0 1px 0 rgba(0, 0, 0, .5); }
+  #deliver { border-color: var(--marco-claro); }
+  /* Sergio: mismo diálogo, arriba y más chico; la pista se marca en ámbar */
+  #sergio { z-index: 6; left: 21%; right: 21%; top: 3%; display: none; cursor: pointer; font-size: 1em; padding: .35em .9em .3em; line-height: 1.05; }
+  #sergio .who { color: var(--ambar); font-size: .85em; letter-spacing: .14em; margin-bottom: .1em; }
+  #sergio .next { text-align: right; font-size: .72em; color: var(--crema2); animation: bob 1s infinite; }
+  #sergio.pista { border-color: var(--ambar2); box-shadow: 0 0 0 2px var(--marco-osc), inset 0 0 0 2px var(--marco-osc), inset 0 0 0 3px rgba(232, 163, 62, .35), 0 0 1em rgba(232, 163, 62, .35); }
+  #sergio.pista .who { color: var(--ambar2); }
+  /* diálogo de abajo: el elemento más cuidado — caja ancha, madera muy oscura, nombre en ámbar, texto grande y claro */
+  #talk { left: 15.5%; right: 15.5%; bottom: 3%; min-height: 13%; display: none; cursor: pointer; padding: .42em 1.1em .5em; font-size: 1.26em; line-height: 1.06;
+    background: linear-gradient(180deg, rgba(30, 19, 13, .95), rgba(17, 10, 7, .95)); }
+  #talk .who { color: var(--ambar); font-size: .95em; letter-spacing: .05em; margin-bottom: .12em; }
+  #talk #line { font-size: 1em; color: var(--crema); }
+  #talk .opts { display: flex; gap: .45em; flex-wrap: wrap; margin-top: .45em; }
+  #talk .next { position: absolute; right: .7em; bottom: .3em; font-size: .62em; color: var(--crema2); animation: bob 1s infinite; }
   @keyframes bob { 50% { transform: translateY(3px); } }
-  .hot { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; padding: .1em .45em; background: rgba(30, 22, 20, .82); }
-  .hot.hl, .arrow.hl, #deliver.hl, #cash.hl { animation: pulse 1s infinite; border-color: #ffd36a; color: #ffe8a8; }
-  @keyframes pulse { 50% { box-shadow: 0 0 0 .35em rgba(255, 211, 106, .35); } }
-  .arrow { position: absolute; top: 46%; font-size: 1.05em; padding: .2em .5em; }
-  #ticketOps { display: flex; gap: .3em; margin-top: .35em; flex-wrap: wrap; } #ticketOps button { font-size: .85em; }
-  #negro { position: absolute; inset: 0; background: #000; display: none; align-items: center; justify-content: center; text-align: center; padding: 10%; font-size: 1.5em; color: #d8ccb8; font-style: italic; }
-  #toKitchen { right: 2%; top: auto; bottom: 4%; font-size: .95em; padding: .15em .6em; } #toWindow { left: 1%; }
-  #panel { position: absolute; inset: 7% 8% 7% 8%; display: none; flex-direction: column; background: rgba(24, 18, 16, .95); border: 2px solid #cdb98a; box-shadow: inset 0 0 0 2px #1a1210; border-radius: 4px; padding: .6em .8em; }
-  #panel h3 { margin: 0 0 .3em; font-weight: normal; font-size: 1.4em; color: #e0b040; letter-spacing: .06em; }
-  #panel .body { flex: 1; overflow: auto; }
-  #panel .close { position: absolute; top: .4em; right: .5em; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5em, 1fr)); gap: .5em; }
-  .card { background: #3a2a24; border: 2px solid #7a6a5a; border-radius: 6px; padding: .4em; text-align: center; cursor: pointer; }
-  .card.empty { opacity: .45; }
-  .card .big { font-size: 1.9em; line-height: 1; }
-  .card .n { color: #e8c062; }
-  .card.hl { animation: pulse 1s infinite; border-color: #ffd36a; }
+  /* etiquetas sobre la escena: cartelitos chicos de la misma familia */
+  .hot { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; padding: .08em .5em; font-size: .92em; background: linear-gradient(180deg, rgba(40, 27, 19, .9), rgba(20, 13, 9, .9)); filter: sepia(.25) saturate(.8); }
+  .hot.hl, .arrow.hl, #deliver.hl, #cash.hl { animation: pulse 1s infinite; border-color: var(--ambar2); color: #ffe8b0; filter: none; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 1px var(--marco-osc), 0 0 0 .3em rgba(232, 163, 62, .35); } }
+  /* darse vuelta: cartel abajo a la derecha (como «↻ Cocina» de la referencia) */
+  .arrow { position: absolute; top: 46%; font-size: 1.1em; padding: .2em .65em; letter-spacing: .04em; }
+  #toKitchen { right: 2%; top: auto; bottom: 4%; } #toWindow { left: 1.5%; }
+  #negro { position: absolute; inset: 0; background: #000; display: none; align-items: center; justify-content: center; text-align: center; padding: 10% 14%; font-size: 1.5em; line-height: 1.3; color: #ddd0b8; font-style: italic; }
+  /* paneles grandes (bebidas, compu, cuaderno, fin del turno): el mismo marco, más grande, con el título en ámbar */
+  #panel { position: absolute; inset: 18% 9% auto 9%; max-height: 78%; display: none; flex-direction: column; border: 2px solid var(--marco); border-radius: 8px 7px 9px 7px;
+    background: repeating-linear-gradient(180deg, rgba(255, 220, 160, .015) 0 3px, transparent 3px 9px), linear-gradient(180deg, rgba(34, 22, 15, .97), rgba(17, 10, 7, .97));
+    box-shadow: 0 0 0 2px var(--marco-osc), inset 0 0 0 2px var(--marco-osc), inset 0 0 0 3px rgba(179, 154, 112, .2), 0 .5em 1.5em rgba(0, 0, 0, .7); padding: .6em .9em; }
+  #panel h3 { margin: 0 0 .45em; padding-bottom: .25em; font-weight: normal; font-size: 1.35em; color: var(--ambar); letter-spacing: .06em; border-bottom: 1px solid rgba(179, 154, 112, .35); padding-right: 5em; }
+  #panel .body { flex: 1; overflow: auto; font-size: 1.02em; }
+  #panel .close { position: absolute; top: .45em; right: .6em; }
+  #panel .body p { margin: .35em 0; } #panel .body p b { color: var(--ambar2); font-weight: normal; }
+  #panel #otra { margin-top: .5em; font-size: 1.05em; color: var(--tinta); text-shadow: none; background: linear-gradient(180deg, #e9bd5a, var(--mostaza) 55%, #b88428); border-color: #6a4a1e; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5em, 1fr)); gap: .55em; }
+  .card { background: linear-gradient(180deg, #34241a, #22170f); border: 2px solid #6e5438; border-radius: 6px; padding: .45em .4em; text-align: center; cursor: pointer;
+    box-shadow: 0 0 0 1px var(--marco-osc), inset 0 1px 0 rgba(226, 201, 142, .12); transition: border-color .12s; line-height: 1.05; }
+  .card:hover { border-color: var(--marco-claro); }
+  .card.empty { opacity: .42; }
+  .card .big { font-size: 1.9em; line-height: 1.1; filter: sepia(.35) saturate(.8); }
+  .card .n { color: var(--ambar2); }
+  .card.hl { animation: pulse 1s infinite; border-color: var(--ambar2); }
   .bar { height: .55em; background: #2a1a14; border: 1px solid #6a5a4a; border-radius: 3px; overflow: hidden; margin-top: .25em; }
   .bar > i { display: block; height: 100%; background: #d88a3a; }
   #rep { width: 100%; max-height: 60%; touch-action: none; display: block; margin: 0 auto; }
-  .tip { color: #c8b898; font-size: .95em; margin: .2em 0; }
-  #cash { position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%); display: none; font-size: 1.4em; background: #3a6a3a; border-color: #b8e0a8; }
-  #toast { position: absolute; left: 50%; top: 31%; transform: translateX(-50%); display: none; background: rgba(0, 0, 0, .75); padding: .2em .7em; border-radius: 6px; white-space: nowrap; }
-  #estacion { left: 1.5%; bottom: 3%; width: 34%; display: none; font-size: .9em; z-index: 3; }
-  #estacion h4 { margin: 0 0 .2em; font-weight: normal; color: #e0b040; font-size: 1.2em; }
-  #estacion p { margin: .2em 0; } #estacion button { margin-top: .3em; margin-right: .3em; }
-  #estacion .rejs { display: flex; gap: .4em; } #estacion .rej { flex: 1; text-align: center; background: #2a201c; border: 1px solid #6a5a4a; border-radius: 6px; padding: .2em; }
+  .tip { color: var(--crema2); font-size: .95em; margin: .2em 0; }
+  /* cuaderno: hoja rayada, la misma tinta que los pedidos */
+  ol.pistas { margin: 0; padding: .4em .8em .4em 2.2em; line-height: 1.3; color: var(--tinta); text-shadow: none; border-radius: 4px;
+    background: repeating-linear-gradient(180deg, transparent 0 1.25em, rgba(90, 110, 140, .28) 1.25em calc(1.25em + 1px)), linear-gradient(90deg, transparent 1.7em, rgba(150, 50, 40, .35) 1.7em calc(1.7em + 1px), transparent 0), var(--papel); }
+  ol.pistas li { margin: .2em 0; }
+  /* cobrar: el mismo botón, en verde gastado */
+  #cash { position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%); display: none; font-size: 1.35em; padding: .2em .8em; background: linear-gradient(180deg, #4a6a3c, #2c4424); border-color: #c8dca8; color: #f2f6e4; }
+  #toast { position: absolute; left: 50%; top: 31%; transform: translateX(-50%); display: none; background: rgba(17, 10, 7, .9); border: 1px solid rgba(179, 154, 112, .6); box-shadow: 0 0 0 1px var(--marco-osc); padding: .18em .8em; border-radius: 5px; white-space: nowrap; color: var(--crema); }
+  /* estaciones de la cocina (mesada, heladera, horno): el mismo marco, a la izquierda */
+  #estacion { left: 1.5%; bottom: 3.5%; width: 35%; display: none; font-size: .92em; z-index: 3; padding: .4em .75em .5em; line-height: 1.08; }
+  #estacion h4 { margin: 0 0 .25em; padding-bottom: .15em; font-weight: normal; color: var(--ambar); font-size: 1.2em; letter-spacing: .05em; border-bottom: 1px solid rgba(179, 154, 112, .3); }
+  #estacion p { margin: .25em 0; } #estacion button { margin-top: .35em; margin-right: .3em; }
+  #estacion .rejs { display: flex; gap: .45em; } #estacion .rej { flex: 1; text-align: center; background: rgba(0, 0, 0, .28); border: 1px solid rgba(179, 154, 112, .35); border-radius: 6px; padding: .25em; }
+  #estacion b { color: var(--ambar2); font-weight: normal; }
   #rep2 { position: absolute; left: 36%; right: 2%; top: 20%; display: none; text-align: center; z-index: 4; touch-action: none; }
-  #rep2 svg { width: 100%; max-height: 60vh; touch-action: none; background: rgba(20,14,12,.55); border-radius: 10px; }
+  #rep2 svg { width: 100%; max-height: 60vh; touch-action: none; background: rgba(17, 10, 7, .7); border: 2px solid var(--marco); border-radius: 10px; box-shadow: 0 0 0 2px var(--marco-osc); }
+  #rep2 .tip { display: inline-block; margin-top: .3em; padding: .15em .6em; background: var(--fondo); border: 1px solid rgba(179, 154, 112, .5); border-radius: 5px; }
   #rotate { display: none; padding: 12px; font-size: 20px; text-align: center; opacity: .8; }
   @media (orientation: portrait) { #rotate { display: block; } }
 </style>
