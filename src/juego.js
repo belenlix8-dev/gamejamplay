@@ -695,7 +695,7 @@ function ensuciar(n = 1) {
   for (let i = 0; i < n; i++) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), new THREE.MeshBasicMaterial({ map: manchaTex, transparent: true, depthWrite: false }));
     m.rotation.x = -Math.PI / 2; m.rotation.z = Math.random() * 6;
-    m.position.set(-2.4 + Math.random() * 5.6, 0.015, 3.2 + Math.random() * 1.8); manchas.add(m);
+    m.position.set(-2.4 + Math.random() * 5.6, 0.015, 4.2 + Math.random() * 0.5); manchas.add(m);   // franja del piso que se ve entera desde la cámara de la cocina, sin muebles adelante (antes z 3,2–5: parte quedaba fuera de cuadro)
   }
 }
 function limpiar(e) {
@@ -703,7 +703,7 @@ function limpiar(e) {
   const r = px.renderer.domElement.getBoundingClientRect();
   ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
   const h = ray.intersectObjects(manchas.children)[0]; if (!h) return false;
-  manchas.remove(h.object); toast(manchas.children.length ? `Limpio. Quedan ${manchas.children.length} manchas` : '¡Todo limpio!'); emit('limpiar'); return true;
+  manchas.remove(h.object); { const n = manchas.children.length; toast(!n ? '¡Todo limpio!' : n === 1 ? 'Limpio. Queda 1 mancha' : `Limpio. Quedan ${n} manchas`); } emit('limpiar'); return true;
 }
 // --- compu: pedir mercadería ---
 const TIENDA = [
