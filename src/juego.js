@@ -353,7 +353,7 @@ let view = 'afuera';
 const camPos = VIEWS.afuera.pos.clone();
 const dirDe = (V) => { const d = V.look.clone().sub(V.pos); return { yaw: Math.atan2(d.x, d.z), pitch: Math.atan2(d.y, Math.hypot(d.x, d.z)) }; };
 let camYaw = dirDe(VIEWS.afuera).yaw, camPitch = dirDe(VIEWS.afuera).pitch;
-function goView(v) { view = v; $('ticket').classList.toggle('mini', v !== 'ventana'); if (v !== 'ventana' && !onNext && $('talk').style.display === 'block') cerrarTalk(); emit('view:' + v); refreshHot(); }
+function goView(v) { view = v; $('ticket').classList.toggle('mini', v !== 'ventana'); $('talk').classList.toggle('alto', v === 'cocina'); /* en la cocina el diálogo va arriba: abajo está el piso con las manchas */ if (v !== 'ventana' && !onNext && $('talk').style.display === 'block') cerrarTalk(); emit('view:' + v); refreshHot(); }
 
 // ================== interfaz ==================
 const $ = (id) => document.getElementById(id);
@@ -729,20 +729,20 @@ const CLIENTES = [   // noche 1: 6 clientes (como el día 1 de That's not my Nei
     gracias: 'Gracias. Muy… prolijo el repulgue.', pista: 'Ernesto dice que no se acuerda de mi olor. Acá se fijan en el olor de todos.', mal: 'Esto no es lo que pedí. Pero bueno, sos nuevo.' },
   { id: 'perro-ia', nombre: 'Comisario Benítez', pedido: { jyq: 2, agua: 1 }, paciencia: 80,
     hola: 'Buenas. Ronda de rutina.', pide: 'Dos de jamón y queso y un agua. Y míreme a los ojos.',
-    gracias: 'Bien. Lo tengo en la mira, ¿eh? Es un decir. Saludos a la señora.', pista: 'Benítez me mandó saludos "a la señora". Nunca le dije que estoy casado.', mal: 'Mmm. Esto no es lo que le pedí. Anotado.' },
+    gracias: 'Bien. Lo tengo en la mira, ¿eh? Es un decir. Saludos a la señora.', pista: 'Benítez me mandó saludos "a la señora". Nunca le dije que estoy casado.', parcial: 'Benítez dijo que estaba de ronda. Me pidió que lo mire a los ojos.', mal: 'Mmm. Esto no es lo que le pedí. Anotado.' },
   // ojo: el id 'benitez' es el muñeco por piezas que en characters.js se llamaba Benítez; acá lo usa Lucho. El Comisario Benítez es el modelo 'perro-ia'.
   { id: 'benitez', nombre: 'Lucho', pedido: { carne: 2, naranja: 1 }, paciencia: 75,
     hola: '¡Ay! Perdón, me asusté con el ruido del horno.', pide: 'Dos de carne y una de naranja… si no es molestia.',
-    gracias: 'Gracias, gracias. Cuidate, eh. Dicen que anda alguien raro de noche.', pista: 'Lucho: "anda alguien raro de noche". ¿Habla de mí o de otro?', mal: 'Ah… esto no era. Bueno, no importa, me voy.' },
+    gracias: 'Gracias, gracias. Cuidate, eh. Dicen que anda alguien raro de noche.', pista: 'Lucho: "anda alguien raro de noche". ¿Habla de mí o de otro?', parcial: 'Lucho me pidió perdón: dijo que se asustó con el ruido del horno.', mal: 'Ah… esto no era. Bueno, no importa, me voy.' },
   { id: 'erica', nombre: 'Erica', pedido: { cebolla: 2, lima: 1 }, paciencia: 80,
     hola: '¡Mirá vos! El inquilino del 12 trabajando acá.', pide: 'Dos de cebolla y una de lima. Y contame, ¿de dónde dijiste que venías?',
-    gracias: 'Mmm, ricas. ¿Sabés que en el 12 paraba una chica muy fina? Se fue sin pagar. No te olvides de pagar vos, querido.', pista: 'Erica: en el cuarto 12 paraba "una chica muy fina" que se fue sin pagar.', mal: 'Esto no es lo que pedí. Se lo voy a comentar a Sergio.' },
+    gracias: 'Mmm, ricas. ¿Sabés que en el 12 paraba una chica muy fina? Se fue sin pagar. No te olvides de pagar vos, querido.', pista: 'Erica: en el cuarto 12 paraba "una chica muy fina" que se fue sin pagar.', parcial: 'Erica me llamó "el inquilino del 12". Me preguntó de dónde venía.', mal: 'Esto no es lo que pedí. Se lo voy a comentar a Sergio.' },
   { id: 'ernesto', nombre: 'Ernesto', pedido: { verdura: 1, cola: 1 }, paciencia: 80,
     hola: 'Volví. Me olvidé de algo… o de alguien.', pide: 'Una de verdura y otra cola. ¿Vio a una cierva por acá, alguna vez?',
-    gracias: 'Una cierva de pollera rosa. La vi subir a un auto de la Patrulla. Yo no le dije nada, ¿eh?', pista: 'Ernesto vio a una cierva de pollera rosa subir a un auto de la Patrulla.', mal: 'No era esto. Qué raro está usted hoy.' },
+    gracias: 'Una cierva de pollera rosa. La vi subir a un auto de la Patrulla. Yo no le dije nada, ¿eh?', pista: 'Ernesto vio a una cierva de pollera rosa subir a un auto de la Patrulla.', parcial: 'Ernesto me preguntó si vi a una cierva por acá.', mal: 'No era esto. Qué raro está usted hoy.' },
   { id: 'cuervo-ia', nombre: 'Zahir', misterioso: true, pedido: { verdura: 2, cerveza: 1 }, paciencia: 85,
     hola: 'Psst. Vos. El nuevo. ¿Sabés lo que quiero?', pide: 'Dos de verdura y una cerveza. Y no le cuentes a nadie que vine.',
-    gracias: 'Te debo una. Si algún día estas te dejan con hambre… yo tengo otra cosa. Carne de verdad, de la que acá no se vende.', pista: 'Zahir vende "carne de verdad, de la que acá no se vende". Sabe lo que soy.', mal: '¿Me estás cargando? Esto no es lo mío.' },
+    gracias: 'Te debo una. Si algún día estas te dejan con hambre… yo tengo otra cosa. Carne de verdad, de la que acá no se vende.', pista: 'Zahir vende "carne de verdad, de la que acá no se vende". Sabe lo que soy.', parcial: 'Zahir me pidió que no le cuente a nadie que vino.', mal: '¿Me estás cargando? Esto no es lo mío.' },
 ];
 let cliente = null, colaIdx = 0;
 function nuevoCliente() {
@@ -758,12 +758,12 @@ function clienteEnVentana() {
   cliente.estado = 'ventana'; mirarCamara(cliente.inst.group);
   // momento 1: la charla (solo el diálogo de abajo). Momento 2: se va el diálogo y queda la tarjeta con el pedido.
   if (cliente.d.misterioso) decir(cliente.d.nombre, cliente.d.hola, opcionesCliente());   // los raros hay que sacarles el pedido
-  else decir(cliente.d.nombre, cliente.d.hola, [], () => decir(cliente.d.nombre, cliente.d.pide, [], () => pasarAlPedido()));
+  else decir(cliente.d.nombre, cliente.d.hola, [], () => { cliente.oyo = true; decir(cliente.d.nombre, cliente.d.pide, [], () => pasarAlPedido()); });   // oyo: el protagonista escuchó el saludo y el pedido
   emit('cliente:ventana');
 }
 function opcionesCliente() {
   const o = [];
-  if (!cliente.preguntado) o.push(['¿Qué va a llevar?', () => { emit('preguntar'); decir(cliente.d.nombre, cliente.d.pide, [], () => pasarAlPedido()); }]);
+  if (!cliente.preguntado) o.push(['¿Qué va a llevar?', () => { emit('preguntar'); cliente.oyo = true; decir(cliente.d.nombre, cliente.d.pide, [], () => pasarAlPedido()); }]);
   else {
     if (!cliente.espero) o.push(['Espere un momentito', () => { cliente.espero = true; cliente.paciencia += 40; cliente.pacMax += 40; decir(cliente.d.nombre, 'Bueno… pero no tarde mucho.', opcionesCliente()); emit('esperar'); }]);
     o.push(['No hay de eso', () => {
@@ -803,7 +803,7 @@ $('deliver').onclick = () => {
   for (const [k, n] of Object.entries(S.bandeja)) if (n > (cliente.pedido[k] || 0)) ok = false;
   S.bandeja = {}; updateTray(); drawPlato(); $('ticket').style.display = 'none';
   decir(cliente.d.nombre, ok ? cliente.d.gracias : cliente.d.mal, [], null, ok ? 5500 : 3500);
-  if (ok && cliente.d.pista) anotar(cliente.d.pista);
+  if (ok && cliente.d.pista) { anotar(cliente.d.pista); cliente.anotado = true; }
   if (!ok) cobro = Math.round(cobro * 0.6);
   cliente.cobro = cobro; cliente.estado = 'paga';
   const c = $('cash'); c.textContent = `${fmt(cobro)} — tocá para cobrar`; c.style.display = 'block';
@@ -831,7 +831,9 @@ addEventListener('pointerdown', arrancarAmbiente, { once: true });
 const pistas = [];
 function anotar(t) { if (pistas.includes(t)) return; pistas.push(t); $('cuadN').textContent = pistas.length; $('cuad').style.display = ''; $('cuad').classList.add('nuevo'); setTimeout(() => $('cuad').classList.remove('nuevo'), 2400); toast('Lo anoté en el cuaderno', 2000); }
 $('cuad').onclick = (e) => { e.stopPropagation(); openPanel('Cuaderno', pistas.length ? '<ol class="pistas">' + pistas.map((p) => `<li>${p}</li>`).join('') + '</ol>' : '<p class="tip">Todavía no anoté nada. Escuchá a los clientes.</p>', 'cuaderno'); };
-function irse() { if (!cliente) return; cliente.estado = 'se_va'; cliente.inst.group.rotation.y = -Math.PI / 2; }
+function irse() { if (!cliente) return;
+  if (!cliente.anotado && cliente.oyo && cliente.d.parcial) { anotar(cliente.d.parcial); cliente.anotado = true; }   // pedido mal o se fue después de hablar: queda solo lo que escuchó (lo que iba a revelar al agradecer se puede recuperar en otra noche)
+  cliente.estado = 'se_va'; cliente.inst.group.rotation.y = -Math.PI / 2; }
 
 // persiana de la ventanilla (al final del turno se baja)
 const persiana = box(3.4, 1.4, 0.05, texMat(TEX.chapa(), 2, 1, { metalness: 0.3, roughness: 0.6 }), 0, 3.4, -0.17);
