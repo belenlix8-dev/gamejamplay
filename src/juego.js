@@ -8,12 +8,13 @@ import { TEX, texMat } from './materiales.js';
 import { prop } from './props.js';
 import * as PSX from './texturas_psx.js';
 import { crearEditor } from './editor.js';
-import { noche2 } from './noches.js';
+import { noche2, noche3 } from './noches.js';
 // qué noche se juega (local.html?noche=2) y lo que quedó de la anterior (se guarda al cerrar bien cada turno)
-const NOCHE = Math.max(1, Math.min(2, +new URLSearchParams(location.search).get('noche') || 1));
+const NOCHE = Math.max(1, Math.min(3, +new URLSearchParams(location.search).get('noche') || 1));
 let PREVIA = null; try { PREVIA = JSON.parse(localStorage.getItem('repulgue_tras_n' + (NOCHE - 1)) || 'null'); } catch (e) {}
 const ESTADO = { ...(PREVIA?.estado || {}) };   // por línea de pistas: 'completa' | 'parcial'
-const DATOS = NOCHE === 2 ? noche2(ESTADO) : null;
+const DATOS = NOCHE === 2 ? noche2(ESTADO) : NOCHE === 3 ? noche3(ESTADO) : null;
+let foto = PREVIA?.objetos?.foto;   // noche 3: la foto vieja de Zahir → 'vista' | 'tiene'
 function marcar(clave, como) { if (clave && ESTADO[clave] !== 'completa') ESTADO[clave] = como; }
 
 // ================== datos del juego ==================
@@ -766,9 +767,16 @@ function mirarCamara(g) { g.rotation.y = Math.atan2(camera.position.x - g.positi
 function clienteEnVentana() {
   cliente.estado = 'ventana'; mirarCamara(cliente.inst.group);
   // momento 1: la charla (solo el diálogo de abajo). Momento 2: se va el diálogo y queda la tarjeta con el pedido.
-  if (cliente.d.evento === 'patrulla') eventoPatrulla();
-  else if (cliente.d.misterioso) decir(cliente.d.nombre, cliente.d.hola, opcionesCliente());   // los raros hay que sacarles el pedido
-  else decir(cliente.d.nombre, cliente.d.hola, [], () => { cliente.oyo = true; decir(cliente.d.nombre, cliente.d.pide, [], () => pasarAlPedido()); });   // oyo: el protagonista escuchó el saludo y el pedido
+  const d = cliente.d, pedir = () => decir(d.nombre, d.pide, [], () => pasarAlPedido());
+  if (d.evento === 'patrulla') eventoPatrulla();
+  else if (d.evento === 'objetos') eventoObjetos();
+  else if (d.misterioso) decir(d.nombre, d.hola, opcionesCliente());   // los raros hay que sacarles el pedido
+  else decir(d.nombre, d.hola, [], () => { cliente.oyo = true; if (d.oir) anotar(d.oir);   // oyo: el protagonista escuchó el saludo y el pedido
+    if (d.evento === 'mostrarFoto' && foto === 'tiene') decir(d.nombre, '…', [   // noche 3: se le puede mostrar la foto
+      ['Mostrarle la foto', () => { toast('Le mostrás la foto por la ventanilla.', 2200); decir(d.nombre, d.reaccion, [], () => { anotar(d.notaReaccion); pedir(); }); }],
+      ['No decir nada', pedir]]);
+    else if (d.evento === 'delantal' && foto === 'tiene') decir(d.nombre, d.delantal, d.excusas.map(([l, r]) => [l, () => decir(d.nombre, r, [], pedir)]));   // la foto asoma del delantal
+    else pedir(); });
   emit('cliente:ventana');
 }
 function opcionesCliente() {
@@ -812,11 +820,13 @@ $('deliver').onclick = () => {
   for (const [k, n] of Object.entries(cliente.pedido)) { const dado = Math.min(n, S.bandeja[k] || 0); cobro += dado * precio(k); if (dado < n) ok = false; }
   for (const [k, n] of Object.entries(S.bandeja)) if (n > (cliente.pedido[k] || 0)) ok = false;
   S.bandeja = {}; updateTray(); drawPlato(); $('ticket').style.display = 'none';
-  decir(cliente.d.nombre, ok ? cliente.d.gracias : cliente.d.mal, [], null, ok ? 5500 : 3500);
-  if (ok && cliente.d.pista) { anotar(cliente.d.pista); cliente.anotado = true; marcar(cliente.d.clave, 'completa'); }
+  decir(cliente.d.nombre, ok ? (foto === 'tiene' && cliente.d.graciasFoto) || cliente.d.gracias : cliente.d.mal, [], null, ok ? 5500 : 3500);
+  if (ok && cliente.d.pista) { anotar(cliente.d.pista); marcar(cliente.d.clave, 'completa'); }
+  if (ok) cliente.anotado = true;   // atendido bien: no queda la nota a medias (aunque esta vez no haya pista nueva)
   if (!ok) cobro = Math.round(cobro * 0.6);
+  if (cliente.trato) cobro = 0;   // noche 3: el pedido de Zahir se pagó con la foto
   cliente.cobro = cobro; cliente.estado = 'paga';
-  const c = $('cash'); c.textContent = `${fmt(cobro)} — tocá para cobrar`; c.style.display = 'block';
+  const c = $('cash'); c.textContent = cliente.trato ? 'Pagado con la foto — tocá para seguir' : `${fmt(cobro)} — tocá para cobrar`; c.style.display = 'block';
   emit('entregar');
 };
 $('cash').onclick = () => {
@@ -845,7 +855,9 @@ const listaP = (ps) => '<ol class="pistas">' + ps.map((p) => `<li>${p}</li>`).jo
 $('cuad').onclick = (e) => { e.stopPropagation();
   const viejas = [...new Set(previas.map((p) => p.n))].map((n) => `<p class="tip">Noche ${n}</p>` + listaP(previas.filter((p) => p.n === n).map((p) => p.t))).join('');
   const hoy = pistas.length ? (previas.length ? `<p class="tip">Noche ${NOCHE}</p>` : '') + listaP(pistas) : (previas.length ? `<p class="tip">Noche ${NOCHE}: todavía nada.</p>` : '<p class="tip">Todavía no anoté nada. Escuchá a los clientes.</p>');
-  openPanel('Cuaderno', viejas + hoy, 'cuaderno'); };
+  const objs = foto === 'tiene' ? '<p class="tip">En el delantal: <button id="verFoto">Foto vieja</button></p>' : '';
+  openPanel('Cuaderno', objs + viejas + hoy, 'cuaderno');
+  if (objs) $('verFoto').onclick = (ev) => { ev.stopPropagation(); verFoto(false, () => $('cuad').click()); }; };
 if (previas.length) { $('cuad').style.display = ''; }
 function irse() { if (!cliente) return;
   if (!cliente.anotado && cliente.oyo && cliente.d.parcial) { anotar(cliente.d.parcial); cliente.anotado = true; marcar(cliente.d.clave, 'parcial'); }   // pedido mal o se fue después de hablar: queda solo lo que escuchó (lo que iba a revelar al agradecer se puede recuperar en otra noche)
@@ -900,6 +912,90 @@ function moverPatrulla(t, dt) {
   luzAdentro.color.set(on ? '#ff2a1a' : '#2a5aff'); luzAdentro.intensity = 3.5 * cerca;
 }
 
+// ---------- noche 3: los objetos de Zahir y la foto vieja ----------
+// La foto se dibuja con código, chiquita y pixelada como todo el juego: sepia, rayada, con una esquina arrancada.
+// Se la reconoce a ella (orejas de cierva, blusa crema, pollera rosa desteñida); a los demás no se les ve la cara.
+function dibujarFoto(cv, dorso) {
+  const g = cv.getContext('2d'), Wf = cv.width, Hf = cv.height; let sem = 7;
+  const rnd = () => ((sem = (sem * 16807) % 2147483647) / 2147483647);
+  g.imageSmoothingEnabled = false;
+  if (dorso) {
+    g.fillStyle = '#d6c9a8'; g.fillRect(0, 0, Wf, Hf);
+    for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(120,96,60,${rnd() * 0.18})`; g.fillRect(rnd() * Wf | 0, rnd() * Hf | 0, 1, 1); }
+    g.fillStyle = '#2e2a3a'; g.font = 'italic 9px Georgia, serif'; g.fillText('Los de siempre,', 14, 30); g.fillText('frente al', 22, 42);
+    g.fillStyle = 'rgba(150,120,80,.55)'; g.beginPath(); g.ellipse(80, 46, 34, 20, -0.3, 0, 7); g.fill();   // mancha de agua: lo demás no se lee
+    g.fillStyle = 'rgba(110,86,56,.5)'; g.beginPath(); g.ellipse(84, 44, 26, 13, -0.3, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(46,42,58,.35)'; g.beginPath(); g.moveTo(62, 44); g.lineTo(70, 41); g.lineTo(76, 45); g.stroke();
+    return;
+  }
+  const sky = g.createLinearGradient(0, 0, 0, Hf); sky.addColorStop(0, '#c2b28e'); sky.addColorStop(1, '#8a7656'); g.fillStyle = sky; g.fillRect(0, 0, Wf, Hf);
+  g.fillStyle = '#6e5f48'; g.fillRect(6, 14, Wf - 12, 46);                                       // la fachada
+  g.fillStyle = '#4a3e2e'; [14, 26, 98, 110].forEach((x) => g.fillRect(x, 22, 6, 9));             // ventanas
+  g.fillStyle = '#3a3024'; g.fillRect(48, 30, 32, 30); g.fillStyle = '#6e5f48'; for (let x = 50; x < 80; x += 4) g.fillRect(x, 32, 2, 28);   // el portón con rejas
+  g.fillStyle = '#d2c3a2'; g.fillRect(38, 18, 52, 9); g.fillStyle = '#2e261c'; g.font = 'bold 7px monospace'; g.fillText('ATORIO', 63, 25);   // el cartel…
+  g.fillStyle = '#8a7656'; g.beginPath(); g.moveTo(38, 17); g.lineTo(62, 17); g.lineTo(58, 21); g.lineTo(63, 24); g.lineTo(59, 28); g.lineTo(38, 28); g.fill();   // …roto: falta el principio
+  g.fillStyle = '#7a6a50'; g.fillRect(0, 60, Wf, Hf - 60);                                         // la vereda
+  const persona = (x, alto, cuerpo, cabeza, a = 1) => { g.globalAlpha = a; g.fillStyle = cuerpo; g.fillRect(x - 5, 84 - alto, 10, alto - 8); g.fillRect(x - 4, 76, 3, 8); g.fillRect(x + 1, 76, 3, 8);
+    g.fillStyle = cabeza; g.fillRect(x - 3, 84 - alto - 7, 7, 7); g.globalAlpha = 1; };
+  persona(18, 34, '#3a3228', '#2a241c'); g.fillStyle = '#2a241c'; g.fillRect(12, 42, 13, 2); g.fillRect(14, 38, 9, 4);   // alto, de sombrero: la cara en sombra
+  // ella: orejas de cierva, blusa crema, pollera rosa desteñida
+  g.fillStyle = '#e4d8bc'; g.fillRect(36, 58, 10, 10); g.fillStyle = '#c4949a'; g.fillRect(35, 67, 12, 9);
+  g.fillStyle = '#a27c56'; g.fillRect(38, 76, 2, 8); g.fillRect(42, 76, 2, 8); g.fillRect(37, 50, 8, 8);
+  g.fillStyle = '#d8c09a'; g.fillRect(39, 54, 4, 3); g.fillStyle = '#a27c56'; g.fillRect(35, 47, 3, 4); g.fillRect(44, 47, 3, 4);
+  g.fillStyle = '#1e1810'; g.fillRect(39, 52, 1, 1); g.fillRect(42, 52, 1, 1);
+  for (let k = 0; k < 3; k++) persona(62 + k * 1.5, 32, '#4e4234', '#3a3024', 0.35);              // éste se movió: sale corrido
+  g.fillStyle = 'rgba(30,24,16,.55)'; g.fillRect(80, 40, 18, 44); persona(88, 33, '#423828', '#241e16');   // a la sombra
+  persona(110, 35, '#5a4c3a', '#3a3024');
+  g.fillStyle = '#1b1612'; g.beginPath(); g.moveTo(Wf, 0); g.lineTo(Wf - 30, 0); g.lineTo(Wf - 22, 8); g.lineTo(Wf - 16, 26); g.lineTo(Wf - 8, 34); g.lineTo(Wf, 46); g.fill();   // esquina arrancada
+  for (let i = 0; i < 700; i++) { const v = rnd(); g.fillStyle = v < 0.5 ? `rgba(30,22,12,${v * 0.25})` : `rgba(240,225,190,${(v - 0.5) * 0.2})`; g.fillRect(rnd() * Wf | 0, rnd() * Hf | 0, 1, 1); }   // grano
+  g.strokeStyle = 'rgba(235,220,185,.35)'; g.lineWidth = 1; [[10, 70, 50, 5], [70, 80, 120, 64], [30, 10, 34, 60]].forEach(([a, b, c, d]) => { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); });   // rayones
+  g.fillStyle = 'rgba(235,220,185,.22)'; g.fillRect(0, 45, Wf, 1);                                // el doblez
+  const vig = g.createRadialGradient(Wf / 2, Hf / 2, 20, Wf / 2, Hf / 2, 80); vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(40,24,8,.55)'); g.fillStyle = vig; g.fillRect(0, 0, Wf, Hf);
+  g.globalCompositeOperation = 'multiply'; g.fillStyle = '#e8c48c'; g.fillRect(0, 0, Wf, Hf); g.globalCompositeOperation = 'source-over';   // virado al sepia
+  g.strokeStyle = '#d8ccb0'; g.lineWidth = 4; g.strokeRect(2, 2, Wf - 4, Hf - 4);                   // el borde blanco de las fotos viejas
+}
+const lienzoFoto = (id) => `<canvas id="${id}" width="128" height="88" style="display:block;margin:.3em auto;height:42vh;width:auto;max-width:100%;image-rendering:pixelated;box-shadow:0 0 0 2px #1b1612"></canvas>`;
+const botonesP = (bs) => `<p style="text-align:center">${bs.map(([id, l]) => `<button id="${id}">${l}</button>`).join(' ')}</p>`;
+function verFoto(dorso, volver) {   // ver la foto desde el cuaderno (y darla vuelta)
+  openPanel('Foto vieja', lienzoFoto('cvFoto') + botonesP([['fVuelta', dorso ? 'Ver el frente' : 'Dar vuelta'], ['fVolver', 'Volver al cuaderno']]), 'foto');
+  dibujarFoto($('cvFoto'), dorso);
+  $('fVuelta').onclick = (e) => { e.stopPropagation(); verFoto(!dorso, volver); };
+  $('fVolver').onclick = (e) => { e.stopPropagation(); volver(); };
+}
+function eventoObjetos() {   // Zahir trae cosas para cambiar; la foto es una de ellas
+  const d = cliente.d, c = cliente; c.oyo = true;
+  const pedir = () => decir(d.nombre, d.pide, [], () => pasarAlPedido());
+  const terminar = (linea) => { if (c.objetosFin) return; c.objetosFin = true; if (panelOpen) closePanel(); if (cliente !== c) return; decir(d.nombre, linea, [], pedir); };
+  const panel = (msg, html, nombre) => {
+    openPanel(nombre === 'objetos' ? 'Lo que trae Zahir' : 'Foto vieja', `<p class="tip">Zahir: “${msg}”</p>` + html, nombre);
+    listeners.push({ ev: 'close:' + nombre, fn: () => terminar(foto ? d.rechazar : d.ahoraNo) });   // si cerrás con la X, Zahir lo toma como un no
+  };
+  const objetos = (msg) => {
+    panel(msg, `<div class="grid">${d.objetos.map((o) => `<div class="card" data-k="${o.k}"><div class="big">${o.k === 'foto' ? '▭' : o.k === 'reloj' ? '◴' : '▯'}</div>${o.nombre}</div>`).join('')}</div>`, 'objetos');
+    $('pbody').querySelectorAll('.card').forEach((el) => el.onclick = (e) => { e.stopPropagation(); const o = d.objetos.find((x) => x.k === el.dataset.k);
+      if (o.k === 'foto') verFotoZ(false); else objetos(o.dice); });
+  };
+  const verFotoZ = (dorso, fase = 'mirar') => {   // mirar → (¿la conocés?) → trato
+    if (!foto) foto = 'vista';
+    const msg = { mirar: d.sobreFoto, conoce: d.mirala, conoce2: d.mirala2, trato: d.trato }[fase];
+    const vuelta = ['fVuelta', dorso ? 'Ver el frente' : 'Dar vuelta'];
+    const bs = fase === 'mirar' ? [vuelta, ['fDisimula', 'Una foto vieja nomás'], ['fMira', 'Quedarse mirándola']]
+      : fase === 'conoce' ? [['fNo', d.respuesta]] : fase === 'conoce2' ? [] : [vuelta, ['fSi', 'Trato hecho'], ['fNoGracias', 'No, gracias']];
+    panel(msg, lienzoFoto('cvFoto') + botonesP(bs), 'fotoZ');
+    dibujarFoto($('cvFoto'), dorso);
+    const on = (id, fn) => { if ($(id)) $(id).onclick = (e) => { e.stopPropagation(); fn(); }; };
+    on('fVuelta', () => verFotoZ(!dorso, fase));
+    on('fDisimula', () => verFotoZ(dorso, 'trato'));
+    on('fMira', () => { c.miroDeMas = true; verFotoZ(dorso, 'conoce'); });
+    on('fNo', () => verFotoZ(dorso, 'conoce2'));
+    if (fase === 'conoce2') setTimeout(() => { if (panelOpen === 'fotoZ' && !c.objetosFin && cliente === c) verFotoZ(dorso, 'trato'); }, 2600);
+    on('fSi', () => { foto = 'tiene'; c.trato = true; toast('Guardás la foto en el delantal.', 2400); terminar(d.aceptar); });
+    on('fNoGracias', () => terminar(d.rechazar));
+  };
+  decir(d.nombre, d.hola, [['A ver qué traés', () => { $('talk').style.display = 'none'; objetos('Mirá tranquilo. Tocá lo que quieras.'); }],
+    ['Ahora no', () => { c.objetosFin = true; decir(d.nombre, d.ahoraNo, [], () => pasarAlPedido()); }]]);
+}
+
 // persiana de la ventanilla (al final del turno se baja)
 const persiana = box(3.4, 1.4, 0.05, texMat(TEX.chapa(), 2, 1, { metalness: 0.3, roughness: 0.6 }), 0, 3.4, -0.17);
 let cierreT0 = null;
@@ -907,9 +1003,11 @@ function finDelTurno() {
   if (cierreT0 === null) {   // primero: bajar la persiana, apagar y volver al hotel
     goView('ventana'); $('ticket').style.display = 'none'; $('tray').style.display = 'none'; $('talk').style.display = 'none';
     toast('Fin del turno: bajás la persiana…', 2600); cierreT0 = clock.getElapsedTime();
-    if (DATOS) {
-      setTimeout(() => { $('negro').style.display = 'flex'; $('negro').textContent = DATOS.cierre[0]; anotar(DATOS.notaCierre); }, 3200);
-      setTimeout(() => { $('negro').textContent = DATOS.cierre[1]; }, 9200);
+    if (DATOS) {   // noches 2+: los textos del cierre van de a uno; las notas se anotan con el último
+      const ls = typeof DATOS.cierre === 'function' ? DATOS.cierre(foto) : DATOS.cierre, ns = typeof DATOS.notasCierre === 'function' ? DATOS.notasCierre(foto) : [DATOS.notaCierre];
+      ls.forEach((l, k) => setTimeout(() => { $('negro').style.display = 'flex'; $('negro').textContent = l; if (k === ls.length - 1) ns.forEach(anotar); }, 3200 + k * 5200));
+      setTimeout(() => { $('negro').style.display = 'none'; finDelTurno(); }, 3200 + ls.length * 5200 + 300);
+      return;
     } else {
       setTimeout(() => { $('negro').style.display = 'flex'; $('negro').textContent = 'Sergio, mientras cerraba: "El chico de antes también preguntaba por una cierva. Una noche dejó el delantal y no volvió." Después se rió, como si fuera un chiste.'; anotar('Sergio: el empleado anterior también preguntaba por una cierva. No se fue del país.'); }, 3200);
       setTimeout(() => { $('negro').textContent = 'Bajé la persiana, apagué las luces y volví caminando al hotel.'; }, 9200);
@@ -924,11 +1022,11 @@ function finDelTurno() {
   const neto = S.ventas - S.compras - ALQUILER - HOTEL, nM = manchas.children.length, menos = (n) => (n ? fmt(-n) : fmt(0));
   openPanel('Fin del turno', `<p>Ventas de la noche: <b>${fmt(S.ventas)}</b></p><p>Compras de mercadería: <b>${menos(S.compras)}</b></p><p>Alquiler del local: <b>${menos(ALQUILER)}</b></p><p>Hotel (cuarto 12): <b>${menos(HOTEL)}</b></p><p>Resultado de la noche: <b>${fmt(neto)}</b></p><p>Ahorros: <b>${fmt(S.ahorros)}</b></p>${nM ? `<p class="tip">Sergio: "Dejaste ${nM} ${nM === 1 ? 'mancha' : 'manchas'} en el piso. Mañana limpiás antes de irte."</p>` : ''}
     <p class="tip">${bien ? (DATOS ? DATOS.fin : 'Sobreviviste a la primera noche. El hambre… empieza mañana.') : 'No te alcanzó para el alquiler. Vas a tener que repetir la noche.'}</p>
-    <button id="otra">${bien ? (NOCHE < 2 ? `Empezar la noche ${NOCHE + 1}` : `Noche ${NOCHE + 1} (próximamente)`) : 'Repetir la noche'}</button>`, 'fin');
+    <button id="otra">${bien ? (NOCHE < 3 ? `Empezar la noche ${NOCHE + 1}` : `Noche ${NOCHE + 1} (próximamente)`) : 'Repetir la noche'}</button>`, 'fin');
   if (bien) try {   // lo que pasa a la noche siguiente: la plata, qué se escuchó de cada línea y el cuaderno
-    localStorage.setItem('repulgue_tras_n' + NOCHE, JSON.stringify({ ahorros: S.ahorros, estado: ESTADO, cuaderno: [...previas, ...pistas.map((t) => ({ n: NOCHE, t }))] }));
+    localStorage.setItem('repulgue_tras_n' + NOCHE, JSON.stringify({ ahorros: S.ahorros, estado: ESTADO, objetos: { foto }, cuaderno: [...previas, ...pistas.map((t) => ({ n: NOCHE, t }))] }));
   } catch (e) {}
-  $('otra').onclick = () => { if (bien && NOCHE < 2) location.href = `local.html?noche=${NOCHE + 1}`; else location.reload(); };
+  $('otra').onclick = () => { if (bien && NOCHE < 3) location.href = `local.html?noche=${NOCHE + 1}`; else location.reload(); };
 }
 
 // ================== diálogo y tutorial de Sergio ==================

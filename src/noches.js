@@ -82,3 +82,93 @@ export function noche2(e) {
     fin: 'Sobreviviste a la segunda noche.',
   };
 }
+
+// ---------- Noche 3 — «Las huellas del pasado» ----------
+// De los rumores a la primera evidencia: Zahir (el cuervo) trae objetos para cambiar y entre ellos hay una foto vieja donde está ella.
+// La foto es una evidencia, no una explicación: nadie dice quiénes son los otros ni qué lugar es.
+export function noche3(e) {
+  const ya = (k) => e[k] === 'completa';
+  return {
+    titulo: 'NOCHE 3',
+    entrada: ['Noche 3. Las huellas del pasado.', 'Llovió toda la tarde. La vereda seguía mojada cuando llegué.'],
+    sergio: ['Llegaste. Con la lluvia la gente sale tarde, pero sale.', 'Y si alguien te ofrece algo por la ventanilla que no sea plata… no es asunto mío.'],
+    clientes: [
+      // 1. rutina: anoche no pasó la patrulla (no se repite el acontecimiento: se nota su ausencia)
+      { id: 'lobo', clave: 'ramon', nombre: 'Don Ramón', pedido: { carne: 3 }, paciencia: 95,
+        hola: 'Buenas, pibe. ¿Viste que hoy no pasó ni un patrullero? Ni uno.', pide: 'Tres de carne. Hoy somos más en casa.',
+        gracias: 'Cuando no pasan es peor. Uno se queda esperando el ruido.', pista: 'Don Ramón: hoy no pasó ningún patrullero. "Cuando no pasan es peor."',
+        parcial: 'Don Ramón notó que hoy no pasó ningún patrullero.', mal: 'Pibe, esto no es carne. Bueno, dejá.' },
+      // 2. Erica (la gata de los rumores): el cuervo anda vendiendo cosas de una casa que vaciaron
+      { id: 'erica', clave: 'erica', nombre: 'Erica', pedido: { cebolla: 2, lima: 1 }, paciencia: 80,
+        hola: '¿Te enteraste? Vaciaron una casa vieja, del otro lado de la vía. Y el cuervo ese anda vendiendo lo que había adentro.',
+        oir: 'Erica: vaciaron una casa vieja del otro lado de la vía. Zahir vende lo que había adentro.',
+        pide: 'Dos de cebolla y una lima. No le compres nada a ese, ¿eh? Trae mala suerte.',
+        gracias: ya('erica') ? 'La chica del 12… ya ni me acuerdo qué te conté. Yo cuento tantas cosas, querido.'
+          : 'Mmm, ricas. ¿Sabés que en el 12 paraba una chica muy fina? Se fue sin pagar. No te olvides de pagar vos.',
+        pista: ya('erica') ? 'Erica dice que ya no se acuerda qué me contó de la chica del 12. O no quiere acordarse.' : PISTAS_N1.erica,
+        mal: 'Esto no es lo que pedí. Se lo voy a comentar a Sergio.' },
+      // 3. Lucho: el ruido del horno vuelve, pero en un sueño (no se aclara si es algo más)
+      { id: 'benitez', clave: 'lucho', nombre: 'Lucho', pedido: { jyq: 2, naranja: 1 }, paciencia: 80,
+        hola: 'Hola. Perdón, estoy medio dormido. Soñé feo.', pide: 'Dos de jamón y queso y una de naranja… si no es molestia.',
+        gracias: ya('lucho') ? 'Soñé con el ruido ese, el del horno de acá. Pero en el sueño el horno estaba apagado. Qué tontería, ¿no?'
+          : 'Gracias. Cuidate, eh. Dicen que anda alguien raro de noche. Yo hasta lo sueño.',
+        pista: ya('lucho') ? 'Lucho soñó con el ruido del horno del local. En el sueño, el horno estaba apagado.' : PISTAS_N1.lucho,
+        parcial: 'Lucho dice que soñó feo.', mal: 'Ah… esto no era. No importa.' },
+      // 4. Zahir (el cuervo): trae objetos para cambiar. Entre ellos, la foto.
+      { id: 'cuervo-ia', clave: 'zahir', nombre: 'Zahir', evento: 'objetos', pedido: { verdura: 2, cerveza: 1 }, paciencia: 110,
+        hola: e.zahir ? 'Psst. Hoy no vengo a comer nomás. Traje cosas. ¿Querés ver?' : 'Psst. Vos, el nuevo. Traje cosas lindas. ¿Querés ver?',
+        pide: 'Dos de verdura y una cerveza.',
+        gracias: ya('zahir') ? 'Lo de la carne sigue en pie, ¿eh? Hoy traje otras cosas.' : 'Te debo una. Si algún día estas te dejan con hambre… yo tengo carne de verdad, de la que acá no se vende.',
+        pista: ya('zahir') ? null : 'Zahir vende "carne de verdad, de la que acá no se vende". Sabe lo que soy.',
+        parcial: 'Zahir trajo cosas para vender.', mal: '¿Me estás cargando? Esto no es lo mío.',
+        // lo que trae (solo la foto importa; lo demás es cachivache)
+        objetos: [
+          { k: 'reloj', nombre: 'Reloj de bolsillo', dice: 'Anda, pero atrasa una hora. Como todos acá.' },
+          { k: 'encendedor', nombre: 'Encendedor de lata', dice: 'Sin gas. Pero es lindo, ¿no?' },
+          { k: 'foto', nombre: 'Foto vieja' },
+        ],
+        sobreFoto: 'Esa salió de la casa esa. No sé quiénes son. Nadie sabe quién es nadie en las fotos viejas.',
+        mirala: '¿La conocés?', respuesta: 'No. Me pareció alguien.', mirala2: 'A todos nos parece alguien.',
+        trato: 'Te la cambio por el pedido de hoy: no me cobrás y es tuya.', aceptar: 'Trato hecho. Las cosas viejas buscan dueño.',
+        rechazar: 'Como quieras. Mañana ya no la tengo.', ahoraNo: 'Como quieras. Dos de verdura y una cerveza, entonces.' },
+      // 5. Ernesto: si le mostrás la foto, mira el cartel como si lo conociera… y cambia de tema
+      { id: 'ernesto', clave: 'ernesto', nombre: 'Ernesto', evento: 'mostrarFoto', pedido: { verdura: 1, cola: 1 }, paciencia: 85,
+        hola: ya('ernesto') ? 'Buenas. Usted no me pregunta nada. Me gusta eso.' : 'Buenas. El otro día no le terminé de contar lo de la cierva.',
+        pide: 'Una de verdura y una cola.',
+        reaccion: 'Ese cartel roto… Yo pasaba por ahí de chico. O no. Ya no sé. Guárdela, ¿quiere?',
+        notaReaccion: 'Ernesto miró el cartel de la foto como si lo conociera. Después dijo que ya no se acuerda.',
+        gracias: ya('ernesto') ? 'Gracias. Hoy no vi nada. Y si vi, no me acuerdo.'
+          : 'Una cierva de pollera rosa. La vi subir a un auto de la Patrulla. Yo no le dije nada, ¿eh?',
+        pista: ya('ernesto') ? null : PISTAS_N1.ernesto,
+        parcial: 'Ernesto quiso terminar de contarme lo de la cierva.', mal: 'No era esto. Qué raro está usted hoy.' },
+      // 6. Benítez: pide ver las manos; si la foto asoma del delantal, la nota (sin acusar a nadie)
+      { id: 'perro-ia', clave: 'benitez', nombre: 'Comisario Benítez', evento: 'delantal', pedido: { jyq: 2, agua: 1 }, paciencia: 80,
+        hola: 'Buenas. Las manos sobre el mostrador, por favor. Costumbre.', pide: 'Dos de jamón y queso y un agua.',
+        delantal: 'Bien. ¿Y eso que le asoma del delantal?',
+        excusas: [['Un recibo de la distribuidora', 'Ajá. Guárdelo bien, que con la lluvia se moja.'], ['Una foto vieja', 'Ajá. Las fotos viejas se pegan entre ellas. Cuídela.']],
+        gracias: ya('benitez') ? 'Gracias. Hoy no hago ronda. Me dieron el día… o me lo sacaron. Con este laburo uno no sabe.'
+          : 'Bien. Este laburo, a veces… nada. Saludos a la señora.',
+        pista: ya('benitez') ? 'Benítez hoy no hace ronda: "me dieron el día… o me lo sacaron".' : PISTAS_N1.benitez,
+        parcial: 'Benítez me pidió las manos sobre el mostrador.', mal: 'Mmm. No es lo que pedí. Anotado.' },
+      // 7. Don Ramón vuelve: si tenés la foto encima, te nota raro
+      { id: 'lobo', clave: 'ramon2', nombre: 'Don Ramón', pedido: { carne: 1 }, paciencia: 90,
+        hola: 'Otra vez yo. Me quedé con hambre.', pide: 'Una de carne más. La última, lo juro.',
+        gracias: 'Hasta mañana, pibe. Cerrá bien, que hoy está todo muy callado.', graciasFoto: '¿Qué te pasa, pibe? Tenés cara de haber visto un fantasma.',
+        mal: 'Esto no es carne, pibe.' },
+    ],
+    // el cierre depende de qué pasó con la foto: 'tiene' | 'vista' (la vio y no se la quedó) | undefined (no quiso mirar)
+    cierre: (foto) => foto === 'tiene'
+      ? ['Sergio no dijo nada al cerrar. Contó la caja dos veces.', 'En el cuarto 12 saqué la foto del delantal y la miré con la luz del velador.', 'Era ella. No sé con quiénes estaba, ni dónde. Ni cuándo.']
+      : foto === 'vista'
+        ? ['Sergio no dijo nada al cerrar. Contó la caja dos veces.', 'En el cuarto 12 no pude dormir.', 'La foto de Zahir era de ella. Y la dejé ir.']
+        : ['Sergio no dijo nada al cerrar. Contó la caja dos veces.', 'En el cuarto 12 pensé en las cosas que traía Zahir.', 'Cosas de una casa vacía. No quise mirarlas.'],
+    notasCierre: (foto) => foto === 'tiene'
+      ? ['FOTO VIEJA: ella, con otras personas frente a un portón. No reconozco a nadie más. Un cartel roto dice «…ATORIO».',
+         'Atrás, escrito a mano: «Los de siempre, frente al…». Lo demás se lo llevó el agua.',
+         '¿Quiénes eran «los de siempre»? ¿Y por qué ella estaba con ellos?']
+      : foto === 'vista'
+        ? ['Zahir tenía una foto vieja donde aparece ella, con otras personas, frente a un portón. No me la quedé.', '¿Quiénes eran los otros?']
+        : ['Zahir vende cosas de una casa que vaciaron. No quise mirar.'],
+    fin: 'Sobreviviste a la tercera noche.',
+  };
+}
