@@ -35,6 +35,7 @@ const S = {
   horno: [],           // dos rejillas: { sabor, n, t, ok, quema }
   bandeja: {},         // lo que vas a entregar
   hoy: 0, ahorros: 5000, minutos: 21 * 60,
+  ventas: 0, compras: 0,   // solo para el balance: lo cobrado y lo gastado en mercadería esta noche (la plata se sigue moviendo con hoy y ahorros)
 };
 const precio = (k) => (SABORES[k] || BEBIDAS[k]).p;
 const nombre = (k) => (SABORES[k] || BEBIDAS[k]).n;
@@ -356,7 +357,7 @@ function goView(v) { view = v; $('ticket').classList.toggle('mini', v !== 'venta
 
 // ================== interfaz ==================
 const $ = (id) => document.getElementById(id);
-const fmt = (n) => '$' + n.toLocaleString('es-AR');
+const fmt = (n) => (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('es-AR');   // negativos como -$5.200
 function toast(msg, ms = 1800) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => (t.style.display = 'none'), ms); }
 function updateMoney() { $('today').textContent = fmt(S.hoy); $('total').textContent = fmt(S.ahorros); }
 function updateTray() {
@@ -716,7 +717,7 @@ function openCompu() {
   $('pbody').querySelectorAll('.card').forEach((c) => c.onclick = () => {
     const t = TIENDA[+c.dataset.i];
     if (S.hoy + S.ahorros < t.p) return toast('No te alcanza la plata');
-    const deHoy = Math.min(S.hoy, t.p); S.hoy -= deHoy; S.ahorros -= t.p - deHoy;
+    const deHoy = Math.min(S.hoy, t.p); S.hoy -= deHoy; S.ahorros -= t.p - deHoy; S.compras += t.p;
     t.f(); updateMoney(); drawLatas(); toast(`Llegó: ${t.n}`); openCompu();
   });
 }
@@ -809,7 +810,7 @@ $('deliver').onclick = () => {
   emit('entregar');
 };
 $('cash').onclick = () => {
-  $('cash').style.display = 'none'; S.hoy += cliente.cobro; updateMoney(); toast(`+${fmt(cliente.cobro)} a la caja`);
+  $('cash').style.display = 'none'; S.hoy += cliente.cobro; S.ventas += cliente.cobro; updateMoney(); toast(`+${fmt(cliente.cobro)} a la caja`);
   emit('cobrar'); irse(true);
 };
 // ---------- ambiente: zumbido de heladera y de tubo, hecho por código (nada de música) ----------
@@ -847,7 +848,9 @@ function finDelTurno() {
   const total = S.hoy - ALQUILER - HOTEL;
   S.ahorros += total; updateMoney();
   const bien = S.ahorros >= 0;
-  openPanel('Fin del turno', `<p>Ventas de la noche: <b>${fmt(S.hoy)}</b></p><p>Alquiler del local: <b>-${fmt(ALQUILER)}</b></p><p>Hotel (cuarto 12): <b>-${fmt(HOTEL)}</b></p><p>Resultado: <b>${fmt(total)}</b></p><p>Ahorros: <b>${fmt(S.ahorros)}</b></p>${manchas.children.length ? `<p class="tip">Sergio: "Dejaste ${manchas.children.length} manchas en el piso. Mañana limpiás antes de irte."</p>` : ''}
+  // el balance muestra cada concepto por separado; la cuenta de la plata no cambia (las compras ya se descontaron al hacerlas)
+  const neto = S.ventas - S.compras - ALQUILER - HOTEL, nM = manchas.children.length, menos = (n) => (n ? fmt(-n) : fmt(0));
+  openPanel('Fin del turno', `<p>Ventas de la noche: <b>${fmt(S.ventas)}</b></p><p>Compras de mercadería: <b>${menos(S.compras)}</b></p><p>Alquiler del local: <b>${menos(ALQUILER)}</b></p><p>Hotel (cuarto 12): <b>${menos(HOTEL)}</b></p><p>Resultado de la noche: <b>${fmt(neto)}</b></p><p>Ahorros: <b>${fmt(S.ahorros)}</b></p>${nM ? `<p class="tip">Sergio: "Dejaste ${nM} ${nM === 1 ? 'mancha' : 'manchas'} en el piso. Mañana limpiás antes de irte."</p>` : ''}
     <p class="tip">${bien ? 'Sobreviviste a la primera noche. El hambre… empieza mañana.' : 'No te alcanzó para el alquiler. Vas a tener que repetir la noche.'}</p>
     <button id="otra">${bien ? 'Noche 2 (próximamente)' : 'Repetir la noche'}</button>`, 'fin');
   $('otra').onclick = () => location.reload();
