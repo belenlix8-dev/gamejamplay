@@ -1011,7 +1011,7 @@ px.renderer.setAnimationLoop(() => {
     } else if (cliente.estado === 'se_va') {
       cliente.inst.setMode?.('walk'); g.position.x -= dt * 1.6;
       if (g.position.x < -11) { scene.remove(g); cliente = null; ensuciar(1 + (Math.random() < 0.4 ? 1 : 0)); if (!locked) setTimeout(() => { if (!cliente) nuevoCliente(); }, 16000 + Math.random() * 10000); }   // tiempo libre: cocinar o limpiar
-    } else if (cliente.estado === 'ventana' && cliente.paciencia !== Infinity && cliente.preguntado) {
+    } else if (cliente.estado === 'ventana' && cliente.paciencia !== Infinity) {   // la paciencia corre desde que llega a la ventanilla (antes, recién después de escuchar el pedido)
       cliente.paciencia -= dt;
       $('pac').style.width = Math.max(0, Math.min(100, cliente.paciencia / cliente.pacMax * 100)) + '%';   // sobre la paciencia real de cada cliente (antes, siempre sobre 80 s)
       if (cliente.paciencia <= 0) { $('ticket').style.display = 'none'; decir(cliente.d.nombre, '¡Me cansé de esperar! Me voy.', [], null, 3000); irse(false); }
