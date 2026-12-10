@@ -8,6 +8,13 @@ import { TEX, texMat } from './materiales.js';
 import { prop } from './props.js';
 import * as PSX from './texturas_psx.js';
 import { crearEditor } from './editor.js';
+import { noche2 } from './noches.js';
+// qué noche se juega (local.html?noche=2) y lo que quedó de la anterior (se guarda al cerrar bien cada turno)
+const NOCHE = Math.max(1, Math.min(2, +new URLSearchParams(location.search).get('noche') || 1));
+let PREVIA = null; try { PREVIA = JSON.parse(localStorage.getItem('repulgue_tras_n' + (NOCHE - 1)) || 'null'); } catch (e) {}
+const ESTADO = { ...(PREVIA?.estado || {}) };   // por línea de pistas: 'completa' | 'parcial'
+const DATOS = NOCHE === 2 ? noche2(ESTADO) : null;
+function marcar(clave, como) { if (clave && ESTADO[clave] !== 'completa') ESTADO[clave] = como; }
 
 // ================== datos del juego ==================
 const SABORES = {
@@ -345,6 +352,7 @@ const VIEWS = {
   ventana: { pos: v3(0, 2.25, 3.55), look: v3(0, 1.5, -0.6), fov: 53 },        // de cerca: la ventanilla, la lámpara y la vitrina llenan la pantalla
   jefe: { pos: v3(-0.4, 2.2, 4.6), look: v3(-3.0, 1.9, 2.5), vel: 1.2 },
   cocina: { pos: v3(0.4, 2.45, 0.45), look: v3(0.4, 1.2, 6.0) },
+  mirar: { pos: v3(0.5, 2.05, 1.4), look: v3(-1.5, 1.3, -8), fov: 55, vel: 1.6 },   // noche 2: mirar la calle por la ventanilla
   mesadaV: { pos: v3(0.1, 1.95, ZK - 0.85), look: v3(0.1, MY, ZK + 0.2), vel: 3.5 },
   heladeraV: { pos: v3(-1.9, 1.35, ZK - 2.1), look: v3(-1.8, 1.05, ZK + 0.1), vel: 3.5 },
   hornoV: { pos: v3(HX, 1.5, ZK - 1.75), look: v3(HX, 1.0, ZK), vel: 3.5 },
@@ -359,6 +367,7 @@ function goView(v) { view = v; $('ticket').classList.toggle('mini', v !== 'venta
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('es-AR');   // negativos como -$5.200
 function toast(msg, ms = 1800) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => (t.style.display = 'none'), ms); }
+if (NOCHE > 1 && PREVIA) S.ahorros = PREVIA.ahorros;
 function updateMoney() { $('today').textContent = fmt(S.hoy); $('total').textContent = fmt(S.ahorros); }
 function updateTray() {
   const items = Object.entries(S.bandeja).filter(([, n]) => n > 0);
@@ -723,24 +732,24 @@ function openCompu() {
 }
 
 // ================== clientes ==================
-const CLIENTES = [   // noche 1: 6 clientes (como el día 1 de That's not my Neighbor o Papers, Please), con tiempo libre entre medio
+const CLIENTES = DATOS ? DATOS.clientes : [   // noche 1: 6 clientes (como el día 1 de That's not my Neighbor o Papers, Please), con tiempo libre entre medio
   { id: 'ernesto', nombre: 'Ernesto', pedido: { cebolla: 2, cola: 1 }, paciencia: Infinity,
     hola: 'Buenas noches. ¿Usted es nuevo? No recuerdo su olor.', pide: 'Dos de cebolla y una cola.',
     gracias: 'Gracias. Muy… prolijo el repulgue.', pista: 'Ernesto dice que no se acuerda de mi olor. Acá se fijan en el olor de todos.', mal: 'Esto no es lo que pedí. Pero bueno, sos nuevo.' },
-  { id: 'perro-ia', nombre: 'Comisario Benítez', pedido: { jyq: 2, agua: 1 }, paciencia: 80,
+  { id: 'perro-ia', clave: 'benitez', nombre: 'Comisario Benítez', pedido: { jyq: 2, agua: 1 }, paciencia: 80,
     hola: 'Buenas. Ronda de rutina.', pide: 'Dos de jamón y queso y un agua. Y míreme a los ojos.',
     gracias: 'Bien. Lo tengo en la mira, ¿eh? Es un decir. Saludos a la señora.', pista: 'Benítez me mandó saludos "a la señora". Nunca le dije que estoy casado.', parcial: 'Benítez dijo que estaba de ronda. Me pidió que lo mire a los ojos.', mal: 'Mmm. Esto no es lo que le pedí. Anotado.' },
   // ojo: el id 'benitez' es el muñeco por piezas que en characters.js se llamaba Benítez; acá lo usa Lucho. El Comisario Benítez es el modelo 'perro-ia'.
-  { id: 'benitez', nombre: 'Lucho', pedido: { carne: 2, naranja: 1 }, paciencia: 75,
+  { id: 'benitez', clave: 'lucho', nombre: 'Lucho', pedido: { carne: 2, naranja: 1 }, paciencia: 75,
     hola: '¡Ay! Perdón, me asusté con el ruido del horno.', pide: 'Dos de carne y una de naranja… si no es molestia.',
     gracias: 'Gracias, gracias. Cuidate, eh. Dicen que anda alguien raro de noche.', pista: 'Lucho: "anda alguien raro de noche". ¿Habla de mí o de otro?', parcial: 'Lucho me pidió perdón: dijo que se asustó con el ruido del horno.', mal: 'Ah… esto no era. Bueno, no importa, me voy.' },
-  { id: 'erica', nombre: 'Erica', pedido: { cebolla: 2, lima: 1 }, paciencia: 80,
+  { id: 'erica', clave: 'erica', nombre: 'Erica', pedido: { cebolla: 2, lima: 1 }, paciencia: 80,
     hola: '¡Mirá vos! El inquilino del 12 trabajando acá.', pide: 'Dos de cebolla y una de lima. Y contame, ¿de dónde dijiste que venías?',
     gracias: 'Mmm, ricas. ¿Sabés que en el 12 paraba una chica muy fina? Se fue sin pagar. No te olvides de pagar vos, querido.', pista: 'Erica: en el cuarto 12 paraba "una chica muy fina" que se fue sin pagar.', parcial: 'Erica me llamó "el inquilino del 12". Me preguntó de dónde venía.', mal: 'Esto no es lo que pedí. Se lo voy a comentar a Sergio.' },
-  { id: 'ernesto', nombre: 'Ernesto', pedido: { verdura: 1, cola: 1 }, paciencia: 80,
+  { id: 'ernesto', clave: 'ernesto', nombre: 'Ernesto', pedido: { verdura: 1, cola: 1 }, paciencia: 80,
     hola: 'Volví. Me olvidé de algo… o de alguien.', pide: 'Una de verdura y otra cola. ¿Vio a una cierva por acá, alguna vez?',
     gracias: 'Una cierva de pollera rosa. La vi subir a un auto de la Patrulla. Yo no le dije nada, ¿eh?', pista: 'Ernesto vio a una cierva de pollera rosa subir a un auto de la Patrulla.', parcial: 'Ernesto me preguntó si vi a una cierva por acá.', mal: 'No era esto. Qué raro está usted hoy.' },
-  { id: 'cuervo-ia', nombre: 'Zahir', misterioso: true, pedido: { verdura: 2, cerveza: 1 }, paciencia: 85,
+  { id: 'cuervo-ia', clave: 'zahir', nombre: 'Zahir', misterioso: true, pedido: { verdura: 2, cerveza: 1 }, paciencia: 85,
     hola: 'Psst. Vos. El nuevo. ¿Sabés lo que quiero?', pide: 'Dos de verdura y una cerveza. Y no le cuentes a nadie que vine.',
     gracias: 'Te debo una. Si algún día estas te dejan con hambre… yo tengo otra cosa. Carne de verdad, de la que acá no se vende.', pista: 'Zahir vende "carne de verdad, de la que acá no se vende". Sabe lo que soy.', parcial: 'Zahir me pidió que no le cuente a nadie que vino.', mal: '¿Me estás cargando? Esto no es lo mío.' },
 ];
@@ -757,7 +766,8 @@ function mirarCamara(g) { g.rotation.y = Math.atan2(camera.position.x - g.positi
 function clienteEnVentana() {
   cliente.estado = 'ventana'; mirarCamara(cliente.inst.group);
   // momento 1: la charla (solo el diálogo de abajo). Momento 2: se va el diálogo y queda la tarjeta con el pedido.
-  if (cliente.d.misterioso) decir(cliente.d.nombre, cliente.d.hola, opcionesCliente());   // los raros hay que sacarles el pedido
+  if (cliente.d.evento === 'patrulla') eventoPatrulla();
+  else if (cliente.d.misterioso) decir(cliente.d.nombre, cliente.d.hola, opcionesCliente());   // los raros hay que sacarles el pedido
   else decir(cliente.d.nombre, cliente.d.hola, [], () => { cliente.oyo = true; decir(cliente.d.nombre, cliente.d.pide, [], () => pasarAlPedido()); });   // oyo: el protagonista escuchó el saludo y el pedido
   emit('cliente:ventana');
 }
@@ -803,7 +813,7 @@ $('deliver').onclick = () => {
   for (const [k, n] of Object.entries(S.bandeja)) if (n > (cliente.pedido[k] || 0)) ok = false;
   S.bandeja = {}; updateTray(); drawPlato(); $('ticket').style.display = 'none';
   decir(cliente.d.nombre, ok ? cliente.d.gracias : cliente.d.mal, [], null, ok ? 5500 : 3500);
-  if (ok && cliente.d.pista) { anotar(cliente.d.pista); cliente.anotado = true; }
+  if (ok && cliente.d.pista) { anotar(cliente.d.pista); cliente.anotado = true; marcar(cliente.d.clave, 'completa'); }
   if (!ok) cobro = Math.round(cobro * 0.6);
   cliente.cobro = cobro; cliente.estado = 'paga';
   const c = $('cash'); c.textContent = `${fmt(cobro)} — tocá para cobrar`; c.style.display = 'block';
@@ -830,10 +840,65 @@ addEventListener('pointerdown', arrancarAmbiente, { once: true });
 // ---------- el cuaderno: lo que los clientes dejan escapar ----------
 const pistas = [];
 function anotar(t) { if (pistas.includes(t)) return; pistas.push(t); $('cuadN').textContent = pistas.length; $('cuad').style.display = ''; $('cuad').classList.add('nuevo'); setTimeout(() => $('cuad').classList.remove('nuevo'), 2400); toast('Lo anoté en el cuaderno', 2000); }
-$('cuad').onclick = (e) => { e.stopPropagation(); openPanel('Cuaderno', pistas.length ? '<ol class="pistas">' + pistas.map((p) => `<li>${p}</li>`).join('') + '</ol>' : '<p class="tip">Todavía no anoté nada. Escuchá a los clientes.</p>', 'cuaderno'); };
+const previas = PREVIA?.cuaderno || [];   // [{ n: noche, t: texto }]
+const listaP = (ps) => '<ol class="pistas">' + ps.map((p) => `<li>${p}</li>`).join('') + '</ol>';
+$('cuad').onclick = (e) => { e.stopPropagation();
+  const viejas = [...new Set(previas.map((p) => p.n))].map((n) => `<p class="tip">Noche ${n}</p>` + listaP(previas.filter((p) => p.n === n).map((p) => p.t))).join('');
+  const hoy = pistas.length ? (previas.length ? `<p class="tip">Noche ${NOCHE}</p>` : '') + listaP(pistas) : (previas.length ? `<p class="tip">Noche ${NOCHE}: todavía nada.</p>` : '<p class="tip">Todavía no anoté nada. Escuchá a los clientes.</p>');
+  openPanel('Cuaderno', viejas + hoy, 'cuaderno'); };
+if (previas.length) { $('cuad').style.display = ''; }
 function irse() { if (!cliente) return;
-  if (!cliente.anotado && cliente.oyo && cliente.d.parcial) { anotar(cliente.d.parcial); cliente.anotado = true; }   // pedido mal o se fue después de hablar: queda solo lo que escuchó (lo que iba a revelar al agradecer se puede recuperar en otra noche)
+  if (!cliente.anotado && cliente.oyo && cliente.d.parcial) { anotar(cliente.d.parcial); cliente.anotado = true; marcar(cliente.d.clave, 'parcial'); }   // pedido mal o se fue después de hablar: queda solo lo que escuchó (lo que iba a revelar al agradecer se puede recuperar en otra noche)
   cliente.estado = 'se_va'; cliente.inst.group.rotation.y = -Math.PI / 2; }
+
+// ---------- noche 2: pasa la patrulla por la calle ----------
+// el auto entra por la izquierda, afloja frente al local y se va; la luz roja y azul entra por la ventanilla.
+// Mientras pasa, el cliente se calla y la paciencia no corre. Mirarla no cambia nada… salvo que el auto afloja un poco más.
+let patrulla = null;
+const patAuto = NOCHE === 2 ? prop(scene, 'patrullero', { x: -40, z: -7.4, l: 4.6, ry: Math.PI / 2 }) : null;
+const luzR = new THREE.PointLight('#ff2a1a', 0, 9, 1.6), luzA = new THREE.PointLight('#2a5aff', 0, 9, 1.6);
+const luzAdentro = new THREE.PointLight('#ff2a1a', 0, 7, 1.5); luzAdentro.position.set(0, 2.4, 0.6);
+if (patAuto) { luzR.position.set(-0.4, 1.9, 0); luzA.position.set(0.4, 1.9, 0); patAuto.add(luzR, luzA); scene.add(luzAdentro); }
+function motor() {   // motor del patrullero, hecho por código (sube y baja con la distancia)
+  try { const cfg = JSON.parse(localStorage.getItem('repulgue_cfg') || '{}'); const vol = (cfg.musica ?? 0.5) * 0.5;
+    const ac = ambiente?.ac || new AudioContext(), g = ac.createGain(); g.gain.value = 0; g.connect(ac.destination);
+    const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 38; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 180; o.connect(f).connect(g); o.start();
+    return { set(x) { const k = Math.max(0, 1 - Math.abs(x) / 30); g.gain.value = vol * k * k; o.frequency.value = 34 + k * 12; }, stop() { try { o.stop(); g.disconnect(); } catch (e) {} } };
+  } catch (e) { return { set() {}, stop() {} }; }
+}
+function eventoPatrulla() {
+  const d = cliente.d; cliente.oyo = true;
+  decir(d.nombre, d.hola, [], () => {
+    patrulla = { t: 0, lento: 4, mirada: false, sonido: motor() };
+    cliente.inst.group.rotation.y = Math.PI; cliente.inst.setMode?.('idle');   // se da vuelta a mirar la calle
+    toast('Se escucha un motor que se acerca despacio…', 2600);
+    setTimeout(() => { if (patrulla) { mostrarSergio('Sergio', DATOS.patrulla.sergio); setTimeout(() => { if ($('sline').textContent === DATOS.patrulla.sergio) $('sergio').style.display = 'none'; }, 4500); } }, 2600);
+    decir(d.nombre, '…', [
+      ['Mirar la calle', () => { if (!patrulla) return; patrulla.mirada = true; patrulla.lento += 2.5; $('talk').style.display = 'none'; goView('mirar'); }],
+      ['Seguir con lo tuyo', () => { $('talk').style.display = 'none'; }],
+    ]);
+  });
+}
+function finPatrulla() {
+  const p = patrulla; patrulla = null; p.sonido.stop(); luzR.intensity = luzA.intensity = luzAdentro.intensity = 0;
+  if (p.mirada) setTimeout(() => { mostrarSergio('Sergio', DATOS.patrulla.mirar); setTimeout(() => { if ($('sline').textContent === DATOS.patrulla.mirar) $('sergio').style.display = 'none'; }, 4500); }, 1500);
+  if (!cliente || cliente.d.evento !== 'patrulla') return;
+  if (view === 'mirar') goView('ventana');
+  mirarCamara(cliente.inst.group);
+  const d = cliente.d;
+  decir(d.nombre, d.trasPatrulla, [], () => { anotar(d.notaPatrulla); cliente.anotado = true; marcar(d.clave, ESTADO[d.clave] === 'completa' ? 'completa' : 'parcial'); pasarAlPedido(); });
+}
+function moverPatrulla(t, dt) {
+  const p = patrulla; p.t += dt; let x;
+  if (p.t < 6) { const k = p.t / 6; x = -32 + 29 * (1 - (1 - k) * (1 - k)); }                 // llega y afloja
+  else if (p.t < 6 + p.lento) x = -3 + 6 * ((p.t - 6) / p.lento);                              // pasa despacito frente al local
+  else if (p.t < 12 + p.lento) { const k = (p.t - 6 - p.lento) / 6; x = 3 + 34 * k * k; }      // acelera y se va
+  else return finPatrulla();
+  patAuto.position.x = x; p.sonido.set(x);
+  const on = Math.floor(t * 5) % 2, cerca = Math.max(0, 1 - Math.abs(x) / 9);
+  luzR.intensity = on ? 7 : 0; luzA.intensity = on ? 0 : 7;
+  luzAdentro.color.set(on ? '#ff2a1a' : '#2a5aff'); luzAdentro.intensity = 3.5 * cerca;
+}
 
 // persiana de la ventanilla (al final del turno se baja)
 const persiana = box(3.4, 1.4, 0.05, texMat(TEX.chapa(), 2, 1, { metalness: 0.3, roughness: 0.6 }), 0, 3.4, -0.17);
@@ -842,8 +907,13 @@ function finDelTurno() {
   if (cierreT0 === null) {   // primero: bajar la persiana, apagar y volver al hotel
     goView('ventana'); $('ticket').style.display = 'none'; $('tray').style.display = 'none'; $('talk').style.display = 'none';
     toast('Fin del turno: bajás la persiana…', 2600); cierreT0 = clock.getElapsedTime();
-    setTimeout(() => { $('negro').style.display = 'flex'; $('negro').textContent = 'Sergio, mientras cerraba: "El chico de antes también preguntaba por una cierva. Una noche dejó el delantal y no volvió." Después se rió, como si fuera un chiste.'; anotar('Sergio: el empleado anterior también preguntaba por una cierva. No se fue del país.'); }, 3200);
-    setTimeout(() => { $('negro').textContent = 'Bajé la persiana, apagué las luces y volví caminando al hotel.'; }, 9200);
+    if (DATOS) {
+      setTimeout(() => { $('negro').style.display = 'flex'; $('negro').textContent = DATOS.cierre[0]; anotar(DATOS.notaCierre); }, 3200);
+      setTimeout(() => { $('negro').textContent = DATOS.cierre[1]; }, 9200);
+    } else {
+      setTimeout(() => { $('negro').style.display = 'flex'; $('negro').textContent = 'Sergio, mientras cerraba: "El chico de antes también preguntaba por una cierva. Una noche dejó el delantal y no volvió." Después se rió, como si fuera un chiste.'; anotar('Sergio: el empleado anterior también preguntaba por una cierva. No se fue del país.'); }, 3200);
+      setTimeout(() => { $('negro').textContent = 'Bajé la persiana, apagué las luces y volví caminando al hotel.'; }, 9200);
+    }
     setTimeout(() => { $('negro').style.display = 'none'; finDelTurno(); }, 12500);
     return;
   }
@@ -853,9 +923,12 @@ function finDelTurno() {
   // el balance muestra cada concepto por separado; la cuenta de la plata no cambia (las compras ya se descontaron al hacerlas)
   const neto = S.ventas - S.compras - ALQUILER - HOTEL, nM = manchas.children.length, menos = (n) => (n ? fmt(-n) : fmt(0));
   openPanel('Fin del turno', `<p>Ventas de la noche: <b>${fmt(S.ventas)}</b></p><p>Compras de mercadería: <b>${menos(S.compras)}</b></p><p>Alquiler del local: <b>${menos(ALQUILER)}</b></p><p>Hotel (cuarto 12): <b>${menos(HOTEL)}</b></p><p>Resultado de la noche: <b>${fmt(neto)}</b></p><p>Ahorros: <b>${fmt(S.ahorros)}</b></p>${nM ? `<p class="tip">Sergio: "Dejaste ${nM} ${nM === 1 ? 'mancha' : 'manchas'} en el piso. Mañana limpiás antes de irte."</p>` : ''}
-    <p class="tip">${bien ? 'Sobreviviste a la primera noche. El hambre… empieza mañana.' : 'No te alcanzó para el alquiler. Vas a tener que repetir la noche.'}</p>
-    <button id="otra">${bien ? 'Noche 2 (próximamente)' : 'Repetir la noche'}</button>`, 'fin');
-  $('otra').onclick = () => location.reload();
+    <p class="tip">${bien ? (DATOS ? DATOS.fin : 'Sobreviviste a la primera noche. El hambre… empieza mañana.') : 'No te alcanzó para el alquiler. Vas a tener que repetir la noche.'}</p>
+    <button id="otra">${bien ? (NOCHE < 2 ? `Empezar la noche ${NOCHE + 1}` : `Noche ${NOCHE + 1} (próximamente)`) : 'Repetir la noche'}</button>`, 'fin');
+  if (bien) try {   // lo que pasa a la noche siguiente: la plata, qué se escuchó de cada línea y el cuaderno
+    localStorage.setItem('repulgue_tras_n' + NOCHE, JSON.stringify({ ahorros: S.ahorros, estado: ESTADO, cuaderno: [...previas, ...pistas.map((t) => ({ n: NOCHE, t }))] }));
+  } catch (e) {}
+  $('otra').onclick = () => { if (bien && NOCHE < 2) location.href = `local.html?noche=${NOCHE + 1}`; else location.reload(); };
 }
 
 // ================== diálogo y tutorial de Sergio ==================
@@ -925,6 +998,17 @@ async function jefe(text, { vista = 'jefe', hl = null, until = null, pista = nul
   highlight = null; refreshHot();
 }
 
+async function inicioNoche() {   // noches 2 en adelante: pantalla negra, Sergio saluda y arranca el turno
+  locked = true; $('negro').style.display = 'flex'; $('negro').textContent = DATOS.entrada[0];
+  await new Promise((r) => setTimeout(r, 1800)); $('negro').textContent = DATOS.entrada[1];
+  await new Promise((r) => setTimeout(r, 3200)); $('negro').style.display = 'none';
+  await new Promise((r) => setTimeout(r, 1800));
+  goView('jefe'); await new Promise((r) => setTimeout(r, 1200));
+  for (const t of DATOS.sergio) await jefe(t, { vista: 'jefe' });
+  $('plata').style.display = 'block';
+  locked = false; sinQuemar = false; highlight = null; goView('ventana');
+  setTimeout(() => { if (!cliente) nuevoCliente(); }, 20000);   // un rato para cocinar antes del primero
+}
 async function tutorial() {
   locked = true;
   await new Promise((r) => setTimeout(r, 2600));   // zoom desde la vereda al local vacío
@@ -1013,7 +1097,7 @@ px.renderer.setAnimationLoop(() => {
     } else if (cliente.estado === 'se_va') {
       cliente.inst.setMode?.('walk'); g.position.x -= dt * 1.6;
       if (g.position.x < -11) { scene.remove(g); cliente = null; ensuciar(1 + (Math.random() < 0.4 ? 1 : 0)); if (!locked) setTimeout(() => { if (!cliente) nuevoCliente(); }, 16000 + Math.random() * 10000); }   // tiempo libre: cocinar o limpiar
-    } else if (cliente.estado === 'ventana' && cliente.paciencia !== Infinity) {   // la paciencia corre desde que llega a la ventanilla (antes, recién después de escuchar el pedido)
+    } else if (cliente.estado === 'ventana' && cliente.paciencia !== Infinity && !patrulla) {   // la paciencia corre desde que llega a la ventanilla (antes, recién después de escuchar el pedido)
       cliente.paciencia -= dt;
       $('pac').style.width = Math.max(0, Math.min(100, cliente.paciencia / cliente.pacMax * 100)) + '%';   // sobre la paciencia real de cada cliente (antes, siempre sobre 80 s)
       if (cliente.paciencia <= 0) { $('ticket').style.display = 'none'; decir(cliente.d.nombre, '¡Me cansé de esperar! Me voy.', [], null, 3000); irse(false); }
@@ -1021,6 +1105,7 @@ px.renderer.setAnimationLoop(() => {
     cliente?.inst.update?.(t);
   }
   sergio.update?.(t);
+  if (patrulla && patAuto) moverPatrulla(t, dt);
   for (let i = vuelos.length - 1; i >= 0; i--) { const f = vuelos[i]; f.t += dt * 2.4; const k = Math.min(1, f.t); f.e.position.lerpVectors(f.a, f.b, k); f.e.position.y += Math.sin(k * Math.PI) * 0.35; if (k >= 1) { scene.remove(f.e); vuelos.splice(i, 1); } }
   if (highlight === 'vitrina') vEdges.material.color.setHSL(0.12, 0.9, 0.55 + Math.sin(t * 6) * 0.2);
   // puntos tocables pegados a los objetos
@@ -1038,7 +1123,8 @@ px.renderer.setAnimationLoop(() => {
 });
 updateMoney(); updateTray(); refreshHot(); drawPlato(); drawPlaca(); drawPila(); drawBowls(); drawHeladera();
 $('hud').style.display = 'block'; $('plata').style.display = 'none';
-tutorial();
+$('hud').firstChild.textContent = 'NOCHE ' + NOCHE;
+if (DATOS) inicioNoche(); else tutorial();
 // modo editor (se prende en Opciones del menú): cada vista guarda sus propios ajustes
 let editorLocal = null;
 try { if (JSON.parse(localStorage.getItem('repulgue_cfg') || '{}').editor) {
