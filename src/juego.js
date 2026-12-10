@@ -46,8 +46,8 @@ px.setExposure(1.7); px.setGrade({ sepia: 0.24, niveles: 24 });   // estilo PS1:
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#0a0e1a');
 scene.fog = new THREE.Fog('#0b1422', 8, 34);   // la calle en penumbra azulada (el local queda cálido adentro)   // el barrio queda en penumbra: lo importante es el cliente
-const ambL = new THREE.AmbientLight('#3a3028', 0.28); scene.add(ambL);
-const hemiL = new THREE.HemisphereLight('#5a6684', '#3a2618', 0.6); scene.add(hemiL);   // poca luz general: manda la lámpara
+const ambL = new THREE.AmbientLight('#3a3028', 0.18); scene.add(ambL);
+const hemiL = new THREE.HemisphereLight('#5a6684', '#3a2618', 0.42); scene.add(hemiL);   // poca luz general: manda la lámpara
 const camera = new THREE.PerspectiveCamera(48, W / H, 0.05, 80);
 const M = (o) => ps1Material(o);
 const add = (m, x, y, z) => { m.position.set(x, y, z); scene.add(m); return m; };
@@ -126,7 +126,7 @@ zocalo(6, -3.88, 3, Math.PI / 2); zocalo(6, 4.38, 3, -Math.PI / 2);     // costa
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => box(0.05, 0.76, 0.05, psx(PSX.madera_oscura, 0.2, 1, '#5a4030'), mx + a * 0.42, 0.38, mz + b * 0.38));
   prop(scene, "silla", { x: mx + 0.05, z: mz - 0.72, h: 1.0, ry: 0 });
   // luz cálida tenue que baña las paredes del salón (la principal sigue siendo la lámpara de la ventanilla)
-  const relleno = new THREE.PointLight('#ffb070', 0.9, 7, 1.6); relleno.position.set(0, 3.2, 3.0); scene.add(relleno);
+  const relleno = new THREE.PointLight('#ffb070', 0.7, 7, 1.6); relleno.position.set(0, 3.2, 3.0); scene.add(relleno);
 }
 box(3.5, 0.08, 0.5, M({ color: '#3a3634', metalness: 0.4, roughness: 0.6 }), 0, 1.15, 0.05);  // repisa de la ventanilla
 [-1.72, 1.72].forEach((x) => box(0.08, 1.4, 0.3, M({ color: '#3e3a38' }), x, 1.85, 0));
@@ -208,13 +208,13 @@ const cajaLed = textTexture(20, 6, (g) => { g.fillStyle = '#0a1a0a'; g.fillRect(
 plane(0.3, 0.08, M({ map: cajaLed, emissive: '#ffffff', emissiveMap: cajaLed }), 2.35, 1.45, 0.52, -0.4);
 box(3.66, 0.06, 0.95, psx(PSX.madera_oscura, 3, 0.6, '#5a463a'), 0, 1.06, 0.6);   // tapa de madera gastada
 // luces de adentro
-const inLight = new THREE.PointLight('#ffd0a0', 1.0, 8, 1.6); inLight.position.set(0, 3.4, 2.5); scene.add(inLight);
+const inLight = new THREE.PointLight('#ffd0a0', 0.7, 8, 1.6); inLight.position.set(0, 3.4, 2.5); scene.add(inLight);
 // lámpara colgante sobre la ventanilla (pantalla de chapa, foco amarillento)
 { const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.55, 4), M({ color: '#1a1a1a' })); cable.position.set(0, 3.45, 0.75); cable.scale.y = 1.9; scene.add(cable);
   const pant = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.26, 10, 1, true), M({ color: '#3a3430', side: THREE.DoubleSide, metalness: 0.3 })); pant.position.set(0, 2.92, 0.75); scene.add(pant);
   const foco = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), glow('#ffe2a0')); foco.position.set(0, 2.8, 0.75); scene.add(foco); }
-const lampara = new THREE.SpotLight('#ffb25a', 14, 6, 0.7, 0.55, 1.6); lampara.position.set(0, 2.78, 0.75); lampara.target.position.set(0, 1.0, 1.0); scene.add(lampara, lampara.target);
-const luzMostrador = new THREE.PointLight('#ffa850', 6, 2.6, 2); luzMostrador.position.set(0, 1.75, 1.7); scene.add(luzMostrador);   // charco de luz cálida sobre el mostrador
+const lampara = new THREE.SpotLight('#ffb25a', 17, 6, 0.7, 0.55, 1.6); lampara.position.set(0, 2.78, 0.75); lampara.target.position.set(0, 1.0, 1.0); scene.add(lampara, lampara.target);
+const luzMostrador = new THREE.PointLight('#ffa850', 6.5, 2.6, 2); luzMostrador.position.set(0, 1.75, 1.7); scene.add(luzMostrador);   // charco de luz cálida sobre el mostrador
 [-2, 2].forEach((x) => add(new THREE.Mesh(new THREE.CircleGeometry(0.12, 8), glow('#fff4dc')), x, 3.89, 1.5).rotation.x = Math.PI / 2);
 const ventSpot = new THREE.SpotLight('#ffd8a0', 7, 9, 0.9, 0.7, 1.3);
 ventSpot.position.set(0, 3.2, 1.2); ventSpot.target.position.set(0, 0, -2); ventSpot.castShadow = true; ventSpot.shadow.mapSize.set(1024, 1024); ventSpot.shadow.bias = -0.002;
