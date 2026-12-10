@@ -729,6 +729,7 @@ const CLIENTES = [   // noche 1: 6 clientes (como el día 1 de That's not my Nei
   { id: 'perro-ia', nombre: 'Comisario Benítez', pedido: { jyq: 2, agua: 1 }, paciencia: 80,
     hola: 'Buenas. Ronda de rutina.', pide: 'Dos de jamón y queso y un agua. Y míreme a los ojos.',
     gracias: 'Bien. Lo tengo en la mira, ¿eh? Es un decir. Saludos a la señora.', pista: 'Benítez me mandó saludos "a la señora". Nunca le dije que estoy casado.', mal: 'Mmm. Esto no es lo que le pedí. Anotado.' },
+  // ojo: el id 'benitez' es el muñeco por piezas que en characters.js se llamaba Benítez; acá lo usa Lucho. El Comisario Benítez es el modelo 'perro-ia'.
   { id: 'benitez', nombre: 'Lucho', pedido: { carne: 2, naranja: 1 }, paciencia: 75,
     hola: '¡Ay! Perdón, me asusté con el ruido del horno.', pide: 'Dos de carne y una de naranja… si no es molestia.',
     gracias: 'Gracias, gracias. Cuidate, eh. Dicen que anda alguien raro de noche.', pista: 'Lucho: "anda alguien raro de noche". ¿Habla de mí o de otro?', mal: 'Ah… esto no era. Bueno, no importa, me voy.' },
@@ -748,7 +749,7 @@ function nuevoCliente() {
   const d = CLIENTES[colaIdx++];
   const inst = byId[d.id].build();
   inst.group.position.set(10, 0, -0.9); inst.group.rotation.y = -Math.PI / 2; scene.add(inst.group);
-  cliente = { d, inst, estado: 'llega', pedido: { ...d.pedido }, preguntado: false, paciencia: d.paciencia, esperando: false, espero: false };
+  cliente = { d, inst, estado: 'llega', pedido: { ...d.pedido }, preguntado: false, paciencia: d.paciencia, pacMax: d.paciencia, esperando: false, espero: false };   // pacMax: la paciencia de este cliente (para la barra)
   emit('cliente:llega');
 }
 function mirarCamara(g) { g.rotation.y = Math.atan2(camera.position.x - g.position.x, camera.position.z - g.position.z); }
@@ -763,7 +764,7 @@ function opcionesCliente() {
   const o = [];
   if (!cliente.preguntado) o.push(['¿Qué va a llevar?', () => { emit('preguntar'); decir(cliente.d.nombre, cliente.d.pide, [], () => pasarAlPedido()); }]);
   else {
-    if (!cliente.espero) o.push(['Espere un momentito', () => { cliente.espero = true; cliente.paciencia += 40; decir(cliente.d.nombre, 'Bueno… pero no tarde mucho.', opcionesCliente()); emit('esperar'); }]);
+    if (!cliente.espero) o.push(['Espere un momentito', () => { cliente.espero = true; cliente.paciencia += 40; cliente.pacMax += 40; decir(cliente.d.nombre, 'Bueno… pero no tarde mucho.', opcionesCliente()); emit('esperar'); }]);
     o.push(['No hay de eso', () => {
       const falta = Object.keys(cliente.pedido).filter((k) => SABORES[k] && !S.vitrina[k] && !(S.bandeja[k] >= cliente.pedido[k]));
       if (!falta.length) return decir(cliente.d.nombre, '¿Cómo que no? Si lo veo desde acá.', opcionesCliente());
@@ -782,7 +783,7 @@ function mostrarTicket() {
   $('ticket').style.display = 'block';
   $('ticketList').innerHTML = Object.entries(cliente.pedido).map(([k, n]) => `<div class="it"><span class="q">${n}×</span> ${nombre(k)}</div>`).join('');
   const ops = $('ticketOps'); ops.innerHTML = '';
-  if (!cliente.espero) { const b = document.createElement('button'); b.className = 'espere'; b.textContent = 'Que espere'; b.onclick = (e) => { e.stopPropagation(); cliente.espero = true; cliente.paciencia += 40; decir(cliente.d.nombre, 'Bueno… pero no tarde mucho.', [], null, 2200); emit('esperar'); }; ops.appendChild(b); }
+  if (!cliente.espero) { const b = document.createElement('button'); b.className = 'espere'; b.textContent = 'Que espere'; b.onclick = (e) => { e.stopPropagation(); cliente.espero = true; cliente.paciencia += 40; cliente.pacMax += 40; decir(cliente.d.nombre, 'Bueno… pero no tarde mucho.', [], null, 2200); emit('esperar'); }; ops.appendChild(b); }
   const nh = document.createElement('button'); nh.className = 'nohay'; nh.textContent = 'No hay'; nh.onclick = (e) => {
     e.stopPropagation();
     const falta = Object.keys(cliente.pedido).filter((k) => SABORES[k] && !S.vitrina[k] && !(S.bandeja[k] >= cliente.pedido[k]));
@@ -929,7 +930,7 @@ async function tutorial() {
   await jefe('Cuando llega un cliente, primero charlás: tocá el diálogo para seguir. Al final te queda una tarjeta con el pedido.', { vista: 'ventana' });
   nuevoCliente();
   await esperar('pedido');                                                     // mientras el cliente habla, Sergio no aparece
-  await jefe('No tenemos nada hecho. Pedile que espere: las vas a hacer vos.', { vista: null, until: 'esperar', pista: 'Tocá "⏱ Que espere" en la tarjeta del pedido.' });
+  await jefe('No tenemos nada hecho. Pedile que espere: las vas a hacer vos.', { vista: null, until: 'esperar', pista: 'Tocá "Que espere" en la tarjeta del pedido.' });
   await jefe('La cocina está atrás tuyo: date vuelta con el botón de la derecha.', { vista: null, hl: 'toKitchen', until: 'view:cocina', pista: 'Tocá el botón ↻ de la derecha.' });
   await jefe('Para la de cebolla falta relleno. Abrí la heladera.', { vista: null, hl: 'freezer', until: 'open:freezer', pista: 'Tocá el botón "Heladera".' });
   await jefe('Tocá la bolsita de cebolla (la amarilla clarita): va al bowl de la mesada.', { vista: null, until: 'bolsa:cebolla', pista: 'Tocá la bolsita del medio, la de cebolla.' });
@@ -1009,7 +1010,7 @@ px.renderer.setAnimationLoop(() => {
       if (g.position.x < -11) { scene.remove(g); cliente = null; ensuciar(1 + (Math.random() < 0.4 ? 1 : 0)); if (!locked) setTimeout(() => { if (!cliente) nuevoCliente(); }, 16000 + Math.random() * 10000); }   // tiempo libre: cocinar o limpiar
     } else if (cliente.estado === 'ventana' && cliente.paciencia !== Infinity && cliente.preguntado) {
       cliente.paciencia -= dt;
-      $('pac').style.width = Math.max(0, cliente.paciencia / 80 * 100) + '%';
+      $('pac').style.width = Math.max(0, Math.min(100, cliente.paciencia / cliente.pacMax * 100)) + '%';   // sobre la paciencia real de cada cliente (antes, siempre sobre 80 s)
       if (cliente.paciencia <= 0) { $('ticket').style.display = 'none'; decir(cliente.d.nombre, '¡Me cansé de esperar! Me voy.', [], null, 3000); irse(false); }
     }
     cliente?.inst.update?.(t);
