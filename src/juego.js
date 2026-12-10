@@ -83,10 +83,10 @@ zocalo(6, -3.88, 3, Math.PI / 2); zocalo(6, 4.38, 3, -Math.PI / 2);     // costa
 {
   const tt = (w, h, draw) => { const t = textTexture(w, h, draw); t.magFilter = t.minFilter = THREE.NearestFilter; return t; };
   // piso de baldosas a cuadros, gastado
-  const cuad = tt(32, 32, (g) => { for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { g.fillStyle = (x + y) % 2 ? '#2a2420' : '#b8aa90'; g.fillRect(x * 16, y * 16, 16, 16); }
+  const cuad = tt(32, 32, (g) => { for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { g.fillStyle = (x + y) % 2 ? '#3a3028' : '#a09078'; g.fillRect(x * 16, y * 16, 16, 16); }
     for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(${i % 2 ? '60,44,30' : '210,196,170'},${0.08 + (i % 5) * 0.03})`; g.fillRect((i * 37) % 32, (i * 53) % 32, 1 + (i % 3), 1); } });
   cuad.wrapS = cuad.wrapT = THREE.RepeatWrapping; cuad.repeat.set(22, 7.33);
-  plane(18, 6, M({ map: cuad, color: '#c8b8a0' }), 5, 0.004, 3, -Math.PI / 2);
+  plane(18, 6, M({ map: cuad, color: '#b0a088' }), 5, 0.004, 3, -Math.PI / 2);
   // el salón es angosto: dos tabiques cortos a los costados de la ventanilla enmarcan la vista (como en la referencia)
   const TZ0 = 0.13, TZ1 = 2.1, TL = TZ1 - TZ0, tzc = (TZ0 + TZ1) / 2;
   [-2.45, 2.45].forEach((x) => { box(0.16, 4, TL, azul(TL, 4), x, 2, tzc); zocalo(TL, x - Math.sign(x) * 0.09, tzc, x < 0 ? Math.PI / 2 : -Math.PI / 2);
@@ -147,13 +147,13 @@ box(3.66, 0.05, 0.06, psx(PSX.moldura_madera, 3, 1, '#6a5040'), 0, 1.0, 1.07);  
 { const rayon = textTexture(64, 16, (g) => { g.clearRect(0, 0, 64, 16); g.strokeStyle = 'rgba(20,12,8,0.7)'; g.lineWidth = 1;   // rayones y patadas
   for (let i = 0; i < 9; i++) { g.beginPath(); const x = Math.random() * 64, y = 6 + Math.random() * 10; g.moveTo(x, y); g.lineTo(x + 3 + Math.random() * 8, y - 1 - Math.random() * 3); g.stroke(); } });
   plane(3.5, 0.5, new THREE.MeshBasicMaterial({ map: rayon, transparent: true, depthWrite: false }), 0, 0.35, 1.054); }
-const vglass = new THREE.MeshBasicMaterial({ color: '#6a7a78', transparent: true, opacity: 0.07, depthWrite: false });
+const vglass = new THREE.MeshBasicMaterial({ color: '#7a8a80', transparent: true, opacity: 0.04, depthWrite: false });   // vidrio más limpio: no tapa las empanadas
 box(3.4, 0.35, 0.8, vglass, 0, 1.25, 0.62);
 const vEdges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(3.4, 0.35, 0.8)), new THREE.LineBasicMaterial({ color: '#4a4038' }));
 vEdges.position.set(0, 1.25, 0.62); scene.add(vEdges);
 box(3.4, 0.03, 0.8, M({ color: '#2e2a28', metalness: 0.5, roughness: 0.7 }), 0, 1.07, 0.62);                                // bandeja de la vitrina
 [-0.85, 0, 0.85].forEach((x) => box(0.02, 0.33, 0.8, M({ color: '#241e1a' }), x, 1.25, 0.62)); // separadores por sabor
-const vLight = new THREE.PointLight('#ffb868', 2.6, 2.3, 1.6); vLight.position.set(0, 1.4, 0.7); scene.add(vLight);
+const vLight = new THREE.PointLight('#ffb868', 3.3, 2.4, 1.6); vLight.position.set(0, 1.4, 0.7); scene.add(vLight);
 const SAB_X = { carne: -1.27, jyq: -0.42, cebolla: 0.42, verdura: 1.27 };
 Object.entries(SAB_X).forEach(([k, x]) => {
   const txt = { carne: 'CARNE', jyq: 'J. Y QUESO', cebolla: 'CEBOLLA', verdura: 'VERDURA' }[k];
@@ -161,7 +161,7 @@ Object.entries(SAB_X).forEach(([k, x]) => {
     g.fillStyle = '#d8c8a8'; g.fillRect(0, 0, 48, 10); g.strokeStyle = '#5a3a24'; g.strokeRect(0.5, 0.5, 47, 9);
     let f = 8; do { g.font = `bold ${f}px monospace`; } while (g.measureText(txt).width > 44 && --f > 4);
     g.fillStyle = '#4a1e10'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 24, 5.5); });
-  plane(0.72, 0.15, M({ map: t, color: '#a89878' }), x, 1.13, 1.04, -0.5);
+  plane(0.72, 0.15, M({ map: t, color: '#e2d6ba', emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.22 }), x, 1.13, 1.04, -0.5);   // etiqueta más clara: se lee de un vistazo
 });
 // empanadas de la vitrina (se rearman cuando cambia el stock)
 const empGeo = new THREE.SphereGeometry(0.5, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -281,15 +281,15 @@ const ZK = 5.55;                                                    // frente de
 box(0.2, 4, 6.2, azul(6.2, 4), 4.5, 2, 3);                                  // pared que cierra el local a la derecha
 // heladera de bebidas con puerta de vidrio: latitas y botellas
 const hb = new THREE.Group(); hb.position.set(-3.08, 0, ZK + 0.3); scene.add(hb);
-const hbBody = M({ color: '#a8a8a4', metalness: 0.4, roughness: 0.5 });   // acero, como la heladera de al lado
+const hbBody = M({ color: '#948e84', metalness: 0.4, roughness: 0.55 });   // acero, como la heladera de al lado
 [[1.15, 0.12, 0.75, 0, 0.06], [1.15, 0.25, 0.75, 0, 2.08], [0.07, 2.2, 0.75, -0.54, 1.1], [0.07, 2.2, 0.75, 0.54, 1.1], [1.15, 2.2, 0.05, 0, 1.1, 0.35]].forEach(([w, h, d, x, y, z = 0]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), hbBody); m.position.set(x, y, z); hb.add(m); });
-const hbIn = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.9), M({ color: '#cfe4ea', emissive: '#a8d0dc', emissiveIntensity: 0.6 })); hbIn.position.set(0, 1.1, 0.3); hbIn.rotation.y = Math.PI; hb.add(hbIn);
+const hbIn = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.9), M({ color: '#b8ccd0', emissive: '#90b8c4', emissiveIntensity: 0.42 })); hbIn.position.set(0, 1.1, 0.3); hbIn.rotation.y = Math.PI; hb.add(hbIn);
 for (let i = 0; i < 5; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.02, 0.6), M({ color: '#b8c0c4' })); st.position.set(0, 0.35 + i * 0.36, 0); hb.add(st); }
 const vidrio = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 1.95), new THREE.MeshBasicMaterial({ color: '#d8f0f8', transparent: true, opacity: 0.14, depthWrite: false })); vidrio.position.set(0, 1.1, -0.37); vidrio.rotation.y = Math.PI; hb.add(vidrio);
 const manija = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.6, 0.05), M({ color: '#8a8a8a' })); manija.position.set(0.42, 1.2, -0.4); hb.add(manija);
 const cartelHel = textTexture(40, 8, (g) => { g.fillStyle = '#2a6ab0'; g.fillRect(0, 0, 40, 8); g.fillStyle = '#fff'; g.font = 'bold 7px monospace'; g.textAlign = 'center'; g.fillText('BEBIDAS', 20, 7); });
 const ch = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.2), M({ map: cartelHel, emissive: '#ffffff', emissiveMap: cartelHel, emissiveIntensity: 0.5 })); ch.position.set(0, 2.08, -0.38); ch.rotation.y = Math.PI; hb.add(ch);
-const hbLuz = new THREE.PointLight('#d8f0ff', 2, 2.2, 1.5); hbLuz.position.set(-3.08, 1.2, ZK - 0.3); scene.add(hbLuz);
+const hbLuz = new THREE.PointLight('#c8e4f0', 2.4, 2.2, 1.5);   // la heladera de bebidas se distingue por su luz fría hbLuz.position.set(-3.08, 1.2, ZK - 0.3); scene.add(hbLuz);
 const latas = new THREE.Group(); scene.add(latas);
 function drawLatas() {   // cada fila es una bebida: botellas (agua, cerveza) o latitas
   latas.clear();
@@ -305,12 +305,12 @@ function drawLatas() {   // cada fila es una bebida: botellas (agua, cerveza) o 
 }
 // heladera común (puertas que se abren): rellenos, tapas y empanadas congeladas
 // (heladera, mesa, estantes, horno y tacho: pack "Pizzeria PSX" de Elbolilloduro, CC0)
-const heladera = prop(scene, 'pz_heladera', { x: -1.8, z: ZK + 0.05, h: 2.2, onload: (m) => {
+const heladera = prop(scene, 'pz_heladera', { x: -1.8, z: ZK + 0.05, h: 2.2, tint: '#b4aa98', onload: (m) => {
   heladera.userData.puertas = ['Refrigerator.001', 'Refrigerator.002'].map((n) => { const p = m.getObjectByName(n); if (p) { p.userData.q0 = p.quaternion.clone(); p.userData.lado = p.position.x < 0 ? 1 : -1; } return p; }); } });
 // mesada: muebles bajos con tapa de mármol, y alacenas arriba
 const MY = 0.95;                                                    // alto de la mesada
-prop(scene, 'pz_mesa_prep', { x: 0.15, z: ZK - 0.03, s: 1 });                    // mesa de acero con las bachas de ingredientes atrás
-[1.75, 2.2].forEach((y) => prop(scene, 'pz_estante', { x: 0.15, y, z: ZK + 0.3, s: 1 }));   // estantes de acero en la pared
+prop(scene, 'pz_mesa_prep', { x: 0.15, z: ZK - 0.03, s: 1, tint: '#bcb09c' });                    // mesa de acero con las bachas de ingredientes atrás
+[1.75, 2.2].forEach((y) => prop(scene, 'pz_estante', { x: 0.15, y, z: ZK + 0.3, s: 1, tint: '#bcb09c' }));   // estantes de acero en la pared
 prop(scene, 'pz_harina', { x: -0.35, y: 1.8, z: ZK + 0.32, h: 0.35 }); prop(scene, 'pz_harina', { x: -0.1, y: 1.8, z: ZK + 0.32, h: 0.35, ry: 0.4 });
 [0.25, 0.35, 0.45].forEach((x) => prop(scene, 'pz_aceite', { x, y: 1.8, z: ZK + 0.32, h: 0.3 }));
 [0.7, 0.85].forEach((x) => prop(scene, 'pz_salsa', { x, y: 1.8, z: ZK + 0.32, h: 0.2 }));
@@ -325,7 +325,7 @@ const horno = prop(scene, 'pz_horno', { x: HX, z: ZK - 0.01, s: 1, onload: (m) =
 prop(scene, 'mesa_trabajo', { x: 3.75, z: ZK + 0.3, h: 0.95, l: 1.0, ry: Math.PI });
 prop(scene, 'monitor', { x: 3.75, y: 0.95, z: ZK + 0.35, h: 0.42, ry: Math.PI });
 prop(scene, 'teclado', { x: 3.75, y: 0.95, z: ZK + 0.05, l: 0.42, ry: Math.PI });
-const kLight = new THREE.PointLight('#ffd2a0', 4.3, 8, 1.3); kLight.position.set(0.4, 3.5, 4.3); scene.add(kLight);
+const kLight = new THREE.PointLight('#ffcc96', 3.9, 8, 1.3); kLight.position.set(0.4, 3.5, 4.3); scene.add(kLight);
 
 // --- Sergio, el dueño ---
 const byId = Object.fromEntries(CHARACTERS.map((c) => [c.id, c]));
@@ -372,16 +372,16 @@ function addTray(k) { S.bandeja[k] = (S.bandeja[k] || 0) + 1; updateTray(); setT
 
 // --- puntos tocables sobre la escena ---
 const HOTS = {
-  heladera: { view: 'cocina', at: v3(-3.0, 1.5, ZK - 0.1), label: '🥤 Bebidas', open: () => openHeladera() },
-  horno: { view: 'cocina', at: v3(HX, 1.6, ZK - 0.4), label: '🔥 Horno', open: () => estacion('hornoV') },
-  mesada: { view: 'cocina', at: v3(0.15, 1.3, ZK - 0.1), label: '🫓 Mesada', open: () => estacion('mesadaV') },
-  compu: { view: 'cocina', at: v3(3.75, 1.7, ZK), label: '💻 Compu', open: () => openCompu() },
-  freezer: { view: 'cocina', at: v3(-1.8, 1.7, ZK - 0.35), label: '🧊 Heladera', open: () => estacion('heladeraV') },
+  heladera: { view: 'cocina', at: v3(-3.0, 1.5, ZK - 0.1), label: 'Bebidas', open: () => openHeladera() },
+  horno: { view: 'cocina', at: v3(HX, 1.6, ZK - 0.4), label: 'Horno', open: () => estacion('hornoV') },
+  mesada: { view: 'cocina', at: v3(0.15, 1.3, ZK - 0.1), label: 'Mesada', open: () => estacion('mesadaV') },
+  compu: { view: 'cocina', at: v3(3.75, 1.7, ZK), label: 'Compu', open: () => openCompu() },
+  freezer: { view: 'cocina', at: v3(-1.8, 1.7, ZK - 0.35), label: 'Heladera', open: () => estacion('heladeraV') },
 };
 let highlight = null;
 const hotEls = {};
 for (const [id, h] of Object.entries(HOTS)) {
-  const b = document.createElement('button'); b.className = 'hot'; b.textContent = h.label;
+  const b = document.createElement('button'); b.className = 'hot'; b.dataset.ico = id; b.textContent = h.label;   // el ícono lo dibuja el CSS
   b.onclick = (e) => { e.stopPropagation(); h.open(); };
   $('hot').appendChild(b); hotEls[id] = b;
 }
@@ -395,7 +395,7 @@ function refreshHot() {
   vEdges.material.color.set(highlight === 'vitrina' ? '#ffd36a' : '#4a4038');
   $('ovenBadge')?.remove();
   const listos = S.horno.filter((h) => estadoH(h) === 'lista').length;
-  hotEls.horno.textContent = '🔥 Horno' + (S.horno.length ? ` (${listos}/${S.horno.length})` : '');
+  hotEls.horno.textContent = 'Horno' + (S.horno.length ? ` (${listos}/${S.horno.length})` : '');
 }
 $('toKitchen').onclick = () => { if (locked && highlight !== 'toKitchen') return toast('Primero escuchá a Sergio'); goView('cocina'); };
 $('toWindow').onclick = () => { if (locked && highlight !== 'toWindow') return toast('Primero escuchá a Sergio'); goView('ventana'); };
@@ -442,7 +442,7 @@ $('pclose').onclick = closePanel;
 
 function openVitrina() {
   const cards = Object.entries(SABORES).map(([k, s]) => `<div class="card ${S.vitrina[k] ? '' : 'empty'} ${highlight === 'v:' + k ? 'hl' : ''}" data-k="${k}">
-    <div class="big">🥟</div>${s.n}<br><span class="n">${S.vitrina[k] ? S.vitrina[k] + ' en la vitrina' : 'NO QUEDA'}</span></div>`).join('');
+    <div class="ico-emp" style="--c:${s.c}"></div>${s.n}<br><span class="n">${S.vitrina[k] ? S.vitrina[k] + ' en la vitrina' : 'NO QUEDA'}</span></div>`).join('');
   openPanel('Vitrina — tocá una empanada para ponerla en la bandeja', `<div class="grid">${cards}</div><p class="tip">Si falta un sabor: pedile al cliente que espere y hacela en la cocina, o decile que no hay.</p>`, 'vitrina');
   $('pbody').querySelectorAll('.card').forEach((c) => c.onclick = () => {
     const k = c.dataset.k;
@@ -509,7 +509,7 @@ function dibujarEstacion() {
       const st = estadoH(h);
       return `<div class="rej" data-h="${i}">${dial(h)}<div>${h.n}× ${SABORES[h.sabor].n}</div><button class="sacar ${st === 'lista' && highlight === 'horno' ? 'hl' : ''}" data-h="${i}">${st === 'quemada' ? 'Tirar (quemadas)' : st === 'lista' ? '¡Sacar!' : 'Cocinándose…'}</button></div>`;
     }).join('');
-    html = `<h4>Horno</h4><p class="tip">Sacá la bandeja con la aguja en lo <b style="color:#6ad86a">verde</b>. En lo <b style="color:#e86a5a">rojo</b> se quema.</p><div class="rejs">${rej}</div><button id="meter" class="${S.placa.n && highlight === 'horno' ? 'hl' : ''}">🍽️ Meter bandeja ${S.placa.n ? `(${S.placa.n}× ${SABORES[S.placa.sabor].n})` : '(vacía)'}</button>`;
+    html = `<h4>Horno</h4><p class="tip">Sacá la bandeja con la aguja en lo <b style="color:#6ad86a">verde</b>. En lo <b style="color:#e86a5a">rojo</b> se quema.</p><div class="rejs">${rej}</div><button id="meter" class="${S.placa.n && highlight === 'horno' ? 'hl' : ''}">Meter bandeja ${S.placa.n ? `(${S.placa.n}× ${SABORES[S.placa.sabor].n})` : '(vacía)'}</button>`;
   }
   e.innerHTML = html + `<button id="volverEst">← Volver</button>`;
   $('volverEst').onclick = (ev) => { ev.stopPropagation(); salirEstacion(); };
@@ -595,7 +595,7 @@ function abrirHeladera(si) { helObjetivo = si ? 1 : 0; drawHeladera(); }
 function drawHeladera() {
   helItems.clear();
   const X = -1.8, Z = ZK - 0.4, add2 = (o, x, y, d) => { o.position.set(X + x, y, Z); Object.assign(o.userData, d); o.traverse((c) => Object.assign(c.userData, d)); helItems.add(o); };
-  const fondo = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.75), M({ color: '#e8eef0', emissive: '#c8d8e0', emissiveIntensity: 0.35 })); fondo.position.set(X, 1.02, Z + 0.06); fondo.rotation.y = Math.PI; helItems.add(fondo);
+  const fondo = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.75), M({ color: '#b4b6b0', emissive: '#a0aab0', emissiveIntensity: 0.1 })); fondo.position.set(X, 1.02, Z + 0.06); fondo.rotation.y = Math.PI; helItems.add(fondo);
   [0.45, 0.85, 1.35].forEach((y) => { const st = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.015, 0.12), M({ color: '#c8d0d4' })); st.position.set(X, y - 0.01, Z); helItems.add(st); });
   // arriba (freezer): cajas de congeladas, con el color del sabor
   Object.keys(SABORES).forEach((k, i) => { for (let j = 0; j < Math.min(3, S.congeladas[k]); j++) { const c = new THREE.Group(); const cj = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 0.1), M({ color: '#f4f8fa' })); c.add(cj); const et = new THREE.Mesh(new THREE.BoxGeometry(0.124, 0.018, 0.104), M({ color: SABORES[k].c })); c.add(et); add2(c, -0.21 + i * 0.14, 1.375 + j * 0.055, { tipo: 'cong', sabor: k }); } });
@@ -677,7 +677,7 @@ px.renderer.domElement.addEventListener('pointerup', () => { if (!agarre) return
 // --- bebidas (heladera con vidrio) ---
 function openHeladera() {
   const cards = Object.entries(BEBIDAS).map(([k, b]) => `<div class="card ${S.bebidas[k] ? '' : 'empty'} ${highlight === 'b:' + k ? 'hl' : ''}" data-k="${k}">
-    <div class="big">${b.e}</div>${b.n}<br><span class="n">${S.bebidas[k]} en la heladera</span></div>`).join('');
+    <div class="ico-beb ${k === 'agua' || k === 'cerveza' ? 'botella' : 'lata'}" style="--c:${b.c}"></div>${b.n}<br><span class="n">${S.bebidas[k]} en la heladera</span></div>`).join('');
   openPanel('Heladera de bebidas — tocá para sacar', `<div class="grid">${cards}</div>`, 'heladera');
   $('pbody').querySelectorAll('.card').forEach((c) => c.onclick = () => {
     const k = c.dataset.k;
@@ -780,7 +780,7 @@ function mostrarTicket() {
   if ($('talk').style.display === 'block') { cliente.ticketPend = true; return; }   // un solo panel por vez: espera a que termine la charla
   cliente.ticketPend = false;
   $('ticket').style.display = 'block';
-  $('ticketList').innerHTML = Object.entries(cliente.pedido).map(([k, n]) => `<div class="it">${n}× ${nombre(k)}</div>`).join('');
+  $('ticketList').innerHTML = Object.entries(cliente.pedido).map(([k, n]) => `<div class="it"><span class="q">${n}×</span> ${nombre(k)}</div>`).join('');
   const ops = $('ticketOps'); ops.innerHTML = '';
   if (!cliente.espero) { const b = document.createElement('button'); b.className = 'espere'; b.textContent = 'Que espere'; b.onclick = (e) => { e.stopPropagation(); cliente.espero = true; cliente.paciencia += 40; decir(cliente.d.nombre, 'Bueno… pero no tarde mucho.', [], null, 2200); emit('esperar'); }; ops.appendChild(b); }
   const nh = document.createElement('button'); nh.className = 'nohay'; nh.textContent = 'No hay'; nh.onclick = (e) => {
@@ -804,7 +804,7 @@ $('deliver').onclick = () => {
   if (ok && cliente.d.pista) anotar(cliente.d.pista);
   if (!ok) cobro = Math.round(cobro * 0.6);
   cliente.cobro = cobro; cliente.estado = 'paga';
-  const c = $('cash'); c.textContent = `💵 ${fmt(cobro)} — tocá para cobrar`; c.style.display = 'block';
+  const c = $('cash'); c.textContent = `${fmt(cobro)} — tocá para cobrar`; c.style.display = 'block';
   emit('entregar');
 };
 $('cash').onclick = () => {
@@ -827,7 +827,7 @@ function arrancarAmbiente() {
 addEventListener('pointerdown', arrancarAmbiente, { once: true });
 // ---------- el cuaderno: lo que los clientes dejan escapar ----------
 const pistas = [];
-function anotar(t) { if (pistas.includes(t)) return; pistas.push(t); $('cuadN').textContent = pistas.length; $('cuad').style.display = ''; $('cuad').classList.add('nuevo'); setTimeout(() => $('cuad').classList.remove('nuevo'), 2400); toast('📓 Lo anoté en el cuaderno', 2000); }
+function anotar(t) { if (pistas.includes(t)) return; pistas.push(t); $('cuadN').textContent = pistas.length; $('cuad').style.display = ''; $('cuad').classList.add('nuevo'); setTimeout(() => $('cuad').classList.remove('nuevo'), 2400); toast('Lo anoté en el cuaderno', 2000); }
 $('cuad').onclick = (e) => { e.stopPropagation(); openPanel('Cuaderno', pistas.length ? '<ol class="pistas">' + pistas.map((p) => `<li>${p}</li>`).join('') + '</ol>' : '<p class="tip">Todavía no anoté nada. Escuchá a los clientes.</p>', 'cuaderno'); };
 function irse() { if (!cliente) return; cliente.estado = 'se_va'; cliente.inst.group.rotation.y = -Math.PI / 2; }
 
@@ -977,12 +977,12 @@ px.renderer.setAnimationLoop(() => {
   camera.lookAt(camera.position.x + Math.sin(camYaw) * Math.cos(camPitch), camera.position.y + Math.sin(camPitch), camera.position.z + Math.cos(camYaw) * Math.cos(camPitch));
   // horno
   for (const h of S.horno) h.t += dt;
-  if (Math.floor(t * 4) !== Math.floor((t - dt) * 4)) { const avisa = S.horno.some((h) => estadoH(h) === 'lista' && h.t - h.ok < 0.3); if (avisa) toast('🔔 ¡Bandeja lista en el horno!', 2200); }
+  if (Math.floor(t * 4) !== Math.floor((t - dt) * 4)) { const avisa = S.horno.some((h) => estadoH(h) === 'lista' && h.t - h.ok < 0.3); if (avisa) toast('¡Bandeja lista en el horno!', 2200); }
   helAbierta += (helObjetivo - helAbierta) * Math.min(1, dt * 5);
   if (heladera.userData.puertas) heladera.userData.puertas.forEach((p) => { if (p) p.quaternion.setFromAxisAngle(EJE_Y, p.userData.lado * 1.75 * helAbierta).multiply(p.userData.q0); });
   helItems.visible = helAbierta > 0.3;
   const pa = puertaHorno.userData.abrir ? 1 : 0; puertasH.forEach((d) => { d.rotation.x += (-1.5 * pa - d.rotation.x) * Math.min(1, dt * 5); });
-  hornoLuz.intensity = S.horno.length ? 2.5 : 0;
+  hornoLuz.intensity = S.horno.length ? 2.5 : 0.7;   // el horno siempre tiene un resplandor (piloto); más fuerte cuando cocina
   if (Math.floor(t * 3) !== Math.floor((t - dt) * 3)) drawRejillas();
   if (est === 'hornoV') {
     const sig = S.horno.map(estadoH).join('') + S.placa.n;
