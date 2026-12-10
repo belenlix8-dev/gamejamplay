@@ -947,7 +947,8 @@ async function tutorial() {
   closePanel();
   await jefe('El cliente también pidió una cola: sacala de la heladera de bebidas.', { vista: null, hl: 'heladera', until: 'tray:cola', pista: 'Tocá "Bebidas" y después "Cola".' });
   closePanel();
-  if (!S.vitrina.cebolla) await jefe('Fijate el horno: sacá las que estén doradas. Van directo a la vitrina.', { vista: null, hl: 'horno', until: 'horno:sacar', pista: 'Andá al Horno y tocá "¡Sacar!" en la bandeja de cebolla.', cond: () => S.vitrina.cebolla >= 2 });
+  // las dos bandejas (cebolla y jamón y queso) salen antes de terminar el tutorial: si no, la de congeladas se quemaba apenas se apagaba la protección del horno
+  if (!S.vitrina.cebolla || S.horno.length) await jefe('Fijate el horno: sacá las que estén doradas. Van directo a la vitrina.', { vista: null, hl: 'horno', until: 'horno:sacar', pista: 'Andá al Horno y tocá "¡Sacar!" en las dos bandejas: la de cebolla y la de jamón y queso.', cond: () => S.vitrina.cebolla >= 2 && !S.horno.length });
   closePanel();
   await jefe('Ahora date vuelta a la ventanilla.', { vista: null, hl: 'toWindow', until: 'view:ventana', pista: 'Tocá el botón ↻ de la izquierda.' });
   await jefe('Poné las dos de cebolla en la bandeja del mostrador y tocá "Entregar".', { vista: null, hl: 'vitrina', until: 'entregar', pista: 'Tocá dos veces las empanadas de cebolla de la vitrina y después "Entregar" arriba a la izquierda.' });
