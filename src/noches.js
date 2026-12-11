@@ -172,3 +172,85 @@ export function noche3(e) {
     fin: 'Sobreviviste a la tercera noche.',
   };
 }
+
+// ---------- Noche 4 — «El registro» ----------
+// Zahir trae un aviso viejo, roto y borroneado: se lee que algo suspendió sus actividades y que trasladaron al personal.
+// No se dice qué institución era, ni cuándo, ni quién la cerró, ni a dónde llevaron a la gente.
+// x.mostroFoto: en la noche 3 el protagonista le mostró la foto a Ernesto (se sabe por su nota en el cuaderno).
+export function noche4(e, x = {}) {
+  const ya = (k) => e[k] === 'completa';
+  return {
+    titulo: 'NOCHE 4',
+    entrada: ['Noche 4. El registro.', 'El barrio estaba más callado que nunca. No pasaba ni un auto.'],
+    sergio: ['Llegaste. Dicen que hoy es una noche tranquila. Ojalá.', 'Cociná y atendé. Lo de siempre.'],
+    balanceAntes: true,   // primero el balance, después el cierre narrativo
+    clientes: [
+      // 1. Don Ramón: hace días que no ve un patrullero (la ausencia empieza a llamar la atención)
+      { id: 'lobo', clave: 'ramon', nombre: 'Don Ramón', pedido: { carne: 3 }, paciencia: 95,
+        hola: 'Buenas, pibe. ¿Vos viste algún patrullero estos días? Yo hace días que no veo uno.', pide: 'Tres de carne, como siempre.',
+        gracias: 'Antes me molestaba el ruido del motor. Ahora me molesta que no esté.', pista: 'Don Ramón hace días que no ve pasar un patrullero. "Ahora me molesta que no esté."',
+        parcial: 'Don Ramón hace días que no ve pasar un patrullero.', mal: 'Pibe, esto no es carne. Bueno, dejá.' },
+      // 2. Lucho: volvió a escuchar el ruido, con el horno apagado. Mientras está en la ventanilla, suena algo atrás del local.
+      { id: 'benitez', clave: 'lucho', nombre: 'Lucho', evento: 'ruido', pedido: { jyq: 2, naranja: 1 }, paciencia: 85,
+        hola: 'Hola… Perdón, no dormí nada. Anoche volví a escuchar el ruido ese.', pide: 'Dos de jamón y queso y una de naranja… si no es molestia.',
+        gracias: ya('lucho') ? 'Era igual al ruido del horno de acá. Pero el horno estaba apagado. Yo lo vi apagado.'
+          : 'Dicen que anda alguien raro de noche. Y anoche escuché un ruido como el del horno de acá… con el horno apagado.',
+        pista: ya('lucho') ? 'Lucho volvió a escuchar el ruido, igual al del horno. Dice que el horno estaba apagado.'
+          : 'Lucho: "anda alguien raro de noche". Y escuchó un ruido como el del horno, con el horno apagado.',
+        parcial: 'Lucho dice que volvió a escuchar un ruido.', mal: 'Ah… esto no era. No importa, me voy.',
+        ruido: { pregunta: '¿Escuchaste eso?', responde: '¿Qué cosa? No, nada. Será la heladera. Las heladeras hacen ruido, ¿no?', sigue: 'Seguir atendiendo',
+          nota: 'Sonó un golpe atrás del local. El horno estaba apagado.', notaPregunta: 'Le pregunté a Lucho si escuchó el golpe. Dijo que no, que "será la heladera".' } },
+      // 3. Erica: papeles viejos que circulan (mezcla lo que oyó con lo que ella cree)
+      { id: 'erica', clave: 'erica', nombre: 'Erica', pedido: { cebolla: 2, lima: 1 }, paciencia: 80,
+        hola: '¿Sabés que andan circulando papeles viejos? Cartas, recibos, cosas de gente que ya no está. Para mí que alguien está vaciando un sótano. O escondiendo algo, que es lo mismo.',
+        oir: 'Erica: andan circulando papeles viejos por el pueblo. Ella cree que alguien "está vaciando un sótano".',
+        pide: 'Dos de cebolla y una lima. Y vos no juntes papeles, que traen polvo y problemas.',
+        gracias: ya('erica') ? 'Ricas. No le cuentes a nadie lo que te dije, ¿eh? Yo no digo nada.'
+          : 'Mmm, ricas. ¿Sabés que en el 12 paraba una chica muy fina? Se fue sin pagar. No te olvides de pagar vos, querido.',
+        pista: ya('erica') ? null : 'Erica: en el cuarto 12 paraba "una chica muy fina" que se fue sin pagar.',
+        mal: 'Esto no es lo que pedí. Se lo voy a comentar a Sergio.' },
+      // 4. Zahir: el papel viejo (gratis: no cuesta plata ni cambia el balance)
+      { id: 'cuervo-ia', clave: 'zahir', nombre: 'Zahir', evento: 'documento', pedido: { verdura: 2, cerveza: 1 }, paciencia: 110,
+        hola: 'Mirá lo que apareció entre unos papeles viejos. No sé de qué será.',
+        pregunta: '¿De dónde lo sacaste?', respuesta: 'De un lote de cosas. Venía todo mezclado. Si te interesa, llevátelo.',
+        ahoraNo: 'Como quieras. Dos de verdura y una cerveza, entonces.', guardar: 'Llevátelo. A mí no me sirve.', dejar: 'Como quieras. Lo uso para envolver.',
+        pide: 'Dos de verdura y una cerveza.',
+        gracias: ya('zahir') ? 'Gracias. Si aparece algo más entre los papeles, te aviso. O no.' : 'Te debo una. Si algún día estas te dejan con hambre… yo tengo carne de verdad, de la que acá no se vende.',
+        pista: ya('zahir') ? null : 'Zahir vende "carne de verdad, de la que acá no se vende". Sabe lo que soy.',
+        mal: '¿Me estás cargando? Esto no es lo mío.' },
+      // 5. Ernesto: un recuerdo de chico, con huecos
+      { id: 'ernesto', clave: 'ernesto4', nombre: 'Ernesto', pedido: { verdura: 1, cola: 1 }, paciencia: 85,
+        hola: x.mostroFoto ? 'Buenas. Lo de su foto me quedó dando vueltas. O no. No sé.' : 'Buenas. Hoy me acordé de algo de cuando era chico.',
+        pide: 'Una de verdura y una cola.',
+        gracias: (x.mostroFoto ? 'Capaz era ese lugar, capaz no. ' : '') + 'Había un lugar donde gente entraba y salía todo el tiempo. Después… no sé. Un día dejó de haber movimiento.',
+        pista: 'Ernesto recuerda un lugar de cuando era chico: gente que entraba y salía, hasta que un día dejó de haber movimiento. No sabe bien dónde era.',
+        parcial: 'Ernesto dice que se acordó de algo de cuando era chico.', mal: 'No era esto. Hoy tengo la cabeza en otro lado.' },
+      // 6. Benítez: cotidiano, pero incómodo. Si tenés el papel, podés mostrárselo.
+      { id: 'perro-ia', clave: 'benitez', nombre: 'Comisario Benítez', evento: 'mostrarDoc', pedido: { jyq: 2, agua: 1 }, paciencia: 80,
+        hola: 'Buenas. Qué tranquilo está todo, ¿no? Cuando está así de tranquilo a uno le dan ganas de preguntar cosas. Mejor no.',
+        pide: 'Dos de jamón y queso y un agua.',
+        verDoc: '¿Y esto de dónde salió? …Papeles viejos. Hay muchos dando vueltas. Yo que usted no juntaría basura.',
+        notaDoc: 'Le mostré el aviso a Benítez. Preguntó de dónde salió y dijo que "hay muchos papeles viejos dando vueltas".',
+        gracias: ya('benitez') ? 'Gracias. Que descanse. Si puede.' : 'Bien. Este laburo, a veces… nada. Saludos a la señora.',
+        pista: ya('benitez') ? 'Benítez: cuando todo está tranquilo "dan ganas de preguntar cosas. Mejor no."' : 'Benítez me mandó saludos "a la señora". Nunca le dije que estoy casado.',
+        parcial: 'Benítez dijo que está todo muy tranquilo.', mal: 'Mmm. No es lo que pedí. Anotado.' },
+      // 7. Don Ramón: última visita
+      { id: 'lobo', clave: 'ramon2', nombre: 'Don Ramón', pedido: { carne: 1 }, paciencia: 90,
+        hola: 'Otra vez yo. Qué calma, che. Ni los perros ladran.', pide: 'Una de carne. La última.',
+        gracias: 'En este barrio, cuando está todo así de quieto, es porque alguien está mirando. Cerrá bien, pibe.',
+        pista: 'Don Ramón: "cuando está todo así de quieto, es porque alguien está mirando".', mal: 'Esto no es carne, pibe.' },
+    ],
+    // el aviso: lo único que se lee (el resto está roto, borroneado o manchado)
+    documento: { titulo: 'AVISO', fragmentos: ['…suspensión de actividades…', '…personal trasladado…'],
+      notas: ['DOCUMENTO ANTIGUO: un aviso viejo que trajo Zahir. El nombre del lugar está borrado; solo se lee el final: «…atorio». No tiene fecha legible.',
+        'Fragmento: «…suspensión de actividades…».', 'Fragmento: «…personal trasladado…».', '¿Qué lugar era? ¿Por qué dejó de funcionar?'],
+      conFoto: 'El cartel de la foto terminaba igual. O me parece.' },
+    cierre: (foto, doc) => doc === 'tiene'
+      ? [foto === 'tiene' ? 'El cartel de la foto terminaba igual. No sé si es el mismo lugar. Pero alguien cerró aquello… y se llevó a las personas que trabajaban ahí.'
+        : 'Un lugar que dejó de funcionar. Personas trasladadas. No sé qué pasó ahí, pero alguien se ocupó de que quedara atrás.']
+        .concat(foto ? ['¿Y ella qué estaba haciendo allí?'] : [])
+      : ['Cada vez encuentro más preguntas y menos respuestas.'],
+    notasCierre: (foto, doc) => (doc === 'tiene' && foto ? ['¿Y ella qué estaba haciendo allí?'] : []),
+    fin: 'Sobreviviste a la cuarta noche.',
+  };
+}

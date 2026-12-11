@@ -8,13 +8,16 @@ import { TEX, texMat } from './materiales.js';
 import { prop } from './props.js';
 import * as PSX from './texturas_psx.js';
 import { crearEditor } from './editor.js';
-import { noche2, noche3 } from './noches.js';
+import { noche2, noche3, noche4 } from './noches.js';
 // qué noche se juega (local.html?noche=2) y lo que quedó de la anterior (se guarda al cerrar bien cada turno)
-const NOCHE = Math.max(1, Math.min(3, +new URLSearchParams(location.search).get('noche') || 1));
+const NOCHE = Math.max(1, Math.min(4, +new URLSearchParams(location.search).get('noche') || 1));
 let PREVIA = null; try { PREVIA = JSON.parse(localStorage.getItem('repulgue_tras_n' + (NOCHE - 1)) || 'null'); } catch (e) {}
 const ESTADO = { ...(PREVIA?.estado || {}) };   // por línea de pistas: 'completa' | 'parcial'
-const DATOS = NOCHE === 2 ? noche2(ESTADO) : NOCHE === 3 ? noche3(ESTADO) : null;
+const mostroFoto = (PREVIA?.cuaderno || []).some((p) => p.t.startsWith('Ernesto miró el cartel de la foto'));   // noche 3: le mostró la foto a Ernesto
+const DATOS = NOCHE === 2 ? noche2(ESTADO) : NOCHE === 3 ? noche3(ESTADO) : NOCHE === 4 ? noche4(ESTADO, { mostroFoto }) : null;
 let foto = PREVIA?.objetos?.foto;   // noche 3: la foto vieja de Zahir → 'vista' | 'tiene'
+let documento = PREVIA?.objetos?.documento;   // noche 4: el aviso viejo → 'tiene' | 'dejado'
+const decisiones = { ...(PREVIA?.decisiones || {}) };   // lo que eligió el jugador en cada noche (para las siguientes)
 function marcar(clave, como) { if (clave && ESTADO[clave] !== 'completa') ESTADO[clave] = como; }
 
 // ================== datos del juego ==================
@@ -770,10 +773,14 @@ function clienteEnVentana() {
   const d = cliente.d, pedir = () => decir(d.nombre, d.pide, [], () => pasarAlPedido());
   if (d.evento === 'patrulla') eventoPatrulla();
   else if (d.evento === 'objetos') eventoObjetos();
+  else if (d.evento === 'documento') eventoDocumento();
   else if (d.misterioso) decir(d.nombre, d.hola, opcionesCliente());   // los raros hay que sacarles el pedido
   else decir(d.nombre, d.hola, [], () => { cliente.oyo = true; if (d.oir) anotar(d.oir);   // oyo: el protagonista escuchó el saludo y el pedido
     if (d.evento === 'mostrarFoto' && foto === 'tiene') decir(d.nombre, '…', [   // noche 3: se le puede mostrar la foto
       ['Mostrarle la foto', () => { toast('Le mostrás la foto por la ventanilla.', 2200); decir(d.nombre, d.reaccion, [], () => { anotar(d.notaReaccion); pedir(); }); }],
+      ['No decir nada', pedir]]);
+    else if (d.evento === 'mostrarDoc' && documento === 'tiene') decir(d.nombre, '…', [   // noche 4: se le puede mostrar el aviso
+      ['Mostrarle el papel', () => { decisiones.mostroDocBenitez = true; decir(d.nombre, d.verDoc, [], () => { anotar(d.notaDoc); pedir(); }); }],
       ['No decir nada', pedir]]);
     else if (d.evento === 'delantal' && foto === 'tiene') decir(d.nombre, d.delantal, d.excusas.map(([l, r]) => [l, () => decir(d.nombre, r, [], pedir)]));   // la foto asoma del delantal
     else pedir(); });
@@ -855,9 +862,10 @@ const listaP = (ps) => '<ol class="pistas">' + ps.map((p) => `<li>${p}</li>`).jo
 $('cuad').onclick = (e) => { e.stopPropagation();
   const viejas = [...new Set(previas.map((p) => p.n))].map((n) => `<p class="tip">Noche ${n}</p>` + listaP(previas.filter((p) => p.n === n).map((p) => p.t))).join('');
   const hoy = pistas.length ? (previas.length ? `<p class="tip">Noche ${NOCHE}</p>` : '') + listaP(pistas) : (previas.length ? `<p class="tip">Noche ${NOCHE}: todavía nada.</p>` : '<p class="tip">Todavía no anoté nada. Escuchá a los clientes.</p>');
-  const objs = foto === 'tiene' ? '<p class="tip">En el delantal: <button id="verFoto">Foto vieja</button></p>' : '';
+  const objs = foto === 'tiene' || documento === 'tiene' ? `<p class="tip">En el delantal: ${foto === 'tiene' ? '<button id="verFoto">Foto vieja</button> ' : ''}${documento === 'tiene' ? '<button id="verDoc">Aviso viejo</button>' : ''}</p>` : '';
   openPanel('Cuaderno', objs + viejas + hoy, 'cuaderno');
-  if (objs) $('verFoto').onclick = (ev) => { ev.stopPropagation(); verFoto(false, () => $('cuad').click()); }; };
+  if ($('verFoto')) $('verFoto').onclick = (ev) => { ev.stopPropagation(); verFoto(false, () => $('cuad').click()); };
+  if ($('verDoc')) $('verDoc').onclick = (ev) => { ev.stopPropagation(); verDoc(() => $('cuad').click()); }; };
 if (previas.length) { $('cuad').style.display = ''; }
 function irse() { if (!cliente) return;
   if (!cliente.anotado && cliente.oyo && cliente.d.parcial) { anotar(cliente.d.parcial); cliente.anotado = true; marcar(cliente.d.clave, 'parcial'); }   // pedido mal o se fue después de hablar: queda solo lo que escuchó (lo que iba a revelar al agradecer se puede recuperar en otra noche)
@@ -996,6 +1004,76 @@ function eventoObjetos() {   // Zahir trae cosas para cambiar; la foto es una de
     ['Ahora no', () => { c.objetosFin = true; decir(d.nombre, d.ahoraNo, [], () => pasarAlPedido()); }]]);
 }
 
+// ---------- noche 4: el aviso viejo de Zahir y el golpe atrás del local ----------
+// El aviso se dibuja con código: papel amarillento, roto y manchado. Solo se leen «AVISO», el final de un nombre y dos fragmentos.
+function dibujarDoc(cv) {
+  const g = cv.getContext('2d'), Wd = cv.width, Hd = cv.height; let sem = 11;
+  const rnd = () => ((sem = (sem * 16807) % 2147483647) / 2147483647);
+  g.fillStyle = '#cfc19c'; g.fillRect(0, 0, Wd, Hd);
+  for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(110,84,48,${rnd() * 0.2})`; g.fillRect(rnd() * Wd | 0, rnd() * Hd | 0, 1, 1); }
+  g.fillStyle = '#2a2420'; g.font = 'bold 10px monospace'; g.textAlign = 'center'; g.fillText('AVISO', Wd / 2, 14); g.textAlign = 'left';
+  const garabato = (x, y, w) => { g.fillStyle = 'rgba(52,44,38,.55)'; for (let i = 0; i < w; i += 3 + (rnd() * 3 | 0)) g.fillRect(x + i, y, 2 + (rnd() * 2 | 0), 1); };
+  g.fillStyle = 'rgba(70,56,40,.6)'; g.fillRect(14, 20, 62, 6);                                  // el nombre, borroneado…
+  g.fillStyle = '#2a2420'; g.font = '7px monospace'; g.fillText('…atorio', 78, 26);              // …menos el final
+  garabato(8, 34, 104); garabato(8, 40, 70);
+  g.fillStyle = '#2a2420'; g.fillText('…suspensión de actividades…', 10, 49);
+  garabato(8, 56, 104); garabato(8, 62, 50);
+  g.fillText('…personal trasladado…', 18, 71);
+  garabato(8, 78, 90);
+  g.strokeStyle = 'rgba(120,40,40,.45)'; g.lineWidth = 2; g.beginPath(); g.arc(96, 80, 7, 0, 7); g.stroke();   // un sello que no se lee
+  g.fillStyle = 'rgba(140,108,64,.45)'; g.beginPath(); g.ellipse(30, 82, 22, 9, 0.2, 0, 7); g.fill();          // mancha de agua (la fecha estaba ahí)
+  g.fillStyle = 'rgba(140,108,64,.3)'; g.beginPath(); g.ellipse(100, 26, 14, 8, -0.4, 0, 7); g.fill();
+  g.fillStyle = 'rgba(240,230,200,.25)'; g.fillRect(Wd / 2, 0, 1, Hd);                            // el doblez
+  g.fillStyle = '#1b1612'; g.beginPath(); g.moveTo(0, Hd); for (let x = 0; x <= Wd; x += 6) g.lineTo(x, Hd - 3 - rnd() * 5); g.lineTo(Wd, Hd); g.fill();   // borde de abajo, arrancado
+}
+const lienzoDoc = (id) => `<canvas id="${id}" width="120" height="90" style="display:block;margin:.3em auto;height:40vh;width:auto;max-width:100%;image-rendering:pixelated;box-shadow:0 0 0 2px #1b1612"></canvas>`;
+function verDoc(volver) {   // ver el aviso desde el cuaderno
+  openPanel('Aviso viejo', lienzoDoc('cvDoc') + `<p class="tip">Se lee: «AVISO» · «…atorio» · «…suspensión de actividades…» · «…personal trasladado…»</p>` + botonesP([['dVolver', 'Volver al cuaderno']]), 'doc');
+  dibujarDoc($('cvDoc')); $('dVolver').onclick = (e) => { e.stopPropagation(); volver(); };
+}
+function eventoDocumento() {
+  const d = cliente.d, c = cliente, DOC = DATOS.documento; c.oyo = true;
+  const pedir = () => decir(d.nombre, d.pide, [], () => pasarAlPedido());
+  const terminar = (guardo) => { if (c.docFin) return; c.docFin = true; if (panelOpen) closePanel();
+    if (guardo) { documento = 'tiene'; DOC.notas.forEach(anotar); toast('Guardás el papel en el delantal.', 2400); } else documento = 'dejado';
+    if (cliente === c) decir(d.nombre, guardo ? d.guardar : d.dejar, [], pedir); };
+  const panelDoc = () => {
+    openPanel('Papel viejo', lienzoDoc('cvDoc') + `<p class="tip">Se lee: «AVISO» · «…atorio» · «…suspensión de actividades…» · «…personal trasladado…». El resto está borrado.</p>`
+      + (foto === 'tiene' ? `<p class="tip"><i>${DOC.conFoto}</i></p>` : '') + botonesP([...(foto === 'tiene' ? [['dFoto', 'Mirar la foto']] : []), ['dGuardar', 'Guardarlo'], ['dDejar', 'Dejarlo']]), 'docZ');
+    dibujarDoc($('cvDoc'));
+    listeners.push({ ev: 'close:docZ', fn: () => terminar(false) });   // cerrar con la X es dejarlo
+    if ($('dFoto')) $('dFoto').onclick = (e) => { e.stopPropagation(); listeners.push({ ev: 'close:foto', fn: () => terminar(false) }); verFoto(false, panelDoc); };
+    $('dGuardar').onclick = (e) => { e.stopPropagation(); terminar(true); };
+    $('dDejar').onclick = (e) => { e.stopPropagation(); terminar(false); };
+  };
+  decir(d.nombre, d.hola, [[d.pregunta, () => decir(d.nombre, d.respuesta, [], () => { $('talk').style.display = 'none'; panelDoc(); })],
+    ['Ahora no', () => { c.docFin = true; decir(d.nombre, d.ahoraNo, [], () => pasarAlPedido()); }]]);
+}
+// el golpe: suena atrás del local mientras Lucho está en la ventanilla, solo con el horno apagado. No se ve qué lo hace.
+let ruidoHecho = false, ruidoT = 0;
+function sonidoGolpe() {
+  try { const cfg = JSON.parse(localStorage.getItem('repulgue_cfg') || '{}'); const vol = (cfg.musica ?? 0.5) * 0.9;
+    const ac = ambiente?.ac || new AudioContext();
+    const golpe = (t0, fuerza) => { const n = ac.sampleRate * 0.3, buf = ac.createBuffer(1, n, ac.sampleRate), ch = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ac.sampleRate * 0.05));
+      const s = ac.createBufferSource(); s.buffer = buf; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 260; const g = ac.createGain(); g.gain.value = vol * fuerza;
+      s.connect(f).connect(g).connect(ac.destination); s.start(ac.currentTime + t0); };
+    golpe(0, 1); golpe(0.45, 0.55);
+    const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(95, ac.currentTime + 0.9); o.frequency.linearRampToValueAtTime(58, ac.currentTime + 1.6);   // un chirrido de metal
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 700; const g2 = ac.createGain(); g2.gain.setValueAtTime(0, ac.currentTime); g2.gain.linearRampToValueAtTime(vol * 0.12, ac.currentTime + 1.0); g2.gain.linearRampToValueAtTime(0, ac.currentTime + 1.7);
+    o.connect(bp).connect(g2).connect(ac.destination); o.start(ac.currentTime + 0.9); o.stop(ac.currentTime + 1.8);
+  } catch (e) {}
+}
+function revisarRuido(dt) {
+  const c = cliente;
+  if (ruidoHecho || !c || c.d.evento !== 'ruido' || !c.preguntado || !['ventana', 'paga'].includes(c.estado) || S.horno.length || $('talk').style.display === 'block' || panelOpen) { ruidoT = 0; return; }
+  if ((ruidoT += dt) < 3) return;   // unos segundos después de que te pidió
+  ruidoHecho = true; const R = c.d.ruido;
+  sonidoGolpe(); toast('Un golpe seco, atrás del local.', 2600);
+  setTimeout(() => { anotar(R.nota); if (cliente !== c) return;
+    decir(c.d.nombre, '…', [[R.pregunta, () => { decisiones.preguntoLucho = true; anotar(R.notaPregunta); decir(c.d.nombre, R.responde, [], null, 5000); }], [R.sigue, () => cerrarTalk()]]); }, 2700);
+}
+
 // persiana de la ventanilla (al final del turno se baja)
 const persiana = box(3.4, 1.4, 0.05, texMat(TEX.chapa(), 2, 1, { metalness: 0.3, roughness: 0.6 }), 0, 3.4, -0.17);
 let cierreT0 = null;
@@ -1003,8 +1081,9 @@ function finDelTurno() {
   if (cierreT0 === null) {   // primero: bajar la persiana, apagar y volver al hotel
     goView('ventana'); $('ticket').style.display = 'none'; $('tray').style.display = 'none'; $('talk').style.display = 'none';
     toast('Fin del turno: bajás la persiana…', 2600); cierreT0 = clock.getElapsedTime();
+    if (DATOS?.balanceAntes) { setTimeout(() => finDelTurno(), 3000); return; }   // noche 4: primero el balance
     if (DATOS) {   // noches 2+: los textos del cierre van de a uno; las notas se anotan con el último
-      const ls = typeof DATOS.cierre === 'function' ? DATOS.cierre(foto) : DATOS.cierre, ns = typeof DATOS.notasCierre === 'function' ? DATOS.notasCierre(foto) : [DATOS.notaCierre];
+      const ls = typeof DATOS.cierre === 'function' ? DATOS.cierre(foto, documento) : DATOS.cierre, ns = typeof DATOS.notasCierre === 'function' ? DATOS.notasCierre(foto, documento) : [DATOS.notaCierre];
       ls.forEach((l, k) => setTimeout(() => { $('negro').style.display = 'flex'; $('negro').textContent = l; if (k === ls.length - 1) ns.forEach(anotar); }, 3200 + k * 5200));
       setTimeout(() => { $('negro').style.display = 'none'; finDelTurno(); }, 3200 + ls.length * 5200 + 300);
       return;
@@ -1022,11 +1101,23 @@ function finDelTurno() {
   const neto = S.ventas - S.compras - ALQUILER - HOTEL, nM = manchas.children.length, menos = (n) => (n ? fmt(-n) : fmt(0));
   openPanel('Fin del turno', `<p>Ventas de la noche: <b>${fmt(S.ventas)}</b></p><p>Compras de mercadería: <b>${menos(S.compras)}</b></p><p>Alquiler del local: <b>${menos(ALQUILER)}</b></p><p>Hotel (cuarto 12): <b>${menos(HOTEL)}</b></p><p>Resultado de la noche: <b>${fmt(neto)}</b></p><p>Ahorros: <b>${fmt(S.ahorros)}</b></p>${nM ? `<p class="tip">Sergio: "Dejaste ${nM} ${nM === 1 ? 'mancha' : 'manchas'} en el piso. Mañana limpiás antes de irte."</p>` : ''}
     <p class="tip">${bien ? (DATOS ? DATOS.fin : 'Sobreviviste a la primera noche. El hambre… empieza mañana.') : 'No te alcanzó para el alquiler. Vas a tener que repetir la noche.'}</p>
-    <button id="otra">${bien ? (NOCHE < 3 ? `Empezar la noche ${NOCHE + 1}` : `Noche ${NOCHE + 1} (próximamente)`) : 'Repetir la noche'}</button>`, 'fin');
-  if (bien) try {   // lo que pasa a la noche siguiente: la plata, qué se escuchó de cada línea y el cuaderno
-    localStorage.setItem('repulgue_tras_n' + NOCHE, JSON.stringify({ ahorros: S.ahorros, estado: ESTADO, objetos: { foto }, cuaderno: [...previas, ...pistas.map((t) => ({ n: NOCHE, t }))] }));
-  } catch (e) {}
-  $('otra').onclick = () => { if (bien && NOCHE < 3) location.href = `local.html?noche=${NOCHE + 1}`; else location.reload(); };
+    <button id="otra">${bien ? (NOCHE < 4 ? `Empezar la noche ${NOCHE + 1}` : `Noche ${NOCHE + 1} (próximamente)`) : 'Repetir la noche'}</button>`, 'fin');
+  const guardar = () => { try {   // lo que pasa a la noche siguiente: la plata, qué se escuchó de cada línea, los objetos, las decisiones y el cuaderno
+    localStorage.setItem('repulgue_tras_n' + NOCHE, JSON.stringify({ ahorros: S.ahorros, estado: ESTADO, objetos: { foto, documento }, decisiones, cuaderno: [...previas, ...pistas.map((t) => ({ n: NOCHE, t }))] }));
+  } catch (e) {} };
+  const siguiente = () => { if (bien && NOCHE < 4) location.href = `local.html?noche=${NOCHE + 1}`; else location.reload(); };
+  if (bien && DATOS?.balanceAntes) {   // noche 4: después del balance, el cierre narrativo (y se guarda al final, con sus notas)
+    $('otra').textContent = 'Seguir';
+    $('otra').onclick = () => { closePanel();
+      const ls = DATOS.cierre(foto, documento), ns = DATOS.notasCierre(foto, documento);
+      $('negro').style.display = 'flex';
+      ls.forEach((l, k) => setTimeout(() => { $('negro').textContent = l; if (k === ls.length - 1) ns.forEach(anotar); }, k * 5200));
+      setTimeout(() => { $('negro').style.display = 'none'; guardar();
+        openPanel(`Fin de la noche ${NOCHE}`, `<p class="tip">${DATOS.fin}</p><button id="otra">Noche ${NOCHE + 1} (próximamente)</button>`, 'fin'); $('otra').onclick = siguiente; }, ls.length * 5200 + 300); };
+    return;
+  }
+  if (bien) guardar();
+  $('otra').onclick = siguiente;
 }
 
 // ================== diálogo y tutorial de Sergio ==================
@@ -1204,6 +1295,7 @@ px.renderer.setAnimationLoop(() => {
   }
   sergio.update?.(t);
   if (patrulla && patAuto) moverPatrulla(t, dt);
+  if (NOCHE === 4) revisarRuido(dt);
   for (let i = vuelos.length - 1; i >= 0; i--) { const f = vuelos[i]; f.t += dt * 2.4; const k = Math.min(1, f.t); f.e.position.lerpVectors(f.a, f.b, k); f.e.position.y += Math.sin(k * Math.PI) * 0.35; if (k >= 1) { scene.remove(f.e); vuelos.splice(i, 1); } }
   if (highlight === 'vitrina') vEdges.material.color.setHSL(0.12, 0.9, 0.55 + Math.sin(t * 6) * 0.2);
   // puntos tocables pegados a los objetos
