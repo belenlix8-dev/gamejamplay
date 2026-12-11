@@ -501,7 +501,10 @@ prop(scene, 'empanada_tripo', { x: 0.12, y: MY + 0.0175, z: ZK - 0.22, l: 0.2, r
 // y no cambian nada del juego. Para sacarlos, borrar este bloque (y caja_empanadas_prueba.glb / .glb.js).
 const pruebaModelos = {
   caja: prop(scene, 'pz_caja', { x: -1.22, y: 1.43, z: 0.72, l: 0.42, ry: -Math.PI / 2 }),   // teclas y visor hacia el empleado                       // caja registradora, arriba de la vitrina (a la izquierda)
-  cajas: [0, 1, 2].map((k) => prop(scene, 'caja_empanadas_prueba', { x: -1.8, y: 2.2 + k * 0.071, z: 5.6, l: 0.3, ry: 0.07 * (k - 1), onload: (m) => { m.scale.y *= 3; } })),   // pila de cajas para llevar arriba de la heladera (la de pizza es muy chata: la estiro a ~7 cm)
+  // envases para llevar (reemplazan en la escena a la caja lisa de prueba; caja_empanadas_prueba.glb queda guardada como referencia)
+  bolsa: prop(scene, 'bolsa_empanadas', { x: -0.8, y: 1.43, z: 0.74, s: 1, ry: 0.15, tint: '#a08a74' }),                     // bolsa chica, lista para entregar (tinte: bajo la lámpara de la ventanilla el kraft se veía amarillo)
+  caja_grande: prop(scene, 'caja_empanadas_grande', { x: -0.4, y: 1.43, z: 0.74, s: 1, ry: -0.08, tint: '#a08a74' }),        // caja grande, también en el mostrador: se ven los dos tamaños juntos
+  cajas_guardadas: [0, 1, 2].map((k) => prop(scene, 'caja_empanadas_grande', { x: -1.8, y: 2.2 + k * 0.093, z: 5.6, s: 1, ry: Math.PI + 0.06 * (k - 1) })),   // pila de cajas guardadas arriba de la heladera (el logo mira a la cocina)
   reloj: prop(scene, 'reloj', { x: -0.92, y: 2.38, z: 5.98, h: 0.3, ry: Math.PI }),                         // reloj de pared, en la cocina entre la heladera y los estantes
   palote: prop(scene, 'pz_palote', { x: -0.4, y: MY, z: 5.21, l: 0.42, ry: 0.12 }),           // palote sobre la mesada, delante de la placa (fuera de la zona de armado)
 };
