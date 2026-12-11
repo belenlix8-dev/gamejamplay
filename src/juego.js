@@ -497,6 +497,14 @@ const bandejaPrueba = hacerPlaca(); bandejaPrueba.scale.set(0.62, 1, 0.75); band
 prop(scene, 'empanada_tripo', { x: 0.12, y: MY + 0.0175, z: ZK - 0.22, l: 0.2, ry: Math.PI + 0.25, onload: (m) => m.traverse((o) => {
   if (o.isMesh) o.material = M({ vertexColors: true, color: o.material.color });   // el color de la masa viene en los vértices; mismo material PS1 que el resto
 }) });
+// PRUEBA (rama prueba-modelos-existentes): cuatro modelos que ya estaban en el proyecto sin usar. Solo se ven: no se pueden tocar
+// y no cambian nada del juego. Para sacarlos, borrar este bloque (y caja_empanadas_prueba.glb / .glb.js).
+const pruebaModelos = {
+  caja: prop(scene, 'pz_caja', { x: -1.22, y: 1.43, z: 0.72, l: 0.42, ry: -Math.PI / 2 }),   // teclas y visor hacia el empleado                       // caja registradora, arriba de la vitrina (a la izquierda)
+  cajas: [0, 1, 2].map((k) => prop(scene, 'caja_empanadas_prueba', { x: -1.8, y: 2.2 + k * 0.071, z: 5.6, l: 0.3, ry: 0.07 * (k - 1), onload: (m) => { m.scale.y *= 3; } })),   // pila de cajas para llevar arriba de la heladera (la de pizza es muy chata: la estiro a ~7 cm)
+  reloj: prop(scene, 'reloj', { x: -0.92, y: 2.38, z: 5.98, h: 0.3, ry: Math.PI }),                         // reloj de pared, en la cocina entre la heladera y los estantes
+  palote: prop(scene, 'pz_palote', { x: -0.4, y: MY, z: 5.21, l: 0.42, ry: 0.12 }),           // palote sobre la mesada, delante de la placa (fuera de la zona de armado)
+};
 
 // ================= estaciones 3D (mesada, heladera, horno) =================
 let est = null;   // estación abierta
