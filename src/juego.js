@@ -153,11 +153,11 @@ const lista = textTexture(80, 40, (g) => {
 // PRUEBA (rama prueba-mostrador): mostrador nuevo como la imagen de referencia. Con false vuelve el mostrador de siempre.
 const MOSTRADOR_NUEVO = true;
 const Y_TAPA = 1.12;                          // altura de la tapa de madera nueva (antes 1,09)
-// Dos disposiciones para probar (local.html?noche=N&mostrador=centrado):
-//  · 'espejo' (la de siempre en esta prueba): vitrina a la izquierda, entrega al medio, caja a la derecha. El cliente se ve entero y nada de la interfaz tapa la vitrina.
-//  · 'centrado': el orden de la referencia (caja, entrega, vitrina), corrido a la izquierda para que la tarjeta del pedido no tape la vitrina; la vitrina tapa el cuerpo del cliente.
-const DISPO = (() => { try { return new URLSearchParams(location.search).get('mostrador') === 'centrado' ? 'centrado' : 'espejo'; } catch (e) { return 'espejo'; } })();
-const VIT = { x: DISPO === 'espejo' ? -1.25 : 0.45, z: 0.55, s: 2.0 };   // vitrina de Tripo: 2 m de ancho, pegada a la ventana (así el diálogo de abajo no tapa las empanadas)
+// Disposición (rama prueba-cocina): 'referencia' = caja a la izquierda, entrega al medio y vitrina a la derecha, como la imagen de Belen.
+// Para que la tarjeta del pedido no tape la vitrina, en la ventanilla la tarjeta sube (clase .arriba). Las otras dos quedan para comparar:
+// local.html?noche=N&mostrador=espejo (vitrina a la izquierda) o &mostrador=centrado (orden de la referencia corrido al centro).
+const DISPO = (() => { try { const m = new URLSearchParams(location.search).get('mostrador'); return m === 'espejo' || m === 'centrado' ? m : 'referencia'; } catch (e) { return 'referencia'; } })();
+const VIT = { x: DISPO === 'espejo' ? -1.25 : DISPO === 'centrado' ? 0.45 : 1.15, z: 0.55, s: 2.0 };   // vitrina de Tripo: 2 m de ancho, pegada a la ventana (así el diálogo de abajo no tapa las empanadas)
 const mostradorViejo = [];                    // piezas del mostrador hecho con código; con el nuevo se ocultan (no se borran)
 const _hijos0 = scene.children.length;
 // mostrador con la VITRINA debajo de la ventanilla
@@ -258,12 +258,12 @@ if (MOSTRADOR_NUEVO) {
   { const f = new THREE.Shape([new THREE.Vector2(-d0, 0), new THREE.Vector2(d0, 0), new THREE.Vector2(d1, yv1 - yv0), new THREE.Vector2(-d1, yv1 - yv0)]);
     [-0.96, 0.96].forEach((dx) => { const m = new THREE.Mesh(new THREE.ShapeGeometry(f), vidrio); m.rotation.y = Math.PI / 2; add(m, VIT.x + dx, yv0, VIT.z); }); }   // costados
   // Caja registradora (pz_caja, ya aprobada): a la izquierda, con un tinte más oscuro para que no brille de más
-  prop(scene, 'pz_caja', { x: DISPO === 'espejo' ? 1.95 : -1.95, y: Y_TAPA, z: 0.92, l: 0.5, ry: -Math.PI / 2, tint: '#9a9088' });
+  prop(scene, 'pz_caja', { x: DISPO === 'espejo' ? 1.95 : DISPO === 'centrado' ? -1.95 : -1.5, y: Y_TAPA, z: 0.92, l: 0.5, ry: -Math.PI / 2, tint: '#9a9088' });
   // la vitrina interactiva sigue siendo la misma: solo se mueven su contorno de ayuda, su luz y los cartelitos
   vEdges.geometry.dispose(); vEdges.geometry = new THREE.EdgesGeometry(new THREE.BoxGeometry(2.0, 0.66, 0.6)); vEdges.position.set(VIT.x, Y_TAPA + 0.33, VIT.z); vEdges.visible = false;
   vLight.position.set(VIT.x, Y_TAPA + 0.5, VIT.z + 0.2);
   etiquetasVit.forEach((m, i) => { m.scale.set(0.6, 0.85, 1); m.position.set(Object.values(SAB_X)[i], Y_TAPA + 0.045, VIT.z + 0.3); m.rotation.set(0, 0, 0); });
-  plato.position.set(DISPO === 'espejo' ? 0.6 : -1.05, Y_TAPA + 0.015, 0.75);   // zona de entrega: entre la caja y la vitrina, frente a la ventanilla
+  plato.position.set(DISPO === 'espejo' ? 0.6 : DISPO === 'centrado' ? -1.05 : -0.4, Y_TAPA + 0.015, 0.75);   // zona de entrega despejada, frente a la ventanilla   // zona de entrega: entre la caja y la vitrina, frente a la ventanilla
 }
 // luces de adentro
 const inLight = new THREE.PointLight('#ffd0a0', 0.7, 8, 1.6); inLight.position.set(0, 3.4, 2.5); scene.add(inLight);
@@ -337,6 +337,9 @@ const farol2 = new THREE.PointLight('#ff9a50', 2.2, 7, 1.6); farol2.position.set
 
 // --- la cocina: contra la pared de atrás, todo junto (te das vuelta desde la ventanilla) ---
 const ZK = 5.55;                                                    // frente de los muebles
+// PRUEBA (rama prueba-cocina): cocina como la referencia de Belen (horno de piedra, mesa con estante y utensilios, heladera de dos puertas).
+// Con false vuelven los muebles del pack Pizzeria PSX. Las estaciones, los toques y las mecánicas no cambian.
+const COCINA_NUEVA = true;
 box(0.2, 4, 6.2, azul(6.2, 4), 4.5, 2, 3);                                  // pared que cierra el local a la derecha
 // heladera de bebidas con puerta de vidrio: latitas y botellas
 const hb = new THREE.Group(); hb.position.set(-3.08, 0, ZK + 0.3); scene.add(hb);
@@ -346,7 +349,7 @@ const hbIn = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.9), M({ color: '#b8cc
 for (let i = 0; i < 5; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.02, 0.6), M({ color: '#b8c0c4' })); st.position.set(0, 0.35 + i * 0.36, 0); hb.add(st); }
 const vidrio = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 1.95), new THREE.MeshBasicMaterial({ color: '#d8f0f8', transparent: true, opacity: 0.14, depthWrite: false })); vidrio.position.set(0, 1.1, -0.37); vidrio.rotation.y = Math.PI; hb.add(vidrio);
 const manija = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.6, 0.05), M({ color: '#8a8a8a' })); manija.position.set(0.42, 1.2, -0.4); hb.add(manija);
-const cartelHel = textTexture(40, 8, (g) => { g.fillStyle = '#2a6ab0'; g.fillRect(0, 0, 40, 8); g.fillStyle = '#fff'; g.font = 'bold 7px monospace'; g.textAlign = 'center'; g.fillText('BEBIDAS', 20, 7); });
+const cartelHel = textTexture(40, 8, (g) => { g.fillStyle = COCINA_NUEVA ? '#7a2a1a' : '#2a6ab0'; g.fillRect(0, 0, 40, 8); g.fillStyle = '#fff'; g.font = 'bold 7px monospace'; g.textAlign = 'center'; g.fillText('BEBIDAS', 20, 7); });
 const ch = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.2), M({ map: cartelHel, emissive: '#ffffff', emissiveMap: cartelHel, emissiveIntensity: 0.5 })); ch.position.set(0, 2.08, -0.38); ch.rotation.y = Math.PI; hb.add(ch);
 const hbLuz = new THREE.PointLight('#c8e4f0', 2.4, 2.2, 1.5);   // la heladera de bebidas se distingue por su luz fría hbLuz.position.set(-3.08, 1.2, ZK - 0.3); scene.add(hbLuz);
 const latas = new THREE.Group(); scene.add(latas);
@@ -374,7 +377,8 @@ function drawLatas() {   // cada fila es una bebida: botellas (agua, cerveza) o 
 }
 // heladera común (puertas que se abren): rellenos, tapas y empanadas congeladas
 // (heladera, mesa, estantes, horno y tacho: pack "Pizzeria PSX" de Elbolilloduro, CC0)
-const heladera = prop(scene, 'pz_heladera', { x: -1.8, z: ZK + 0.05, h: 2.2, tint: '#b4aa98', onload: (m) => {
+const _hijosK = scene.children.length;   // desde acá hasta el tacho: muebles del pack que la cocina nueva oculta (no se borran)
+const heladera = prop(scene, 'pz_heladera', { x: -1.8, z: ZK + 0.05, h: 2.2, tint: '#b4aa98', onload: (m) => { if (COCINA_NUEVA) return;
   heladera.userData.puertas = ['Refrigerator.001', 'Refrigerator.002'].map((n) => { const p = m.getObjectByName(n); if (p) { p.userData.q0 = p.quaternion.clone(); p.userData.lado = p.position.x < 0 ? 1 : -1; } return p; }); } });
 // mesada: muebles bajos con tapa de mármol, y alacenas arriba
 const MY = 0.95;                                                    // alto de la mesada
@@ -386,10 +390,32 @@ prop(scene, 'pz_harina', { x: -0.35, y: 1.8, z: ZK + 0.32, h: 0.35 }); prop(scen
 prop(scene, 'pz_bowl', { x: -0.3, y: 2.25, z: ZK + 0.32, l: 0.3 }); prop(scene, 'pz_amasadora', { x: 0.6, y: 2.25, z: ZK + 0.3, h: 0.45, ry: Math.PI });
 prop(scene, 'pz_harina', { x: 0.75, y: 0.12, z: ZK - 0.05, h: 0.4, ry: 1.2 });             // bolsas abajo de la mesa
 prop(scene, 'pz_tacho', { x: 1.4, z: ZK + 0.2, h: 0.75 });
+const cocinaVieja = scene.children.slice(_hijosK);
 prop(scene, 'estante_frascos', { x: 4.2, z: ZK - 1.4, h: 1.9, ry: -Math.PI / 2 });
 // horno al lado de la mesada
 const HX = 2.3, HFRENTE = ZK - 0.465;                           // horno pizzero de dos pisos (frente)
 const horno = prop(scene, 'pz_horno', { x: HX, z: ZK - 0.01, s: 1, onload: (m) => ['Pizza_oven.001', 'Pizza_oven.002'].forEach((n) => { const p = m.getObjectByName(n); if (p) p.visible = false; }) });
+if (COCINA_NUEVA) {
+  cocinaVieja.forEach((o) => (o.visible = false)); horno.visible = false;
+  const ps1K = (m) => m.traverse((o) => { if (o.isMesh) { const mp = o.material.map; if (mp) { mp.magFilter = THREE.NearestFilter; mp.minFilter = THREE.NearestFilter; } o.material = M({ map: mp, vertexColors: true, side: THREE.DoubleSide }); } });
+  // horno de piedra (Tripo): 2,3 m hasta la chimenea; la boca queda a la altura de las dos rejillas del juego
+  const hornoK = prop(scene, 'horno_piedra', { x: HX, z: HFRENTE + 0.4946 * 3.6 * 0.3, s: 3.6, ry: Math.PI, onload: ps1K }); hornoK.scale.z = 0.3;   // Tripo lo hizo de 3,6 m de fondo: se achica el fondo para que la campana y la chimenea queden adelante de la pared
+  // mesa de trabajo (kitchen_furniture de Tripo, sin lo que traía arriba): la tapa queda a la altura de la mesada del juego
+  const mesaK = prop(scene, 'cocina_mesa', { x: 0.05, y: -0.024, z: 6.0 - 0.232 * 2.111, s: 2.111, ry: Math.PI, onload: ps1K }); mesaK.scale.x = 1.1;   // un poco más larga: entran la bandeja, la tabla, la pila y los cuatro bowls
+  box(0.836 * 2.111 * 1.1 + 0.02, 0.04, 0.464 * 2.111 + 0.02, psx(PSX.madera_oscura, 2, 1, '#b89670'), 0.05, MY - 0.02, 6.0 - 0.232 * 2.111);   // tapa de madera gastada (arriba quedaban marcas de la tabla y la olla que traía el modelo)
+  // estante de pared con frascos y utensilios colgados, sobre la mesa (más angosto de fondo: va contra la pared)
+  const estK = prop(scene, 'cocina_estante', { x: 0.05, y: 0.585 * 2.111 + 0.25, z: 6.0 - 0.208 * 2.111 * 0.5, s: 2.111, ry: Math.PI, onload: ps1K }); estK.scale.z = 0.5;
+  // heladera de dos puertas (Tripo): las puertas se abren igual que antes
+  prop(scene, 'heladera_puertas', { x: -1.8, z: ZK - 0.45 + 0.5 * 2.7377, s: 2.7377, ry: Math.PI, onload: (m) => { ps1K(m);
+    m.traverse((o) => { if (o.isMesh) { o.material.emissive = new THREE.Color('#4a4034'); o.material.emissiveIntensity = 0.5; } });   // acero claro, como la referencia
+    heladera.userData.puertas = ['PuertaIzq', 'PuertaDer'].map((n) => { const p = m.getObjectByName(n); if (p) { p.userData.q0 = p.quaternion.clone(); p.userData.lado = n === 'PuertaIzq' ? -1 : 1; } return p; }); } });
+  prop(scene, 'pz_tacho', { x: 1.27, z: ZK + 0.2, h: 0.75 });   // el tacho, entre la mesa y el horno
+  // lámpara colgante sobre la mesa, como la del mostrador
+  { const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 1.0, 4), M({ color: '#1a1a1a' })); cable.position.set(0.05, 3.5, 5.0); scene.add(cable);
+    const pant = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.24, 10, 1, true), M({ color: '#3a3430', side: THREE.DoubleSide, metalness: 0.3 })); pant.position.set(0.05, 2.95, 5.0); scene.add(pant);
+    const foco = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), glow('#ffe2a0')); foco.position.set(0.05, 2.84, 5.0); scene.add(foco);
+    const luzK = new THREE.SpotLight('#ffb25a', 9, 5, 0.85, 0.6, 1.6); luzK.position.set(0.05, 2.82, 5.0); luzK.target.position.set(0.05, 0.9, 5.6); scene.add(luzK, luzK.target); }
+}
 // compu para pedir mercadería
 prop(scene, 'mesa_trabajo', { x: 3.75, z: ZK + 0.3, h: 0.95, l: 1.0, ry: Math.PI });
 prop(scene, 'monitor', { x: 3.75, y: 0.95, z: ZK + 0.35, h: 0.42, ry: Math.PI });
@@ -415,14 +441,14 @@ const VIEWS = {
   cocina: { pos: v3(0.4, 2.45, 0.45), look: v3(0.4, 1.2, 6.0) },
   mirar: { pos: v3(0.5, 2.05, 1.4), look: v3(-1.5, 1.3, -8), fov: 55, vel: 1.6 },   // noche 2: mirar la calle por la ventanilla
   mesadaV: { pos: v3(0.1, 1.95, ZK - 0.85), look: v3(0.1, MY, ZK + 0.2), vel: 3.5 },
-  heladeraV: { pos: v3(-1.9, 1.35, ZK - 2.1), look: v3(-1.8, 1.05, ZK + 0.1), vel: 3.5 },
+  heladeraV: COCINA_NUEVA ? { pos: v3(-1.75, 1.42, ZK - 2.05), look: v3(-1.8, 1.12, ZK + 0.1), vel: 3.5 } : { pos: v3(-1.9, 1.35, ZK - 2.1), look: v3(-1.8, 1.05, ZK + 0.1), vel: 3.5 },
   hornoV: { pos: v3(HX, 1.5, ZK - 1.75), look: v3(HX, 1.0, ZK), vel: 3.5 },
 };
 let view = 'afuera';
 const camPos = VIEWS.afuera.pos.clone();
 const dirDe = (V) => { const d = V.look.clone().sub(V.pos); return { yaw: Math.atan2(d.x, d.z), pitch: Math.atan2(d.y, Math.hypot(d.x, d.z)) }; };
 let camYaw = dirDe(VIEWS.afuera).yaw, camPitch = dirDe(VIEWS.afuera).pitch;
-function goView(v) { view = v; $('ticket').classList.toggle('mini', v !== 'ventana'); $('talk').classList.toggle('alto', v === 'cocina'); /* en la cocina el diálogo va arriba: abajo está el piso con las manchas */ if (v !== 'ventana' && !onNext && $('talk').style.display === 'block') cerrarTalk(); emit('view:' + v); refreshHot(); }
+function goView(v) { view = v; $('ticket').classList.toggle('mini', v !== 'ventana'); $('ticket').classList.toggle('arriba', v === 'ventana' && MOSTRADOR_NUEVO && DISPO === 'referencia');   /* la tarjeta sube: abajo a la derecha está la vitrina */ $('talk').classList.toggle('alto', v === 'cocina'); /* en la cocina el diálogo va arriba: abajo está el piso con las manchas */ if (v !== 'ventana' && !onNext && $('talk').style.display === 'block') cerrarTalk(); emit('view:' + v); refreshHot(); }
 
 // ================== interfaz ==================
 const $ = (id) => document.getElementById(id);
@@ -666,8 +692,49 @@ function terminarRepulgue() {
 const helItems = new THREE.Group(); scene.add(helItems); helItems.visible = false;
 let helAbierta = 0, helObjetivo = 0; const EJE_Y = new THREE.Vector3(0, 1, 0);
 function abrirHeladera(si) { helObjetivo = si ? 1 : 0; drawHeladera(); }
+// heladera nueva: adentro como la referencia (bandejas de relleno al medio, paquetes de tapas abajo, congeladas arriba)
+const protoK = {};   // geometrías de Tripo que se usan adentro (se cargan una vez, escondidas)
+prop(scene, 'bandeja_relleno', { y: -60, s: 1, onload: (m) => { m.visible = false; m.traverse((o) => { if (o.isMesh && !protoK.bandeja) {
+  const g = o.geometry.clone(); g.computeBoundingBox(); const b = g.boundingBox, k = 1 / (b.max.x - b.min.x); g.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); g.scale(k, k, k);
+  // una copia por sabor: lo que es carne (rojizo, adentro de la bandeja) toma el color del relleno; la bandeja queda igual
+  const col = g.getAttribute('color'), pos = g.getAttribute('position'), n = col.count, it = col.itemSize; const carne = []; let lum = 0;
+  for (let i = 0; i < n; i++) { const r = col.getX(i), gg = col.getY(i), bb = col.getZ(i); if (pos.getY(i) > 0.08 && r > 0.05 && r > gg * 1.35) { carne.push(i); lum += r * 0.3 + gg * 0.59 + bb * 0.11; } }
+  lum /= carne.length || 1; protoK.bandeja = {};
+  Object.keys(SABORES).forEach((sab) => { const gs = g.clone(), c = gs.getAttribute('color'), base = new THREE.Color(SABORES[sab].c);
+    if (sab !== 'carne') carne.forEach((i) => { const l = (col.getX(i) * 0.3 + col.getY(i) * 0.59 + col.getZ(i) * 0.11) / lum; c.setXYZ(i, Math.min(1, base.r * l * 0.8), Math.min(1, base.g * l * 0.8), Math.min(1, base.b * l * 0.8)); });
+    protoK.bandeja[sab] = gs; });
+  protoK.matBandeja = M({ vertexColors: true }); drawHeladera(); } }); } });
+prop(scene, 'paquete_tapas', { y: -60, s: 1, onload: (m) => { m.visible = false; m.traverse((o) => { if (o.isMesh && !protoK.tapas) {
+  const g = o.geometry.clone(); g.computeBoundingBox(); const b = g.boundingBox, k = 1 / (b.max.x - b.min.x); g.translate(-(b.min.x + b.max.x) / 2, -(b.min.y + b.max.y) / 2, -(b.min.z + b.max.z) / 2); g.scale(k, k, k); g.rotateX(-Math.PI / 2);   // acostado, con la etiqueta para arriba
+  const mp = o.material.map; if (mp) { mp.magFilter = THREE.NearestFilter; mp.minFilter = THREE.NearestFilter; } protoK.tapas = g; protoK.matTapas = M({ map: mp, vertexColors: true, emissive: '#5a4630', emissiveIntensity: 0.6 });   /* abajo de los estantes quedan en sombra */ drawHeladera(); } }); } });
+const matForro = M({ color: '#9a8e76', emissive: '#3a3226', emissiveIntensity: 0.22 }), matEstanteH = M({ color: '#c8c4b8', metalness: 0.3 });
+function drawHeladeraNueva() {
+  const X = -1.8, Z0 = 5.17, Z1 = 5.86, ZC = (Z0 + Z1) / 2, X0 = -0.56, X1 = 0.56, Y0 = 0.42, Y1 = 1.96;
+  const add2 = (o, x, y, z, d) => { o.position.set(X + x, y, z); Object.assign(o.userData, d); o.traverse((c) => Object.assign(c.userData, d)); helItems.add(o); };
+  const plano = (w, h, x, y, z, rx, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), matForro); m.position.set(X + x, y, z); m.rotation.set(rx, ry, 0); helItems.add(m); };
+  plano(X1 - X0, Y1 - Y0, 0, (Y0 + Y1) / 2, Z1, 0, Math.PI);                                   // fondo
+  [X0, X1].forEach((x) => plano(Z1 - Z0, Y1 - Y0, x, (Y0 + Y1) / 2, ZC, 0, x < 0 ? Math.PI / 2 : -Math.PI / 2));   // costados
+  plano(X1 - X0, Z1 - Z0, 0, Y0, ZC, -Math.PI / 2, 0); plano(X1 - X0, Z1 - Z0, 0, Y1, ZC, Math.PI / 2, 0);            // piso y techo
+  const luzH = new THREE.PointLight('#ffe0b0', 1.2, 1.6, 1.6); luzH.position.set(X, Y1 - 0.12, Z0 + 0.15); helItems.add(luzH);
+  [0.95, 1.45].forEach((y) => { const st = new THREE.Mesh(new THREE.BoxGeometry(X1 - X0 - 0.02, 0.02, Z1 - Z0 - 0.04), matEstanteH); st.position.set(X, y - 0.01, ZC); helItems.add(st); });
+  const cols = [0.39, 0.13, -0.13, -0.39];   // mirando la heladera: carne a la izquierda y verdura a la derecha, como en la vitrina
+  // arriba: congeladas en tápers, con la tapa del color del sabor
+  Object.keys(SABORES).forEach((k, i) => { for (let j = 0; j < Math.min(3, S.congeladas[k]); j++) {
+    const c = new THREE.Group(); const cj = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.06, 0.17), M({ color: '#ece6d8' })); c.add(cj);   // el origen de cada objeto queda en su centro: ahí apuntan las pruebas
+    const tp = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.012, 0.18), M({ color: SABORES[k].c })); tp.position.y = 0.036; c.add(tp);
+    add2(c, cols[i], 1.48 + j * 0.075, Z0 + 0.22, { tipo: 'cong', sabor: k }); } });
+  // medio: bandejas de relleno (una por bolsita, hasta dos apiladas)
+  Object.keys(SABORES).forEach((k, i) => { for (let j = 0; j < Math.min(2, S.bolsas[k]); j++) {
+    let b; if (protoK.bandeja) { b = new THREE.Mesh(protoK.bandeja[k], protoK.matBandeja); b.scale.setScalar(0.23); b.position.y = -0.03; } else { b = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.06, 0.23), M({ color: SABORES[k].c })); }
+    const g = new THREE.Group(); g.add(b); add2(g, cols[i], 0.98 + j * 0.065, Z0 + 0.24 + j * 0.03, { tipo: 'bolsa', sabor: k }); } });
+  // abajo: paquetes de tapas, en dos pilas
+  for (let j = 0; j < Math.min(4, S.paqTapas); j++) {
+    let p; if (protoK.tapas) { p = new THREE.Mesh(protoK.tapas, protoK.matTapas); p.scale.setScalar(0.4); p.rotation.x = 0.95; /* apoyados contra el fondo, con la etiqueta hacia la puerta */ } else { p = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.05, 0.3), M({ color: '#ecdcb4' })); }
+    const g = new THREE.Group(); g.add(p); add2(g, j % 2 ? 0.26 : -0.26, Y0 + 0.13, Z0 + (j < 2 ? 0.42 : 0.24), { tipo: 'tapas' }); }   // dos filas: los primeros atrás, los otros adelante
+}
 function drawHeladera() {
   helItems.clear();
+  if (COCINA_NUEVA) return drawHeladeraNueva();
   const X = -1.8, Z = ZK - 0.4, add2 = (o, x, y, d) => { o.position.set(X + x, y, Z); Object.assign(o.userData, d); o.traverse((c) => Object.assign(c.userData, d)); helItems.add(o); };
   const fondo = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.75), M({ color: '#b4b6b0', emissive: '#a0aab0', emissiveIntensity: 0.1 })); fondo.position.set(X, 1.02, Z + 0.06); fondo.rotation.y = Math.PI; helItems.add(fondo);
   [0.45, 0.85, 1.35].forEach((y) => { const st = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.015, 0.12), M({ color: '#c8d0d4' })); st.position.set(X, y - 0.01, Z); helItems.add(st); });
@@ -690,23 +757,25 @@ function tocarHeladera(o) {
 const T_CRUDA = 22, T_QUEMA = 36, T_CONG = 13, T_CONG_QUEMA = 26;
 let sinQuemar = true;   // en el tutorial no se quema
 const hornoIn = new THREE.Group(); hornoIn.position.set(HX + 0.04, 0, HFRENTE - 0.012); scene.add(hornoIn);
-const PISOS = [0.85, 1.21];                                       // altura de cada piso del horno
-PISOS.forEach((y) => { const boca = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.2), M({ color: '#1a1210', emissive: '#a83a10', emissiveIntensity: 0.3 })); boca.position.set(0, y + 0.09, 0.006); boca.rotation.y = Math.PI; hornoIn.add(boca); });
+const PISOS = COCINA_NUEVA ? [0.8, 0.99] : [0.85, 1.21];          // altura de cada piso del horno (el horno de piedra tiene una sola boca, con dos rejillas adentro)
+const HB = COCINA_NUEVA ? 1.0 : 0.68, HA = COCINA_NUEVA ? 0.19 : 0.22;   // ancho de la boca y alto de cada puerta
+PISOS.forEach((y) => { const boca = new THREE.Mesh(new THREE.PlaneGeometry(HB - 0.02, HA - 0.02), M({ color: '#1a1210', emissive: '#a83a10', emissiveIntensity: 0.3 })); boca.position.set(0, y + HA / 2 - 0.02, 0.006); boca.rotation.y = Math.PI; hornoIn.add(boca); });
 const rejillas = PISOS.map((y) => {
   const g = new THREE.Group(); g.position.set(0, y + 0.01, -0.07); hornoIn.add(g);
-  g.add(new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.008, 0.22), M({ color: '#6a6a6a', metalness: 0.5 })));
-  const items = new THREE.Group(); const p = hacerPlaca(); p.scale.setScalar(0.78); p.add(items); p.position.y = 0.01; g.add(p);
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(HB - 0.08, 0.008, 0.22), M({ color: '#6a6a6a', metalness: 0.5 })));
+  const items = new THREE.Group(); const p = hacerPlaca(); p.scale.setScalar(COCINA_NUEVA ? 0.85 : 0.78); p.add(items); p.position.y = 0.01; g.add(p);
   g.userData = { placa: p, items }; return g;
 });
 // una puerta de acero con visor por piso; se bajan las dos cuando mirás el horno
 const puertasH = PISOS.map((y) => {
   const d = new THREE.Group(); d.position.set(0, y - 0.005, -0.015); hornoIn.add(d);
-  const v = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.22, 0.025), M({ color: '#8a8a86', metalness: 0.5, roughness: 0.5 })); v.position.y = 0.11; d.add(v);
-  const vis = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.08), M({ color: '#2a1810', emissive: '#c85a18', emissiveIntensity: 0.35 })); vis.position.set(0, 0.11, -0.014); vis.rotation.y = Math.PI; d.add(vis);
-  const mj = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.025, 0.035), M({ color: '#2a2a2a', metalness: 0.4 })); mj.position.set(0, 0.19, -0.03); d.add(mj);
+  const v = new THREE.Mesh(new THREE.BoxGeometry(HB, HA, 0.025), M(COCINA_NUEVA ? { color: '#4a3a30', metalness: 0.4, roughness: 0.6 } : { color: '#8a8a86', metalness: 0.5, roughness: 0.5 })); v.position.y = HA / 2; d.add(v);   // en el horno de piedra, puertas de hierro
+  const vis = new THREE.Mesh(new THREE.PlaneGeometry(HB * 0.74, 0.08), M({ color: '#2a1810', emissive: '#c85a18', emissiveIntensity: 0.35 })); vis.position.set(0, HA / 2, -0.014); vis.rotation.y = Math.PI; d.add(vis);
+  const mj = new THREE.Mesh(new THREE.BoxGeometry(HB * 0.74, 0.025, 0.035), M({ color: '#2a2a2a', metalness: 0.4 })); mj.position.set(0, HA - 0.03, -0.03); d.add(mj);
   return d;
 });
 const puertaHorno = puertasH[0];
+if (COCINA_NUEVA) { const brasa = new THREE.PointLight('#ff9a50', 1.6, 2.2, 1.6); brasa.position.set(HX, 1.25, HFRENTE - 0.7); scene.add(brasa); }   // el horno de piedra siempre tiene algo de brasa: se ve la boca
 const hornoLuz = new THREE.PointLight('#ff8a40', 0, 1.6, 1.5); hornoLuz.position.set(HX, 1.05, HFRENTE - 0.25); scene.add(hornoLuz);
 function dial(h) {
   const tot = h.quema + 6, R = 40, arc = (a0, a1, c) => { const p = (a) => [50 + R * Math.sin(a * 2 * Math.PI / tot), 50 - R * Math.cos(a * 2 * Math.PI / tot)]; const [x0, y0] = p(a0), [x1, y1] = p(a1); return `<path d="M${x0} ${y0} A${R} ${R} 0 ${a1 - a0 > tot / 2 ? 1 : 0} 1 ${x1} ${y1}" stroke="${c}" stroke-width="12" fill="none"/>`; };
