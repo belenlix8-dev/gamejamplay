@@ -1050,7 +1050,7 @@ function eventoDocumento() {
     ['Ahora no', () => { c.docFin = true; decir(d.nombre, d.ahoraNo, [], () => pasarAlPedido()); }]]);
 }
 // el golpe: suena atrás del local mientras Lucho está en la ventanilla, solo con el horno apagado. No se ve qué lo hace.
-let ruidoHecho = false, ruidoT = 0;
+let ruidoHecho = false, ruidoT = 0, ruidoVentana = 0, ruidoPend = null;
 function sonidoGolpe() {
   try { const cfg = JSON.parse(localStorage.getItem('repulgue_cfg') || '{}'); const vol = (cfg.musica ?? 0.5) * 0.9;
     const ac = ambiente?.ac || new AudioContext();
@@ -1064,14 +1064,23 @@ function sonidoGolpe() {
     o.connect(bp).connect(g2).connect(ac.destination); o.start(ac.currentTime + 0.9); o.stop(ac.currentTime + 1.8);
   } catch (e) {}
 }
-function revisarRuido(dt) {
+function revisarRuido(dt) {   // pasa SIEMPRE durante la visita de Lucho, esté o no el horno ocupado
   const c = cliente;
-  if (ruidoHecho || !c || c.d.evento !== 'ruido' || !c.preguntado || !['ventana', 'paga'].includes(c.estado) || S.horno.length || $('talk').style.display === 'block' || panelOpen) { ruidoT = 0; return; }
-  if ((ruidoT += dt) < 3) return;   // unos segundos después de que te pidió
-  ruidoHecho = true; const R = c.d.ruido;
+  if (ruidoPend) {   // la charla con Lucho después del golpe: cuando el diálogo esté libre y él siga ahí
+    if (cliente !== ruidoPend || !['ventana', 'paga'].includes(c.estado)) { ruidoPend = null; return; }
+    if ($('talk').style.display === 'block' || panelOpen) return;
+    ruidoPend = null; const R = c.d.ruido;
+    decir(c.d.nombre, '…', [[R.pregunta, () => { decisiones.preguntoLucho = true; anotar(R.notaPregunta); decir(c.d.nombre, R.responde, [], null, 5000); }], [R.sigue, () => cerrarTalk()]]);
+    return;
+  }
+  if (ruidoHecho || !c || c.d.evento !== 'ruido' || c.estado === 'llega') return;
+  ruidoVentana += dt;
+  const libre = c.preguntado && $('talk').style.display !== 'block' && !panelOpen;
+  ruidoT = libre ? ruidoT + dt : 0;
+  if (ruidoT < 1.5 && ruidoVentana < 25 && c.estado !== 'se_va') return;   // apenas te pidió; si no, a los 25 s; y si ya se va, igual suena
+  ruidoHecho = true; const R = c.d.ruido, horno = S.horno.length > 0;
   sonidoGolpe(); toast('Un golpe seco, atrás del local.', 2600);
-  setTimeout(() => { anotar(R.nota); if (cliente !== c) return;
-    decir(c.d.nombre, '…', [[R.pregunta, () => { decisiones.preguntoLucho = true; anotar(R.notaPregunta); decir(c.d.nombre, R.responde, [], null, 5000); }], [R.sigue, () => cerrarTalk()]]); }, 2700);
+  setTimeout(() => { anotar(horno ? R.notaHorno : R.nota); if (cliente === c && ['ventana', 'paga'].includes(c.estado)) ruidoPend = c; }, 2700);
 }
 
 // persiana de la ventanilla (al final del turno se baja)

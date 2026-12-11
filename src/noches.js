@@ -199,7 +199,7 @@ export function noche4(e, x = {}) {
           : 'Lucho: "anda alguien raro de noche". Y escuchó un ruido como el del horno, con el horno apagado.',
         parcial: 'Lucho dice que volvió a escuchar un ruido.', mal: 'Ah… esto no era. No importa, me voy.',
         ruido: { pregunta: '¿Escuchaste eso?', responde: '¿Qué cosa? No, nada. Será la heladera. Las heladeras hacen ruido, ¿no?', sigue: 'Seguir atendiendo',
-          nota: 'Sonó un golpe atrás del local. El horno estaba apagado.', notaPregunta: 'Le pregunté a Lucho si escuchó el golpe. Dijo que no, que "será la heladera".' } },
+          nota: 'Sonó un golpe atrás del local. El horno estaba apagado.', notaHorno: 'Sonó un golpe atrás del local. No venía del horno.', notaPregunta: 'Le pregunté a Lucho si escuchó el golpe. Dijo que no, que "será la heladera".' } },
       // 3. Erica: papeles viejos que circulan (mezcla lo que oyó con lo que ella cree)
       { id: 'erica', clave: 'erica', nombre: 'Erica', pedido: { cebolla: 2, lima: 1 }, paciencia: 80,
         hola: '¿Sabés que andan circulando papeles viejos? Cartas, recibos, cosas de gente que ya no está. Para mí que alguien está vaciando un sótano. O escondiendo algo, que es lo mismo.',
