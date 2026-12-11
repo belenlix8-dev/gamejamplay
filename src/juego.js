@@ -204,6 +204,7 @@ function drawPlato() {
   for (const [k, n] of Object.entries(S.bandeja)) for (let j = 0; j < n; j++, i++) {
     let o;
     if (SABORES[k]) { o = empanada(k); o.scale.setScalar(0.8); o.position.y = 0.02; }
+    else if ((k === 'agua' || k === 'cerveza') && botellaGeo) { o = new THREE.Mesh(botellaGeo, MAT_BOTELLA[k]); o.position.y = 0.015; }   // prueba: botella de Tripo
     else { const b = BEBIDAS[k]; o = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, k === 'cerveza' ? 0.26 : 0.18, 8), M({ color: b.c, emissive: b.c, emissiveIntensity: 0.2 })); o.position.y = k === 'cerveza' ? 0.14 : 0.1; }
     o.position.x = -0.32 + (i % 4) * 0.21; o.position.z = -0.1 + Math.floor(i / 4) * 0.2; platoItems.add(o);
   }
@@ -236,17 +237,18 @@ scene.add(ventSpot, ventSpot.target);
 // --- afuera: vereda, calle y barrio ---
 const cartelFrente = textTexture(96, 14, (g) => { g.fillStyle = '#1a1210'; g.fillRect(0, 0, 96, 14); g.fillStyle = '#e8b04a'; g.font = 'bold 9px monospace'; g.textAlign = 'center'; g.fillText('CASA DE EMPANADAS', 48, 10.5); });
 // frente estilo local de barrio: marquesina verde con el nombre, toldo a rayas, puerta, persiana y dos pisos de departamentos arriba
-box(10.6, 0.85, 0.2, M({ color: '#1e3a2a' }), 1.2, 3.42, -0.32);                                  // marquesina (tapa la persiana enrollada)
-plane(5.2, 0.62, M({ map: cartelFrente, emissive: '#ffffff', emissiveMap: cartelFrente, emissiveIntensity: 0.9 }), 0, 3.42, -0.43, 0, Math.PI);
+const fachadaVieja = [];   // piezas del frente hecho con código; con la fachada nueva se ocultan (no se borran)
+fachadaVieja.push(box(10.6, 0.85, 0.2, M({ color: '#1e3a2a' }), 1.2, 3.42, -0.32));                                  // marquesina (tapa la persiana enrollada)
+fachadaVieja.push(plane(5.2, 0.62, M({ map: cartelFrente, emissive: '#ffffff', emissiveMap: cartelFrente, emissiveIntensity: 0.9 }), 0, 3.42, -0.43, 0, Math.PI));
 { const rayas = textTexture(32, 16, (g) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#d8ccb0' : '#8a2a22'; g.fillRect(i * 4, 0, 4, 16); } g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, 12, 32, 4); });
   rayas.wrapS = THREE.RepeatWrapping; rayas.repeat.set(1.2, 1);
-  const toldo = plane(4.2, 1.0, M({ map: rayas, side: THREE.DoubleSide }), 0, 2.78, -0.75, 0, Math.PI); toldo.rotation.x = -0.75;   // toldo inclinado sobre la ventanilla
+  const toldo = plane(4.2, 1.0, M({ map: rayas, side: THREE.DoubleSide }), 0, 2.78, -0.75, 0, Math.PI); toldo.rotation.x = -0.75; fachadaVieja.push(toldo);   // toldo inclinado sobre la ventanilla
   const flecos = textTexture(32, 4, (g) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#d8ccb0' : '#8a2a22'; g.beginPath(); g.moveTo(i * 4, 0); g.lineTo(i * 4 + 4, 0); g.lineTo(i * 4 + 2, 4); g.fill(); } });
   flecos.wrapS = THREE.RepeatWrapping; flecos.repeat.set(1.2, 1);
-  plane(4.2, 0.18, M({ map: flecos, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }), 0, 2.36, -1.12, 0, Math.PI); }
-box(1.05, 2.3, 0.08, M({ color: '#2a1c14' }), 2.9, 1.15, -0.16);                                  // puerta de madera con vidrio
-plane(0.7, 0.9, M({ color: '#1a2228', emissive: '#3a2a18', emissiveIntensity: 0.4 }), 2.9, 1.55, -0.205, 0, Math.PI);
-box(0.06, 0.25, 0.06, M({ color: '#b8a070', metalness: 0.6 }), 2.55, 1.1, -0.23);
+  fachadaVieja.push(plane(4.2, 0.18, M({ map: flecos, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }), 0, 2.36, -1.12, 0, Math.PI)); }
+fachadaVieja.push(box(1.05, 2.3, 0.08, M({ color: '#2a1c14' }), 2.9, 1.15, -0.16));                                  // puerta de madera con vidrio
+fachadaVieja.push(plane(0.7, 0.9, M({ color: '#1a2228', emissive: '#3a2a18', emissiveIntensity: 0.4 }), 2.9, 1.55, -0.205, 0, Math.PI));
+fachadaVieja.push(box(0.06, 0.25, 0.06, M({ color: '#b8a070', metalness: 0.6 }), 2.55, 1.1, -0.23));
 box(3.4, 2.9, 0.06, texMat(TEX.chapa(), 3, 2, { metalness: 0.3, roughness: 0.7, color: '#8a8478' }), 6.0, 1.45, -0.16);   // persiana bajada del local de al lado
 box(3.5, 0.12, 0.14, M({ color: '#3a3a3a' }), 6.0, 2.95, -0.18);
 { const cartelito = textTexture(40, 12, (g) => { g.fillStyle = '#e8e0c8'; g.fillRect(0, 0, 40, 12); g.fillStyle = '#8a1a10'; g.font = 'bold 6px monospace'; g.textAlign = 'center'; g.fillText('SE ALQUILA', 20, 8); });
@@ -304,13 +306,23 @@ const cartelHel = textTexture(40, 8, (g) => { g.fillStyle = '#2a6ab0'; g.fillRec
 const ch = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.2), M({ map: cartelHel, emissive: '#ffffff', emissiveMap: cartelHel, emissiveIntensity: 0.5 })); ch.position.set(0, 2.08, -0.38); ch.rotation.y = Math.PI; hb.add(ch);
 const hbLuz = new THREE.PointLight('#c8e4f0', 2.4, 2.2, 1.5);   // la heladera de bebidas se distingue por su luz fría hbLuz.position.set(-3.08, 1.2, ZK - 0.3); scene.add(hbLuz);
 const latas = new THREE.Group(); scene.add(latas);
+// prueba fachada-tripo: botella retornable (una geometría, un material por bebida); se llena cuando carga el modelo
+let botellaGeo = null;
+const MAT_BOTELLA = {
+  agua: M({ color: '#5f9ec4', transparent: true, opacity: 0.72, emissive: '#5f9ec4', emissiveIntensity: 0.15 }),   // celeste fuerte: con la luz cálida del local se ve vidrio claro
+  cerveza: M({ color: '#6a3a16', transparent: true, opacity: 0.9, emissive: '#6a3a16', emissiveIntensity: 0.12 }),
+  cola: M({ color: '#2a1810', transparent: true, opacity: 0.92, emissive: '#2a1810', emissiveIntensity: 0.1 }),     // preparados para cuando las gaseosas
+  naranja: M({ color: '#d8741e', transparent: true, opacity: 0.88, emissive: '#d8741e', emissiveIntensity: 0.12 }), // vengan en botella (hoy son latas)
+  lima: M({ color: '#86b83c', transparent: true, opacity: 0.88, emissive: '#86b83c', emissiveIntensity: 0.12 }),
+};
 function drawLatas() {   // cada fila es una bebida: botellas (agua, cerveza) o latitas
   latas.clear();
   Object.entries(BEBIDAS).forEach(([k, b], fila) => {
     const botella = k === 'agua' || k === 'cerveza';
     for (let i = 0; i < Math.min(5, S.bebidas[k]); i++) {
       const g = new THREE.Group(), mat = M({ color: b.c, emissive: b.c, emissiveIntensity: 0.15, ...(k === 'agua' ? { transparent: true, opacity: 0.75 } : {}) });
-      if (botella) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.22, 8), mat); c.position.y = 0.11; g.add(c); const cu = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.045, 0.09, 6), mat); cu.position.y = 0.26; g.add(cu); }
+      if (botella && botellaGeo) g.add(new THREE.Mesh(botellaGeo, MAT_BOTELLA[k]));   // prueba: botella retornable de Tripo
+      else if (botella) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.22, 8), mat); c.position.y = 0.11; g.add(c); const cu = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.045, 0.09, 6), mat); cu.position.y = 0.26; g.add(cu); }
       else { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.15, 8), mat); c.position.y = 0.075; g.add(c); const tapa = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.01, 8), M({ color: '#c8c8c8' })); tapa.position.y = 0.155; g.add(tapa); }
       g.position.set(-3.46 + i * 0.18, 0.37 + (4 - fila) * 0.36, ZK + 0.12); latas.add(g);
     }
@@ -1189,6 +1201,30 @@ function eventoVela() {   // Zahir: vender la vela; si la foto quedó sin llevar
     ['No, gracias', () => { decisiones.velaN5 = false; decir(d.nombre, 'Como quieras. A oscuras se ve mejor lo que pasa afuera.', [], foto3); }]]);
 }
 
+// ---------- PRUEBA (rama prueba-fachada-tripo): modelos de Tripo optimizados ----------
+// Fachada de El Repulgue, valija de Zahir, radio vieja y botella retornable. Todo es visual: no cambia pedidos, cocina ni noches.
+// Los originales de Tripo quedan fuera del juego (carpeta de la prueba); acá van las copias livianas (models/props/*.glb.js).
+const ESC_FACHADA = 6.84;   // escala que hace coincidir la ventana de la fachada con la ventanilla real (3,44 m de ancho)
+const fachadaNueva = prop(scene, 'fachada_repulgue', { x: -0.366, y: -0.318, z: -0.867, s: ESC_FACHADA,   // prop() centra el modelo: así el frente de la fachada queda en z -0.20, pegado a la pared
+   ry: Math.PI, onload: (m) => {
+  m.traverse((o) => { if (o.isMesh) { const mp = o.material.map; if (mp) { mp.magFilter = THREE.NearestFilter; mp.minFilter = THREE.NearestFilter; }
+    o.material = M({ map: mp, vertexColors: true }); o.castShadow = false; o.receiveShadow = true; } });   // material PS1 del local; la "foto de frente" pixelada
+  fachadaVieja.forEach((o) => (o.visible = false));   // el frente viejo hecho con código queda oculto (se puede volver a mostrar)
+} });
+// valija de Zahir: aparece en el mostrador de afuera, a su lado, mientras él está en la ventanilla (todas las noches en que viene)
+const valija = prop(scene, 'valija_zahir', { x: 0.72, y: 1.19, z: -0.5, l: 0.5, ry: Math.PI + 0.15, onload: (m) => m.traverse((o) => { if (o.isMesh) o.material = M({ vertexColors: true }); }) });
+valija.visible = false;
+const esZahir = () => cliente && cliente.d.nombre === 'Zahir' && ['ventana', 'paga'].includes(cliente.estado);
+// radio vieja: arriba de la heladera de la cocina, apagada (solo ambientación: no suena ni dice nada)
+prop(scene, 'radio_vieja', { x: -2.05, y: 2.2, z: 5.62, l: 0.3, ry: Math.PI, onload: (m) => m.traverse((o) => { if (o.isMesh) { const mp = o.material.map; if (mp) { mp.magFilter = THREE.NearestFilter; mp.minFilter = THREE.NearestFilter; } o.material = M({ map: mp, vertexColors: true }); } }) });
+// botella retornable: una sola geometría para todas las botellas; cada bebida tiene su material (vidrio teñido)
+prop(scene, 'botella_retornable', { y: -50, s: 1, onload: (m) => {   // se carga escondida, solo para sacarle la geometría
+  m.traverse((o) => { if (o.isMesh && !botellaGeo) { const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld.clone().premultiply(new THREE.Matrix4().makeTranslation(0, 50, 0)));
+    g.computeBoundingBox(); const b = g.boundingBox, k = 0.3 / (b.max.y - b.min.y); g.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); g.scale(k, k, k); g.deleteAttribute('color'); botellaGeo = g; } });
+  m.visible = false; drawLatas(); drawPlato();
+} });
+const botella = (k) => new THREE.Mesh(botellaGeo, MAT_BOTELLA[k]);
+
 // persiana de la ventanilla (al final del turno se baja)
 const persiana = box(3.4, 1.4, 0.05, texMat(TEX.chapa(), 2, 1, { metalness: 0.3, roughness: 0.6 }), 0, 3.4, -0.17);
 let cierreT0 = null;
@@ -1413,6 +1449,7 @@ px.renderer.setAnimationLoop(() => {
   if (patrulla && patAuto) moverPatrulla(t, dt);
   if (NOCHE === 4) revisarRuido(dt);
   if (NOCHE === 5) { if (figura) moverFigura(dt); moverLinterna(t); }
+  valija.visible = !!esZahir();   // prueba fachada-tripo: la valija acompaña a Zahir
   for (let i = vuelos.length - 1; i >= 0; i--) { const f = vuelos[i]; f.t += dt * 2.4; const k = Math.min(1, f.t); f.e.position.lerpVectors(f.a, f.b, k); f.e.position.y += Math.sin(k * Math.PI) * 0.35; if (k >= 1) { scene.remove(f.e); vuelos.splice(i, 1); } }
   if (highlight === 'vitrina') vEdges.material.color.setHSL(0.12, 0.9, 0.55 + Math.sin(t * 6) * 0.2);
   // puntos tocables pegados a los objetos
