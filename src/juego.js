@@ -150,6 +150,16 @@ const lista = textTexture(80, 40, (g) => {
   g.fillStyle = '#e8dcc4'; g.font = '6px monospace'; ['GASEOSA     $1500', 'AGUA        $1000', 'CERVEZA     $2500'].forEach((t, i) => g.fillText(t, 3, 19 + i * 8));
 });
 // (los precios ahora están en el pizarrón del salón)
+// PRUEBA (rama prueba-mostrador): mostrador nuevo como la imagen de referencia. Con false vuelve el mostrador de siempre.
+const MOSTRADOR_NUEVO = true;
+const Y_TAPA = 1.12;                          // altura de la tapa de madera nueva (antes 1,09)
+// Dos disposiciones para probar (local.html?noche=N&mostrador=centrado):
+//  · 'espejo' (la de siempre en esta prueba): vitrina a la izquierda, entrega al medio, caja a la derecha. El cliente se ve entero y nada de la interfaz tapa la vitrina.
+//  · 'centrado': el orden de la referencia (caja, entrega, vitrina), corrido a la izquierda para que la tarjeta del pedido no tape la vitrina; la vitrina tapa el cuerpo del cliente.
+const DISPO = (() => { try { return new URLSearchParams(location.search).get('mostrador') === 'centrado' ? 'centrado' : 'espejo'; } catch (e) { return 'espejo'; } })();
+const VIT = { x: DISPO === 'espejo' ? -1.25 : 0.45, z: 0.55, s: 2.0 };   // vitrina de Tripo: 2 m de ancho, pegada a la ventana (así el diálogo de abajo no tapa las empanadas)
+const mostradorViejo = [];                    // piezas del mostrador hecho con código; con el nuevo se ocultan (no se borran)
+const _hijos0 = scene.children.length;
 // mostrador con la VITRINA debajo de la ventanilla
 box(3.6, 1.05, 0.9, psx(PSX.madera_oscura, 2.4, 1, '#6a5446'), 0, 0.525, 0.6);   // mostrador de madera oscura
 plane(3.5, 0.82, psx(PSX.zocalo_madera, 3, 0.8, '#8a6a52'), 0, 0.55, 1.052);                 // frente con paneles
@@ -165,8 +175,10 @@ const vEdges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeome
 vEdges.position.set(0, 1.25, 0.62); scene.add(vEdges);
 box(3.4, 0.03, 0.8, M({ color: '#2e2a28', metalness: 0.5, roughness: 0.7 }), 0, 1.07, 0.62);                                // bandeja de la vitrina
 [-0.85, 0, 0.85].forEach((x) => box(0.02, 0.33, 0.8, M({ color: '#241e1a' }), x, 1.25, 0.62)); // separadores por sabor
+mostradorViejo.push(...scene.children.slice(_hijos0).filter((o) => o !== vEdges));
 const vLight = new THREE.PointLight('#ffb868', 3.3, 2.4, 1.6); vLight.position.set(0, 1.4, 0.7); scene.add(vLight);
-const SAB_X = { carne: -1.27, jyq: -0.42, cebolla: 0.42, verdura: 1.27 };
+const SAB_X = MOSTRADOR_NUEVO ? { carne: VIT.x - 0.67, jyq: VIT.x - 0.23, cebolla: VIT.x + 0.23, verdura: VIT.x + 0.67 }   // un sabor por compartimento de la vitrina nueva
+  : { carne: -1.27, jyq: -0.42, cebolla: 0.42, verdura: 1.27 };
 const etiquetasVit = [];   // los cartelitos de la vitrina (en la noche 5 se apagan con el corte de luz)
 Object.entries(SAB_X).forEach(([k, x]) => {
   const txt = { carne: 'CARNE', jyq: 'J. Y QUESO', cebolla: 'CEBOLLA', verdura: 'VERDURA' }[k];
@@ -190,9 +202,14 @@ function empanada(sabor) {
 const hitGeo = new THREE.BoxGeometry(0.3, 0.25, 0.3), hitMat = new THREE.MeshBasicMaterial({ visible: false });
 function drawVitrina() {
   vitrinaGroup.clear();
-  for (const [k, x] of Object.entries(SAB_X)) for (let i = 0; i < S.vitrina[k]; i++) {
-    const e = empanada(k); e.scale.setScalar(1.35); e.position.set(x - 0.24 + (i % 3) * 0.24, 1.1, 0.4 + Math.floor(i / 3) * 0.3); e.rotation.y = (i % 2) * 0.3 - 0.15;
-    const hit = new THREE.Mesh(hitGeo, hitMat); hit.userData.sabor = k; e.add(hit); e.userData.sabor = k; vitrinaGroup.add(e);
+  for (const [k, x] of Object.entries(SAB_X)) for (let i = 0; i < (MOSTRADOR_NUEVO ? Math.min(S.vitrina[k], 8) : S.vitrina[k]); i++) {
+    const e = empanada(k);
+    if (MOSTRADOR_NUEVO) {   // 4 en el estante de abajo y 4 en el de arriba (2 × 2 por compartimento); si hay más, se ven 8 y el resto sigue contando
+      const arriba = i >= 4, j = i % 4;
+      e.scale.setScalar(1.0); e.position.set(x + (j % 2 ? 0.105 : -0.105), Y_TAPA + (arriba ? 0.355 : 0.095), VIT.z + (j < 2 ? 1 : -1) * (arriba ? 0.085 : 0.12)); e.rotation.y = (i % 2) * 0.3 - 0.15;
+    } else { e.scale.setScalar(1.35); e.position.set(x - 0.24 + (i % 3) * 0.24, 1.1, 0.4 + Math.floor(i / 3) * 0.3); e.rotation.y = (i % 2) * 0.3 - 0.15; }
+    const hit = new THREE.Mesh(hitGeo, hitMat); hit.userData.sabor = k; if (MOSTRADOR_NUEVO) hit.scale.set(0.68, 0.5, 0.8);   // en la vitrina nueva los sabores están más juntos: la zona de toque no invade el compartimento de al lado
+    e.add(hit); e.userData.sabor = k; vitrinaGroup.add(e);
   }
 }
 // la bandeja 3D arriba del mostrador (lo que vas juntando para el cliente)
@@ -216,11 +233,38 @@ function volar(desde, sabor) {
   vuelos.push({ e, a: desde.clone(), b: plato.position.clone().add(v3(-0.3 + Math.random() * 0.6, 0.05, 0)), t: 0 });
 }
 // caja registradora y timbre
+const _hijos1 = scene.children.length;
 box(0.5, 0.25, 0.4, M({ color: '#2a2a2e' }), 2.35, 1.2, 0.7);
 box(0.42, 0.2, 0.06, M({ color: '#3a3a3e' }), 2.35, 1.42, 0.55).rotation.x = -0.4;
 const cajaLed = textTexture(20, 6, (g) => { g.fillStyle = '#0a1a0a'; g.fillRect(0, 0, 20, 6); g.fillStyle = '#7aff7a'; g.font = '5px monospace'; g.fillText('$ 0', 2, 5); });
 plane(0.3, 0.08, M({ map: cajaLed, emissive: '#ffffff', emissiveMap: cajaLed }), 2.35, 1.45, 0.52, -0.4);
 box(3.66, 0.06, 0.95, psx(PSX.madera_oscura, 3, 0.6, '#5a463a'), 0, 1.06, 0.6);   // tapa de madera gastada
+mostradorViejo.push(...scene.children.slice(_hijos1));
+if (MOSTRADOR_NUEVO) {
+  // Mueble: Mesa.glb de Tripo sin la vitrina que traía (4,7 m de largo, de tabique a tabique; 1,07 m de alto; 1,25 m de fondo)
+  mostradorViejo.forEach((o) => (o.visible = false));
+  const ps1Tex = (m) => m.traverse((o) => { if (o.isMesh) { const mp = o.material.map; if (mp) { mp.magFilter = THREE.NearestFilter; mp.minFilter = THREE.NearestFilter; } o.material = M({ map: mp, vertexColors: true }); } });
+  prop(scene, 'mostrador_mesa', { x: 0, y: 0, z: 0.757, s: 4.7, onload: ps1Tex });
+  box(4.74, 0.05, 1.15, psx(PSX.madera_oscura, 4, 1, '#9a6a40'), 0, Y_TAPA - 0.025, 0.873);   // tapa de madera maciza, con un poco de vuelo adelante
+  // Vitrina: 4 compartimentos (un sabor cada uno) y dos estantes; el vidrio es de Three.js para que se vea transparente
+  prop(scene, 'vitrina_empanadas', { x: VIT.x, y: Y_TAPA, z: VIT.z, s: VIT.s, onload: ps1Tex });
+  const brillo = textTexture(32, 32, (g) => { g.clearRect(0, 0, 32, 32); g.fillStyle = 'rgba(255,255,255,0.3)'; g.fillRect(0, 0, 32, 32);
+    g.fillStyle = 'rgba(255,255,255,0.8)'; [[4, 2], [20, 1]].forEach(([x, w]) => { for (let y = 0; y < 32; y++) g.fillRect((x + y * 0.6) % 32, y, w, 1); }); });
+  brillo.magFilter = brillo.minFilter = THREE.NearestFilter;
+  const vidrio = new THREE.MeshBasicMaterial({ map: brillo, color: '#d8e8e4', transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide });   // vidrio limpio con dos reflejos: deja ver las empanadas
+  const yv0 = Y_TAPA + 0.07, yv1 = Y_TAPA + 0.6, d0 = 0.285, d1 = 0.16, inc = Math.atan2(d0 - d1, yv1 - yv0), largo = Math.hypot(d0 - d1, yv1 - yv0);
+  [1, -1].forEach((lado) => { plane(1.92, largo, vidrio, VIT.x, (yv0 + yv1) / 2, VIT.z + lado * (d0 + d1) / 2, -lado * inc, 0); });   // vidrio de adelante y de atrás, inclinados
+  plane(1.92, 2 * d1, vidrio, VIT.x, yv1 + 0.02, VIT.z, -Math.PI / 2);                                                       // vidrio de arriba
+  { const f = new THREE.Shape([new THREE.Vector2(-d0, 0), new THREE.Vector2(d0, 0), new THREE.Vector2(d1, yv1 - yv0), new THREE.Vector2(-d1, yv1 - yv0)]);
+    [-0.96, 0.96].forEach((dx) => { const m = new THREE.Mesh(new THREE.ShapeGeometry(f), vidrio); m.rotation.y = Math.PI / 2; add(m, VIT.x + dx, yv0, VIT.z); }); }   // costados
+  // Caja registradora (pz_caja, ya aprobada): a la izquierda, con un tinte más oscuro para que no brille de más
+  prop(scene, 'pz_caja', { x: DISPO === 'espejo' ? 1.95 : -1.95, y: Y_TAPA, z: 0.92, l: 0.5, ry: -Math.PI / 2, tint: '#9a9088' });
+  // la vitrina interactiva sigue siendo la misma: solo se mueven su contorno de ayuda, su luz y los cartelitos
+  vEdges.geometry.dispose(); vEdges.geometry = new THREE.EdgesGeometry(new THREE.BoxGeometry(2.0, 0.66, 0.6)); vEdges.position.set(VIT.x, Y_TAPA + 0.33, VIT.z); vEdges.visible = false;
+  vLight.position.set(VIT.x, Y_TAPA + 0.5, VIT.z + 0.2);
+  etiquetasVit.forEach((m, i) => { m.scale.set(0.6, 0.85, 1); m.position.set(Object.values(SAB_X)[i], Y_TAPA + 0.045, VIT.z + 0.3); m.rotation.set(0, 0, 0); });
+  plato.position.set(DISPO === 'espejo' ? 0.6 : -1.05, Y_TAPA + 0.015, 0.75);   // zona de entrega: entre la caja y la vitrina, frente a la ventanilla
+}
 // luces de adentro
 const inLight = new THREE.PointLight('#ffd0a0', 0.7, 8, 1.6); inLight.position.set(0, 3.4, 2.5); scene.add(inLight);
 // lámpara colgante sobre la ventanilla (pantalla de chapa, foco amarillento)
@@ -420,7 +464,7 @@ function refreshHot() {
   $('toKitchen').classList.toggle('hl', highlight === 'toKitchen');
   $('toWindow').classList.toggle('hl', highlight === 'toWindow');
   $('deliver').classList.toggle('hl', highlight === 'deliver');
-  vEdges.material.color.set(highlight === 'vitrina' ? '#ffd36a' : '#4a4038');
+  vEdges.material.color.set(highlight === 'vitrina' ? '#ffd36a' : '#4a4038'); if (MOSTRADOR_NUEVO) vEdges.visible = highlight === 'vitrina';
   $('ovenBadge')?.remove();
   const listos = S.horno.filter((h) => estadoH(h) === 'lista').length;
   hotEls.horno.textContent = 'Horno' + (S.horno.length ? ` (${listos}/${S.horno.length})` : '');
@@ -1131,7 +1175,7 @@ const velaObj = new THREE.Group(); velaObj.visible = false; scene.add(velaObj);
 { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.12, 6), M({ color: '#e8dcc0' })); c.position.y = 0.06; velaObj.add(c);
   const fl = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 4), new THREE.MeshBasicMaterial({ color: '#ffd27a' })); fl.scale.y = 1.8; fl.position.y = 0.14; velaObj.add(fl);
   const l = new THREE.PointLight('#ffb060', 0, 3.2, 1.6); l.position.y = 0.2; l.userData.n5 = true; velaObj.add(l); velaObj.userData.luz = l;
-  velaObj.position.set(-1.25, 1.43, 0.75); }   // (provisional: vela hecha con geometría simple)
+  velaObj.position.set(-1.25, 1.43, 0.75); if (MOSTRADOR_NUEVO) velaObj.position.set(VIT.x + (DISPO === 'espejo' ? 0.75 : -0.75), Y_TAPA + 0.62, VIT.z); }   // (provisional: vela hecha con geometría simple)
 function prenderVela() { vela = true; velaObj.visible = true; velaObj.userData.luz.intensity = 2.6; etiquetasVit.forEach((m) => (m.visible = true)); updateTray(); }
 // vitrina a oscuras: cuatro tarjetas con el dibujo del repulgue, sin nombre y en otro orden cada vez
 function svgRepulgue(k) {
