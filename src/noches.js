@@ -254,3 +254,95 @@ export function noche4(e, x = {}) {
     fin: 'Sobreviviste a la cuarta noche.',
   };
 }
+
+// ---------- Noche 5 — «A oscuras» ----------
+// Se corta la luz en toda la cuadra. Sin luz, las empanadas de la vitrina se reconocen solo por el repulgue (cada sabor tiene el suyo).
+// En la oscuridad pasa por la vereda una figura que parece una cierva con pollera. No se sabe quién es ni si estuvo ahí de verdad.
+// x: lo que dejaron las noches anteriores (objetos, decisiones) para variar lo que dicen.
+export const REPULGUES = {   // la "clave" de la casa: Sergio la explica al empezar y queda en el cuaderno
+  carne: { n: 'trenzado', d: 'borde trenzado' },
+  jyq: { n: 'tenedor', d: 'marcas de tenedor' },
+  cebolla: { n: 'piquitos', d: 'tres piquitos' },
+  verdura: { n: 'liso', d: 'borde liso, doblado' },
+};
+export function noche5(e, x = {}) {
+  const ya = (k) => e[k] === 'completa';
+  return {
+    titulo: 'NOCHE 5',
+    entrada: ['Noche 5. A oscuras.', 'Las luces del barrio titilaban desde la tarde. En el hotel, el foco del pasillo se apagaba y se prendía solo.'],
+    sergio: ['Llegaste. Si se corta la luz —y en esta cuadra se corta— no te quedes duro.',
+      'Las empanadas de la casa se reconocen por el repulgue: la de carne, trenzado. Jamón y queso, con marcas de tenedor. Cebolla, tres piquitos. Verdura, el borde liso.',
+      'Te lo dejo anotado. A oscuras, el repulgue no miente.'],
+    notaInicio: 'Repulgues de la casa: carne = trenzado · jamón y queso = marcas de tenedor · cebolla y queso = tres piquitos · verdura = borde liso doblado.',
+    balanceAntes: true,
+    apagonDespues: 'ernesto5',   // la luz se corta cuando se va este cliente…
+    luzVuelveDespues: 'benitez5', // …y vuelve cuando se va este otro
+    clientes: [
+      // 1. Don Ramón: la luz titila; la cuadra "se corta seguido"
+      { id: 'lobo', clave: 'ramon5', nombre: 'Don Ramón', pedido: { carne: 3 }, paciencia: 95,
+        hola: 'Buenas, pibe. ¿Viste cómo titila todo? Esta cuadra se corta seguido.', pide: 'Tres de carne. Antes de que se corte, si puede ser.',
+        gracias: 'Tené una vela a mano. Cuando se corta acá, se corta largo.', pista: 'Don Ramón: "cuando se corta acá, se corta largo".',
+        mal: 'Pibe, esto no es carne. Bueno, dejá.' },
+      // 2. Ernesto: le falta una hoja de la libreta (la de "esa noche")
+      { id: 'ernesto', clave: 'ernesto5', recupera: x.ernestoRecuerdo ? null : 'ernesto4', notaRecupera: x.ernestoRecuerdo ? null : 'Ernesto recuerda un lugar de cuando era chico: gente que entraba y salía, hasta que un día dejó de haber movimiento. No sabe bien dónde era.', nombre: 'Ernesto', pedido: { verdura: 1, cola: 1 }, paciencia: 85,
+        hola: x.ernestoRecuerdo ? 'Buenas. Lo del lugar que le conté… sigo sin acordarme bien. Lo tenía anotado.' : 'Buenas. Tengo la cabeza en otro lado: perdí una hoja de mi libreta.',
+        pide: 'Una de verdura y una cola.',
+        gracias: (x.ernestoRecuerdo ? '' : 'De chico conocí un lugar donde la gente entraba y salía todo el tiempo. Un día dejó de haber movimiento. ')
+          + 'Tenía todo anotado en la libreta. Falta justo una hoja: la de esa noche. Yo no la arranqué. O no me acuerdo de haberla arrancado.',
+        pista: 'A Ernesto le falta una hoja de la libreta: "la de esa noche". Dice que él no la arrancó, o que no se acuerda.',
+        parcial: 'Ernesto dice que perdió una hoja de su libreta.', mal: 'No era esto. Hoy ando perdido.' },
+      // 3. Lucho (a oscuras): en la oscuridad "se huele más"
+      { id: 'benitez', clave: 'lucho5', recupera: ya('lucho') ? null : 'lucho', notaRecupera: ya('lucho') ? null : PISTAS_N1.lucho, nombre: 'Lucho', pedido: { jyq: 2, naranja: 1 }, paciencia: 85,
+        hola: '¿Hay alguien? ¡Ay! Perdón, no lo veía. Qué oscuro está todo.', pide: 'Dos de jamón y queso y una de naranja… si encuentra.',
+        gracias: (ya('lucho') ? '' : 'Dicen que anda alguien raro de noche, ¿sabía? ')
+          + 'Perdón que se lo diga… en la oscuridad se huele más. Usted huele a remedio. Como olían los de batita blanca, cuando yo era chico.',
+        pista: 'Lucho, a oscuras: huelo "a remedio, como los de batita blanca" de cuando él era chico.',
+        parcial: 'Lucho vino a oscuras. Dice que en la oscuridad se huele más.', mal: 'Ay, no era esto… no importa, con esta oscuridad…' },
+      // 4. Zahir: vende velas (decisión: comprar o no). Si quedó la foto sin llevar en la noche 3, todavía la tiene.
+      { id: 'cuervo-ia', clave: 'zahir5', nombre: 'Zahir', evento: 'vela', pedido: { verdura: 2, cerveza: 1 }, paciencia: 110,
+        hola: 'Psst. Apagón: el mejor momento para hacer negocios. ¿Querés una vela? Con eso leés los cartelitos de la vitrina.',
+        precioVela: x.zahirDebe ? 0 : 1500,
+        ofertaVela: x.zahirDebe ? 'Esta va por la que te debía. Gratis.' : 'Mil quinientos. Con luz se trabaja mejor, ¿no?',
+        fotoVieja: x.fotoVista ? '¿Te acordás de la foto vieja que no quisiste? Nadie la compró. Si la querés, te la cambio por el pedido.' : null,
+        pide: 'Dos de verdura y una cerveza. Si encontrás algo en esa oscuridad.',
+        gracias: 'En el apagón todos se mueven. Yo, mis cosas. Otros, otras cosas. Fijate quién pasa por la vereda.',
+        pista: 'Zahir: "en el apagón todos se mueven. Fijate quién pasa por la vereda".',
+        parcial: 'Zahir vino a vender velas en el apagón.', mal: '¿Me estás cargando? A oscuras hasta yo me equivoco, pero esto…' },
+      // 5. Erica: el rumor de la cierva que anda por la vía cuando se corta la luz
+      { id: 'erica', clave: 'erica5', nombre: 'Erica', pedido: { cebolla: 2, lima: 1 }, paciencia: 80, evento: 'figuraDespues',
+        hola: '¡Ay, qué susto! Con este apagón cualquiera parece un fantasma. ¿Sabés lo que dicen?', pide: 'Dos de cebolla y una lima. Y escuchá.',
+        gracias: 'Dicen que cuando se corta la luz anda una cierva por la vía. Con pollera, como antes. Yo no la vi, ¿eh? Me lo contaron. Bah, lo cuento yo.',
+        pista: 'Erica: dicen que cuando se corta la luz "anda una cierva por la vía, con pollera". Ella no la vio.',
+        parcial: 'Erica dice que cuando se corta la luz pasan cosas por la vía.', mal: 'Esto no es lo que pedí. A oscuras te aprovechás, querido.' },
+      // 6. Benítez, con linterna: "ella también le tenía miedo a la oscuridad"
+      { id: 'perro-ia', clave: 'benitez5', recupera: ya('benitez') ? null : 'benitez', notaRecupera: ya('benitez') ? null : PISTAS_N1.benitez, nombre: 'Comisario Benítez', evento: 'linterna', pedido: { jyq: 2, agua: 1 }, paciencia: 80,
+        hola: 'Buenas. Se cortó toda la cuadra; estoy recorriendo. ¿Todo bien acá? Las manos donde las vea, por favor.',
+        pide: 'Dos de jamón y queso y un agua. Lo que encuentre.',
+        siLlamo: 'Me dijeron que alguien gritó en la vereda. ¿Usted vio algo?',
+        respuestas: [['No vi nada', 'Mejor. Con apagón la gente ve cosas.'], ['Pasó alguien por la vereda', '…¿Por dónde fue? No. No me diga. Con apagón la gente ve cosas.']],
+        siDoc: '¿Todavía tiene ese papel viejo? Tírelo. Hay cosas que se guardan solas.',
+        gracias: (ya('benitez') ? '' : 'Saludos a la señora. ') + 'Ella también le tenía miedo a la oscuridad. …Mi señora, digo. No importa. Buenas noches.',
+        pista: 'Benítez, con la linterna: "ella también le tenía miedo a la oscuridad". Después dijo "mi señora".',
+        parcial: 'Benítez recorrió la cuadra a oscuras con una linterna.', mal: 'Mmm. A oscuras se equivoca cualquiera. Anotado igual.' },
+      // 7. Don Ramón vuelve con la luz: la última vez que se cortó así
+      { id: 'lobo', clave: 'ramon5b', nombre: 'Don Ramón', pedido: { carne: 1 }, paciencia: 90,
+        hola: 'Volvió la luz, pibe. Menos mal. Una de carne para el susto.', pide: 'Una de carne. La última, en serio.',
+        gracias: 'La última vez que se cortó así, toda la cuadra, yo era chico. Esa misma semana empezaron a pasar los patrulleros. Antes no pasaban.',
+        pista: 'Don Ramón: la última vez que se cortó así toda la cuadra, él era chico; esa semana "empezaron a pasar los patrulleros".',
+        mal: 'Esto no es carne, pibe.' },
+    ],
+    figura: {
+      aviso: 'Alguien pasa por la vereda, despacio.',
+      llamar: '«¿Sos vos?»', callar: 'Quedarse callado',
+      notaLlamo: 'En el apagón pasó una figura por la vereda: parecía una cierva con pollera. Le pregunté "¿sos vos?". Se frenó, no se dio vuelta y siguió.',
+      notaCallo: 'En el apagón pasó una figura por la vereda: parecía una cierva con pollera. No la llamé.',
+    },
+    cierre: (f, doc, d) => [
+      'Sergio, contando la caja: "La noche que se fue el chico de antes también se cortó la luz."',
+      d.llamoFigura ? 'Le pregunté si era ella. No se dio vuelta. No sé si quería que se diera vuelta.' : 'No la llamé. Si era ella, la dejé pasar. Si no era, tampoco quería saberlo.',
+      'Volví al hotel con las manos oliendo a remedio. Hasta hoy no lo había notado.',
+    ],
+    notasCierre: (f, doc, d) => ['Sergio: "la noche que se fue el chico de antes también se cortó la luz".', '¿A qué huelo? ¿Desde cuándo?'],
+    fin: 'Sobreviviste a la quinta noche.',
+  };
+}

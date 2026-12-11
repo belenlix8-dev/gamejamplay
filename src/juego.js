@@ -8,13 +8,13 @@ import { TEX, texMat } from './materiales.js';
 import { prop } from './props.js';
 import * as PSX from './texturas_psx.js';
 import { crearEditor } from './editor.js';
-import { noche2, noche3, noche4 } from './noches.js';
+import { noche2, noche3, noche4, noche5 } from './noches.js';
 // qué noche se juega (local.html?noche=2) y lo que quedó de la anterior (se guarda al cerrar bien cada turno)
-const NOCHE = Math.max(1, Math.min(4, +new URLSearchParams(location.search).get('noche') || 1));
+const NOCHE = Math.max(1, Math.min(5, +new URLSearchParams(location.search).get('noche') || 1));
 let PREVIA = null; try { PREVIA = JSON.parse(localStorage.getItem('repulgue_tras_n' + (NOCHE - 1)) || 'null'); } catch (e) {}
 const ESTADO = { ...(PREVIA?.estado || {}) };   // por línea de pistas: 'completa' | 'parcial'
 const mostroFoto = (PREVIA?.cuaderno || []).some((p) => p.t.startsWith('Ernesto miró el cartel de la foto'));   // noche 3: le mostró la foto a Ernesto
-const DATOS = NOCHE === 2 ? noche2(ESTADO) : NOCHE === 3 ? noche3(ESTADO) : NOCHE === 4 ? noche4(ESTADO, { mostroFoto }) : null;
+const DATOS = NOCHE === 2 ? noche2(ESTADO) : NOCHE === 3 ? noche3(ESTADO) : NOCHE === 4 ? noche4(ESTADO, { mostroFoto }) : NOCHE === 5 ? noche5(ESTADO, { ernestoRecuerdo: ESTADO.ernesto4 === 'completa', zahirDebe: ESTADO.zahir === 'completa', fotoVista: PREVIA?.objetos?.foto === 'vista' }) : null;
 let foto = PREVIA?.objetos?.foto;   // noche 3: la foto vieja de Zahir → 'vista' | 'tiene'
 let documento = PREVIA?.objetos?.documento;   // noche 4: el aviso viejo → 'tiene' | 'dejado'
 const decisiones = { ...(PREVIA?.decisiones || {}) };   // lo que eligió el jugador en cada noche (para las siguientes)
@@ -167,13 +167,14 @@ box(3.4, 0.03, 0.8, M({ color: '#2e2a28', metalness: 0.5, roughness: 0.7 }), 0, 
 [-0.85, 0, 0.85].forEach((x) => box(0.02, 0.33, 0.8, M({ color: '#241e1a' }), x, 1.25, 0.62)); // separadores por sabor
 const vLight = new THREE.PointLight('#ffb868', 3.3, 2.4, 1.6); vLight.position.set(0, 1.4, 0.7); scene.add(vLight);
 const SAB_X = { carne: -1.27, jyq: -0.42, cebolla: 0.42, verdura: 1.27 };
+const etiquetasVit = [];   // los cartelitos de la vitrina (en la noche 5 se apagan con el corte de luz)
 Object.entries(SAB_X).forEach(([k, x]) => {
   const txt = { carne: 'CARNE', jyq: 'J. Y QUESO', cebolla: 'CEBOLLA', verdura: 'VERDURA' }[k];
   const t = textTexture(48, 10, (g) => {   // la letra se achica hasta entrar entera
     g.fillStyle = '#d8c8a8'; g.fillRect(0, 0, 48, 10); g.strokeStyle = '#5a3a24'; g.strokeRect(0.5, 0.5, 47, 9);
     let f = 8; do { g.font = `bold ${f}px monospace`; } while (g.measureText(txt).width > 44 && --f > 4);
     g.fillStyle = '#4a1e10'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 24, 5.5); });
-  plane(0.72, 0.15, M({ map: t, color: '#e2d6ba', emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.22 }), x, 1.13, 1.04, -0.5);   // etiqueta más clara: se lee de un vistazo
+  etiquetasVit.push(plane(0.72, 0.15, M({ map: t, color: '#e2d6ba', emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.22 }), x, 1.13, 1.04, -0.5));   // etiqueta más clara: se lee de un vistazo
 });
 // empanadas de la vitrina (se rearman cuando cambia el stock)
 const empGeo = new THREE.SphereGeometry(0.5, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -375,7 +376,8 @@ if (NOCHE > 1 && PREVIA) S.ahorros = PREVIA.ahorros;
 function updateMoney() { $('today').textContent = fmt(S.hoy); $('total').textContent = fmt(S.ahorros); }
 function updateTray() {
   const items = Object.entries(S.bandeja).filter(([, n]) => n > 0);
-  $('trayItems').innerHTML = items.length ? items.map(([k, n]) => `<span class="chip">${n}× ${nombre(k)}</span>`).join('') : 'vacía';
+  const aOscuras = typeof apagon !== 'undefined' && apagon && !vela;   // noche 5: sin luz no se sabe qué sabor es
+  $('trayItems').innerHTML = items.length ? items.map(([k, n]) => `<span class="chip">${n}× ${aOscuras && SABORES[k] ? 'empanada' : nombre(k)}</span>`).join('') : 'vacía';
   $('tray').style.display = items.length ? 'flex' : 'none';
 }
 $('clearTray').onclick = () => {   // lo que sacaste vuelve a su lugar
@@ -427,7 +429,9 @@ px.renderer.domElement.addEventListener('pointerdown', (e) => {
   if (est && tocarEstacion(e)) return;
   if (limpiar(e)) return;
   if (view !== 'ventana' || panelOpen) return;
-  const h = pickVitrina(e); if (!h) { const r = px.renderer.domElement.getBoundingClientRect(); if ((e.clientY - r.top) / r.height > 0.62) toast(Object.values(S.vitrina).some(Boolean) ? 'Tocá una empanada' : 'La vitrina está vacía: andá a la cocina'); return; }
+  const h = pickVitrina(e);
+  if (h && apagon && !vela) return openVitrinaOscura();   // noche 5: a oscuras, por el repulgue
+  if (!h) { const r = px.renderer.domElement.getBoundingClientRect(); if ((e.clientY - r.top) / r.height > 0.62) toast(Object.values(S.vitrina).some(Boolean) ? 'Tocá una empanada' : 'La vitrina está vacía: andá a la cocina'); return; }
   let obj = h.object; while (obj.parent !== vitrinaGroup) obj = obj.parent;
   agarrada = { obj, sabor: obj.userData.sabor, x0: e.clientX, y0: e.clientY };
   px.renderer.domElement.setPointerCapture?.(e.pointerId);
@@ -759,6 +763,7 @@ const CLIENTES = DATOS ? DATOS.clientes : [   // noche 1: 6 clientes (como el d�
 ];
 let cliente = null, colaIdx = 0;
 function nuevoCliente() {
+  if (typeof figuraActiva !== 'undefined' && figuraActiva) return;   // noche 5: mientras pasa la figura no llega nadie (la figura llama al próximo cuando se va)
   if (colaIdx >= CLIENTES.length) return finDelTurno();
   const d = CLIENTES[colaIdx++];
   const inst = byId[d.id].build();
@@ -774,6 +779,7 @@ function clienteEnVentana() {
   if (d.evento === 'patrulla') eventoPatrulla();
   else if (d.evento === 'objetos') eventoObjetos();
   else if (d.evento === 'documento') eventoDocumento();
+  else if (d.evento === 'vela') eventoVela();
   else if (d.misterioso) decir(d.nombre, d.hola, opcionesCliente());   // los raros hay que sacarles el pedido
   else decir(d.nombre, d.hola, [], () => { cliente.oyo = true; if (d.oir) anotar(d.oir);   // oyo: el protagonista escuchó el saludo y el pedido
     if (d.evento === 'mostrarFoto' && foto === 'tiene') decir(d.nombre, '…', [   // noche 3: se le puede mostrar la foto
@@ -782,6 +788,11 @@ function clienteEnVentana() {
     else if (d.evento === 'mostrarDoc' && documento === 'tiene') decir(d.nombre, '…', [   // noche 4: se le puede mostrar el aviso
       ['Mostrarle el papel', () => { decisiones.mostroDocBenitez = true; decir(d.nombre, d.verDoc, [], () => { anotar(d.notaDoc); pedir(); }); }],
       ['No decir nada', pedir]]);
+    else if (d.evento === 'linterna' && (decisiones.llamoFigura || documento === 'tiene')) {   // noche 5: Benítez pregunta por el grito y/o por el papel
+      const papel = () => (documento === 'tiene' ? decir(d.nombre, d.siDoc, [], pedir) : pedir());
+      if (decisiones.llamoFigura) decir(d.nombre, d.siLlamo, d.respuestas.map(([l, r], i) => [l, () => { decisiones.contoFiguraABenitez = i === 1; decir(d.nombre, r, [], papel); }]));
+      else papel();
+    }
     else if (d.evento === 'delantal' && foto === 'tiene') decir(d.nombre, d.delantal, d.excusas.map(([l, r]) => [l, () => decir(d.nombre, r, [], pedir)]));   // la foto asoma del delantal
     else pedir(); });
   emit('cliente:ventana');
@@ -828,6 +839,8 @@ $('deliver').onclick = () => {
   for (const [k, n] of Object.entries(S.bandeja)) if (n > (cliente.pedido[k] || 0)) ok = false;
   S.bandeja = {}; updateTray(); drawPlato(); $('ticket').style.display = 'none';
   decir(cliente.d.nombre, ok ? (foto === 'tiene' && cliente.d.graciasFoto) || cliente.d.gracias : cliente.d.mal, [], null, ok ? 5500 : 3500);
+  if (ok && cliente.d.notaRecupera) anotar(cliente.d.notaRecupera);   // lo que no se había escuchado en noches anteriores
+  if (ok && cliente.d.recupera) marcar(cliente.d.recupera, 'completa');
   if (ok && cliente.d.pista) { anotar(cliente.d.pista); marcar(cliente.d.clave, 'completa'); }
   if (ok) cliente.anotado = true;   // atendido bien: no queda la nota a medias (aunque esta vez no haya pista nueva)
   if (!ok) cobro = Math.round(cobro * 0.6);
@@ -1083,6 +1096,99 @@ function revisarRuido(dt) {   // pasa SIEMPRE durante la visita de Lucho, esté 
   setTimeout(() => { anotar(horno ? R.notaHorno : R.nota); if (cliente === c && ['ventana', 'paga'].includes(c.estado)) ruidoPend = c; }, 2700);
 }
 
+// ---------- noche 5: el apagón, la vitrina a oscuras (por el repulgue), la vela de Zahir, la figura en la vereda y la linterna ----------
+let apagon = false, vela = false, figuraActiva = false;
+const guardadoLuces = [];
+function cortarLuz() {
+  if (apagon) return; apagon = true;
+  scene.traverse((o) => { if (o.isLight && ![hornoLuz, luzR, luzA, luzAdentro].includes(o) && !o.userData.n5) { guardadoLuces.push([o, o.intensity]); o.intensity *= o.isAmbientLight || o.isHemisphereLight ? 0.35 : 0.04; } });
+  etiquetasVit.forEach((m) => (m.visible = vela));
+  try { if (ambiente) ambiente.g.gain.value = 0; } catch (e) {}   // se corta el zumbido de la heladera
+  toast('Se cortó la luz.', 2600); updateTray();
+  setTimeout(() => { mostrarSergio('Sergio', 'Tranquilo: el horno es a gas. Acordate de los repulgues.'); setTimeout(() => { if ($('sline').textContent.startsWith('Tranquilo')) $('sergio').style.display = 'none'; }, 4500); }, 1400);
+}
+function volverLuz() {
+  if (!apagon) return; apagon = false;
+  guardadoLuces.splice(0).forEach(([o, i]) => (o.intensity = i));
+  etiquetasVit.forEach((m) => (m.visible = true));
+  try { if (ambiente) { const cfg = JSON.parse(localStorage.getItem('repulgue_cfg') || '{}'); ambiente.g.gain.value = (cfg.musica ?? 0.5) * 0.06; } } catch (e) {}
+  toast('Volvió la luz.', 2600); updateTray();
+}
+// la vela que vende Zahir: arriba de la vitrina; con ella se leen los cartelitos y la vitrina funciona como siempre
+const velaObj = new THREE.Group(); velaObj.visible = false; scene.add(velaObj);
+{ const c = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.12, 6), M({ color: '#e8dcc0' })); c.position.y = 0.06; velaObj.add(c);
+  const fl = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 4), new THREE.MeshBasicMaterial({ color: '#ffd27a' })); fl.scale.y = 1.8; fl.position.y = 0.14; velaObj.add(fl);
+  const l = new THREE.PointLight('#ffb060', 0, 3.2, 1.6); l.position.y = 0.2; l.userData.n5 = true; velaObj.add(l); velaObj.userData.luz = l;
+  velaObj.position.set(-1.25, 1.43, 0.75); }   // (provisional: vela hecha con geometría simple)
+function prenderVela() { vela = true; velaObj.visible = true; velaObj.userData.luz.intensity = 2.6; etiquetasVit.forEach((m) => (m.visible = true)); updateTray(); }
+// vitrina a oscuras: cuatro tarjetas con el dibujo del repulgue, sin nombre y en otro orden cada vez
+function svgRepulgue(k) {
+  const pts = [], n = 14; for (let i = 0; i <= n; i++) { const a = Math.PI + Math.PI * i / n; pts.push([30 + Math.cos(a) * 26, 30 + Math.sin(a) * 20]); }
+  const cuerpo = `<path d="M4 30 ${pts.map((p) => `L${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ')} Z" fill="#c8955a" stroke="#4a2a14" stroke-width="1.5"/>`;
+  let borde = '';
+  const en = (i, r) => { const a = Math.PI + Math.PI * i; return [30 + Math.cos(a) * 26 * r, 30 + Math.sin(a) * 20 * r]; };
+  if (k === 'carne') for (let i = 1; i < 12; i++) { const [x0, y0] = en(i / 12, 0.78), [x1, y1] = en(i / 12 + 0.05, 1.0); borde += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#4a2a14" stroke-width="2"/>`; }
+  if (k === 'jyq') for (let i = 1; i < 8; i++) { const [x0, y0] = en(i / 8, 0.8), [x1, y1] = en(i / 8, 1.0); borde += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#4a2a14" stroke-width="1.2"/><line x1="${x0 + 2}" y1="${y0}" x2="${x1 + 2}" y2="${y1}" stroke="#4a2a14" stroke-width="1.2"/>`; }
+  if (k === 'cebolla') [0.25, 0.5, 0.75].forEach((t) => { const [x, y] = en(t, 1.0), [xa, ya] = en(t - 0.04, 0.96), [xb, yb] = en(t + 0.04, 0.96), [xp, yp] = en(t, 1.22); borde += `<path d="M${xa} ${ya} L${xp} ${yp} L${xb} ${yb}" fill="#c8955a" stroke="#4a2a14" stroke-width="1.5"/>`; });
+  if (k === 'verdura') { const arc = Array.from({ length: 15 }, (_, i) => en(i / 14, 0.86)); borde += `<path d="M${arc.map((p) => p.join(' ')).join(' L')}" fill="none" stroke="#4a2a14" stroke-width="1.2"/>`; }
+  return `<svg viewBox="0 0 60 36" width="78" height="47">${cuerpo}${borde}</svg>`;
+}
+function openVitrinaOscura() {
+  const ks = Object.keys(SABORES).sort(() => Math.random() - 0.5);
+  openPanel('A oscuras — reconocé el repulgue', `<div class="grid">${ks.map((k) => `<div class="card" data-k="${k}">${svgRepulgue(k)}</div>`).join('')}</div><p class="tip">Sin luz no se leen los cartelitos. La clave de los repulgues está en el cuaderno.</p>`, 'vitrinaOscura');
+  $('pbody').querySelectorAll('.card').forEach((c) => c.onclick = (e) => { e.stopPropagation(); const k = c.dataset.k;
+    if (!S.vitrina[k]) return toast('No queda de esa');
+    S.vitrina[k]--; addTray(k); drawVitrina(); toast('+1 empanada a la bandeja'); closePanel(); });
+}
+// la figura en la vereda: una silueta que parece una cierva con pollera; camina, se frena y sigue. Nunca se da vuelta.
+let figura = null;
+const negroMat = new THREE.MeshStandardMaterial({ color: '#3a3d4a', roughness: 1, metalness: 0 });   // casi negra: solo se le ven los bordes con la luz de atrás
+const luzFigura = new THREE.PointLight('#8090c0', 0, 3.5, 1.4); luzFigura.userData.n5 = true; scene.add(luzFigura);   // un resplandor frío detrás (provisional)
+function eventoFigura() {
+  figuraActiva = true; const F = DATOS.figura;
+  const inst = byId['cierva-ia'].build(); inst.group.position.set(11, 0, -1.7); inst.group.rotation.y = -Math.PI / 2; scene.add(inst.group);
+  figura = { inst, t: 0, fase: 'viene', elegido: false };
+  toast(view === 'ventana' ? 'Pasos en la vereda…' : 'Se escuchan pasos en la vereda…', 2600);
+  const elegir = (llamo) => { if (!figura || figura.elegido) return; figura.elegido = true; $('talk').style.display = 'none';
+    decisiones.llamoFigura = llamo; anotar(llamo ? F.notaLlamo : F.notaCallo); if (llamo) { figura.extra = 1.2; toast('«¿Sos vos?»', 2000); } };
+  figura.elegir = elegir;
+  setTimeout(() => { if (figura) decir('…', F.aviso, [[F.llamar, () => elegir(true)], [F.callar, () => elegir(false)]]); }, 5200);
+}
+function moverFigura(dt) {
+  const f = figura, g = f.inst.group; f.t += dt;
+  g.traverse((o) => { if (o.isMesh && !o.userData.negro) { o.material = negroMat; o.userData.negro = true; } });   // silueta: a oscuras no se le ve nada más
+  luzFigura.position.set(g.position.x, 1.9, g.position.z - 1.1); luzFigura.intensity = 4;
+  if (f.fase === 'viene') { f.inst.setMode?.('walk'); g.position.x -= dt * 0.8; if (g.position.x <= 0.4) { f.fase = 'quieta'; f.t = 0; f.inst.setMode?.('idle'); g.rotation.y = Math.PI; } }   // se frena de espaldas al local
+  else if (f.fase === 'quieta') { if (f.t > 3.2 + (f.extra || 0)) { f.fase = 'se_va'; g.rotation.y = -Math.PI / 2; } }
+  else { f.inst.setMode?.('walk'); g.position.x -= dt * 0.9;
+    if (g.position.x < -12) { scene.remove(g); luzFigura.intensity = 0; if (!f.elegido) { f.elegir(false); } figura = null; figuraActiva = false; if (!cliente && !locked) setTimeout(() => { if (!cliente) nuevoCliente(); }, 6000); } }
+  f.inst.update?.(clock.getElapsedTime());
+}
+// la linterna de Benítez: un haz que entra por la ventanilla mientras él está
+const linterna = new THREE.SpotLight('#e8f0ff', 0, 6, 0.35, 0.5, 1.2); linterna.userData.n5 = true; linterna.position.set(0.3, 1.75, -0.7); scene.add(linterna, linterna.target);
+function moverLinterna(t) {
+  const on = apagon && cliente && cliente.d.evento === 'linterna' && ['ventana', 'paga'].includes(cliente.estado);
+  linterna.intensity = on ? 7 : 0; if (on) linterna.target.position.set(Math.sin(t * 0.7) * 1.2, 1.2, 2.5);
+}
+function despuesDeCliente(cl) {   // la luz se corta y vuelve según quién se fue
+  if (!DATOS || NOCHE !== 5) return;
+  if (cl.clave === DATOS.apagonDespues) cortarLuz();
+  if (cl.clave === DATOS.luzVuelveDespues) volverLuz();
+  if (cl.evento === 'figuraDespues') setTimeout(eventoFigura, 2500);
+}
+function eventoVela() {   // Zahir: vender la vela; si la foto quedó sin llevar en la noche 3, ofrecerla
+  const d = cliente.d, c = cliente; c.oyo = true;
+  const pedir = () => decir(d.nombre, d.pide, [], () => pasarAlPedido());
+  const foto3 = () => { if (!d.fotoVieja || foto === 'tiene') return pedir();
+    decir(d.nombre, d.fotoVieja, [['Me la llevo', () => { foto = 'tiene'; c.trato = true; decisiones.recuperoFotoN5 = true; anotar('Zahir todavía tenía la foto vieja. Esta vez me la quedé, a cambio de su pedido.'); anotar('FOTO VIEJA: ella, con otras personas frente a un portón. No reconozco a nadie más. Un cartel roto dice «…ATORIO».'); toast('Guardás la foto en el delantal.', 2200); pedir(); }],
+      ['No', () => { decisiones.recuperoFotoN5 = false; pedir(); }]]); };
+  decir(d.nombre, d.hola, [[d.precioVela ? `Comprar la vela (${fmt(d.precioVela)})` : 'Aceptar la vela', () => {
+      if (S.hoy + S.ahorros < d.precioVela) { toast('No te alcanza la plata'); decisiones.velaN5 = false; return decir(d.nombre, 'Sin plata no hay luz. Así es el negocio.', [], foto3); }
+      const deHoy = Math.min(S.hoy, d.precioVela); S.hoy -= deHoy; S.ahorros -= d.precioVela - deHoy; S.compras += d.precioVela; updateMoney();
+      decisiones.velaN5 = true; prenderVela(); decir(d.nombre, d.ofertaVela, [], foto3); }],
+    ['No, gracias', () => { decisiones.velaN5 = false; decir(d.nombre, 'Como quieras. A oscuras se ve mejor lo que pasa afuera.', [], foto3); }]]);
+}
+
 // persiana de la ventanilla (al final del turno se baja)
 const persiana = box(3.4, 1.4, 0.05, texMat(TEX.chapa(), 2, 1, { metalness: 0.3, roughness: 0.6 }), 0, 3.4, -0.17);
 let cierreT0 = null;
@@ -1110,19 +1216,19 @@ function finDelTurno() {
   const neto = S.ventas - S.compras - ALQUILER - HOTEL, nM = manchas.children.length, menos = (n) => (n ? fmt(-n) : fmt(0));
   openPanel('Fin del turno', `<p>Ventas de la noche: <b>${fmt(S.ventas)}</b></p><p>Compras de mercadería: <b>${menos(S.compras)}</b></p><p>Alquiler del local: <b>${menos(ALQUILER)}</b></p><p>Hotel (cuarto 12): <b>${menos(HOTEL)}</b></p><p>Resultado de la noche: <b>${fmt(neto)}</b></p><p>Ahorros: <b>${fmt(S.ahorros)}</b></p>${nM ? `<p class="tip">Sergio: "Dejaste ${nM} ${nM === 1 ? 'mancha' : 'manchas'} en el piso. Mañana limpiás antes de irte."</p>` : ''}
     <p class="tip">${bien ? (DATOS ? DATOS.fin : 'Sobreviviste a la primera noche. El hambre… empieza mañana.') : 'No te alcanzó para el alquiler. Vas a tener que repetir la noche.'}</p>
-    <button id="otra">${bien ? (NOCHE < 4 ? `Empezar la noche ${NOCHE + 1}` : `Noche ${NOCHE + 1} (próximamente)`) : 'Repetir la noche'}</button>`, 'fin');
+    <button id="otra">${bien ? (NOCHE < 5 ? `Empezar la noche ${NOCHE + 1}` : `Noche ${NOCHE + 1} (próximamente)`) : 'Repetir la noche'}</button>`, 'fin');
   const guardar = () => { try {   // lo que pasa a la noche siguiente: la plata, qué se escuchó de cada línea, los objetos, las decisiones y el cuaderno
     localStorage.setItem('repulgue_tras_n' + NOCHE, JSON.stringify({ ahorros: S.ahorros, estado: ESTADO, objetos: { foto, documento }, decisiones, cuaderno: [...previas, ...pistas.map((t) => ({ n: NOCHE, t }))] }));
   } catch (e) {} };
-  const siguiente = () => { if (bien && NOCHE < 4) location.href = `local.html?noche=${NOCHE + 1}`; else location.reload(); };
+  const siguiente = () => { if (bien && NOCHE < 5) location.href = `local.html?noche=${NOCHE + 1}`; else location.reload(); };
   if (bien && DATOS?.balanceAntes) {   // noche 4: después del balance, el cierre narrativo (y se guarda al final, con sus notas)
     $('otra').textContent = 'Seguir';
     $('otra').onclick = () => { closePanel();
-      const ls = DATOS.cierre(foto, documento), ns = DATOS.notasCierre(foto, documento);
+      const ls = DATOS.cierre(foto, documento, decisiones), ns = DATOS.notasCierre(foto, documento, decisiones);
       $('negro').style.display = 'flex';
       ls.forEach((l, k) => setTimeout(() => { $('negro').textContent = l; if (k === ls.length - 1) ns.forEach(anotar); }, k * 5200));
       setTimeout(() => { $('negro').style.display = 'none'; guardar();
-        openPanel(`Fin de la noche ${NOCHE}`, `<p class="tip">${DATOS.fin}</p><button id="otra">Noche ${NOCHE + 1} (próximamente)</button>`, 'fin'); $('otra').onclick = siguiente; }, ls.length * 5200 + 300); };
+        openPanel(`Fin de la noche ${NOCHE}`, `<p class="tip">${DATOS.fin}</p><button id="otra">${NOCHE < 5 ? `Empezar la noche ${NOCHE + 1}` : 'Continuará (los finales todavía no están)'}</button>`, 'fin'); $('otra').onclick = siguiente; }, ls.length * 5200 + 300); };
     return;
   }
   if (bien) guardar();
@@ -1203,6 +1309,7 @@ async function inicioNoche() {   // noches 2 en adelante: pantalla negra, Sergio
   await new Promise((r) => setTimeout(r, 1800));
   goView('jefe'); await new Promise((r) => setTimeout(r, 1200));
   for (const t of DATOS.sergio) await jefe(t, { vista: 'jefe' });
+  if (DATOS.notaInicio) anotar(DATOS.notaInicio);
   $('plata').style.display = 'block';
   locked = false; sinQuemar = false; highlight = null; goView('ventana');
   setTimeout(() => { if (!cliente) nuevoCliente(); }, 20000);   // un rato para cocinar antes del primero
@@ -1294,7 +1401,7 @@ px.renderer.setAnimationLoop(() => {
       if (g.position.x <= 0) { g.position.x = 0; g.position.y = 0; cliente.inst.setMode?.('idle'); clienteEnVentana(); }
     } else if (cliente.estado === 'se_va') {
       cliente.inst.setMode?.('walk'); g.position.x -= dt * 1.6;
-      if (g.position.x < -11) { scene.remove(g); cliente = null; ensuciar(1 + (Math.random() < 0.4 ? 1 : 0)); if (!locked) setTimeout(() => { if (!cliente) nuevoCliente(); }, 16000 + Math.random() * 10000); }   // tiempo libre: cocinar o limpiar
+      if (g.position.x < -11) { scene.remove(g); const fue = cliente.d; cliente = null; despuesDeCliente(fue); ensuciar(1 + (Math.random() < 0.4 ? 1 : 0)); if (!locked) setTimeout(() => { if (!cliente) nuevoCliente(); }, 16000 + Math.random() * 10000); }   // tiempo libre: cocinar o limpiar
     } else if (cliente.estado === 'ventana' && cliente.paciencia !== Infinity && !patrulla) {   // la paciencia corre desde que llega a la ventanilla (antes, recién después de escuchar el pedido)
       cliente.paciencia -= dt;
       $('pac').style.width = Math.max(0, Math.min(100, cliente.paciencia / cliente.pacMax * 100)) + '%';   // sobre la paciencia real de cada cliente (antes, siempre sobre 80 s)
@@ -1305,6 +1412,7 @@ px.renderer.setAnimationLoop(() => {
   sergio.update?.(t);
   if (patrulla && patAuto) moverPatrulla(t, dt);
   if (NOCHE === 4) revisarRuido(dt);
+  if (NOCHE === 5) { if (figura) moverFigura(dt); moverLinterna(t); }
   for (let i = vuelos.length - 1; i >= 0; i--) { const f = vuelos[i]; f.t += dt * 2.4; const k = Math.min(1, f.t); f.e.position.lerpVectors(f.a, f.b, k); f.e.position.y += Math.sin(k * Math.PI) * 0.35; if (k >= 1) { scene.remove(f.e); vuelos.splice(i, 1); } }
   if (highlight === 'vitrina') vEdges.material.color.setHSL(0.12, 0.9, 0.55 + Math.sin(t * 6) * 0.2);
   // puntos tocables pegados a los objetos
@@ -1315,7 +1423,7 @@ px.renderer.setAnimationLoop(() => {
     if (hotEls[id].style.left !== L) hotEls[id].style.left = L; if (hotEls[id].style.top !== T) hotEls[id].style.top = T;
   }
   if (Math.floor(t * 2) !== Math.floor((t - dt) * 2)) refreshHot();
-  farol.intensity = 5 + (Math.random() < 0.01 ? -4 : 0);
+  if (!apagon) farol.intensity = 5 + (Math.random() < 0.01 ? -4 : 0);
   if (cierreT0 !== null) { const k = Math.min(1, (t - cierreT0) / 2.2); persiana.position.y = 3.4 - (3.4 - 1.85) * k * k * (3 - 2 * k); }
   editorLocal?.tick();
   px.render(scene, camera);
