@@ -491,6 +491,12 @@ function llenarPlaca(items, sabor, n, coccion = 0) {   // coccion 0 → cruda, 1
 const placa3d = hacerPlaca(); placa3d.position.set(-0.55, MY + 0.01, ZK + 0.0); scene.add(placa3d);
 const placaItems = new THREE.Group(); placa3d.add(placaItems);
 function drawPlaca() { llenarPlaca(placaItems, S.placa.sabor, S.placa.n, 0); }
+// PRUEBA (rama prueba-empanada-3d): una empanada 3D hecha con Tripo, ya cocida, sobre una bandejita de adorno en la mesada.
+// Es solo para ver: no cuenta para la vitrina, el horno ni la bandeja de armar, y no se puede tocar. Para sacarla, borrar este bloque.
+const bandejaPrueba = hacerPlaca(); bandejaPrueba.scale.set(0.62, 1, 0.75); bandejaPrueba.position.set(0.12, MY + 0.01, ZK - 0.22); scene.add(bandejaPrueba);
+prop(scene, 'empanada_tripo', { x: 0.12, y: MY + 0.0175, z: ZK - 0.22, l: 0.2, ry: Math.PI + 0.25, onload: (m) => m.traverse((o) => {
+  if (o.isMesh) o.material = M({ vertexColors: true, color: o.material.color });   // el color de la masa viene en los vértices; mismo material PS1 que el resto
+}) });
 
 // ================= estaciones 3D (mesada, heladera, horno) =================
 let est = null;   // estación abierta
