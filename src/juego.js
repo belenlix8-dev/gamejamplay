@@ -68,6 +68,8 @@ const RETOQUE5 = true;
 const RETOQUE6 = true;
 // Retoque 7 (rama prueba-horno-meshy-6): mismo horno por secciones con menos fondo, campana más trapezoidal y la paleta marrón de la referencia (horno_meshy6). Con false vuelve el retoque 6.
 const RETOQUE7 = true;
+// Retoque 8 (rama prueba-horno-meshy-7): el frente del horno usa la textura pixelada de la referencia sobre la geometría de horno_meshy6 (horno_meshy7). Con false vuelve el retoque 7.
+const RETOQUE8 = true;
 const HELX = RECON2 ? -1.66 : -1.8;   // x de la heladera (antes estaba escrito a mano en cada lugar)
 px.setExposure(RECON2 ? 1.6 : 1.7); px.setGrade({ sepia: RETOQUE3 ? 0 : RECON2 ? 0.06 : 0.24, niveles: 24 });   // RECON2: menos sepia (la escena se veía amarilla)   // estilo PS1: poca resolución y pocos colores; sepia más suave para que vuelvan el bordó, el crema y el verde de la referencia
 const scene = new THREE.Scene();
@@ -479,11 +481,11 @@ if (COCINA_NUEVA) {
   const hornoK = prop(scene, RECON ? 'horno_piedra_gris' : 'horno_piedra', { x: HX, z: HFRENTE + 0.4946 * SH * 0.3, s: SH, ry: Math.PI, onload: (m) => { ps1K(m); if (RECON) m.traverse((o) => { if (o.isMesh) { o.material.emissive = new THREE.Color('#3a3028'); o.material.emissiveIntensity = 0.45; } }); } }); hornoK.scale.z = 0.3; if (RECON2) hornoK.scale.x = 0.8;   // RECON2: 20 % más angosto, la boca queda a la misma altura (medido: horno ≈ 22 % del ancho de la imagen, mesa 31 %)   // Tripo lo hizo de 3,6 m de fondo: se achica el fondo para que la campana y la chimenea queden adelante de la pared
   if (HORNO_MESHY) {   // horno de Meshy rehecho a mano (3.328 triángulos): la boca se alinea sola con las rejillas del juego
     hornoK.visible = false;
-    const hm = prop(scene, RETOQUE7 ? 'horno_meshy6' : RETOQUE6 ? 'horno_meshy5' : RETOQUE5 ? 'horno_meshy4' : RETOQUE4 ? 'horno_meshy3' : RETOQUE3 ? 'horno_meshy2' : 'horno_meshy', { x: HX, z: HFRENTE + 0.45, s: RETOQUE6 ? 1 : 1.35, ry: Math.PI, onload: (m) => {
+    const hm = prop(scene, RETOQUE8 ? 'horno_meshy7' : RETOQUE7 ? 'horno_meshy6' : RETOQUE6 ? 'horno_meshy5' : RETOQUE5 ? 'horno_meshy4' : RETOQUE4 ? 'horno_meshy3' : RETOQUE3 ? 'horno_meshy2' : 'horno_meshy', { x: HX, z: HFRENTE + 0.45, s: RETOQUE6 ? 1 : 1.35, ry: Math.PI, onload: (m) => {
       m.traverse((o) => { if (!o.isMesh) return; const zona = o.material.name, mp = o.material.map; if (mp) { mp.magFilter = THREE.NearestFilter; mp.minFilter = THREE.NearestFilter; }
         if (RETOQUE5) {   // metal oscuro semimate en campana, chimenea y patas; refractario mate en el cuerpo; solo la brasa del fondo brilla
           const MET = (RETOQUE6 ? { campana: [0.22, 0.5], chimenea: [0.2, 0.6], cuerpo: [0.15, 0.6], marco: [0.25, 0.45], moldura: [0.2, 0.55], patas: [0.2, 0.6], perillas: [0.2, 0.55] }   /* metal mate: sin mapa de entorno, más metalness solo lo oscurece; los reflejos suaves salen de la rugosidad media */ : { campana: [0.45, 0.62], chimenea: [0.4, 0.7], patas: [0.4, 0.72], perillas: [0.3, 0.7] })[zona];
-          o.material = M({ map: mp, vertexColors: true, metalness: MET ? MET[0] : 0, roughness: MET ? MET[1] : 0.95, ...(zona === 'brasa' ? { emissive: '#ff6a20', emissiveMap: mp, emissiveIntensity: 0.85 } : RETOQUE7 && zona === 'boca' ? { emissive: '#ff7030', emissiveMap: mp, emissiveIntensity: 0.3 } : {}) });   /* RETOQUE7: las paredes de adentro reflejan un poco la brasa */
+          o.material = M({ map: mp, vertexColors: true, metalness: MET ? MET[0] : 0, roughness: MET ? MET[1] : 0.95, ...(zona === 'brasa' ? { emissive: '#ff6a20', emissiveMap: mp, emissiveIntensity: 0.85 } : RETOQUE8 && zona === 'ref' ? { color: '#2a2622', emissive: '#ffffff', emissiveMap: mp, emissiveIntensity: 0.85 } : RETOQUE7 && zona === 'boca' ? { emissive: '#ff7030', emissiveMap: mp, emissiveIntensity: 0.3 } : {}) });   /* RETOQUE7: las paredes de adentro reflejan un poco la brasa */
           o.castShadow = true; o.userData.zona = zona; return; }
         o.material = M({ map: mp, vertexColors: true, ...(zona === 'boca' ? { emissive: '#ff7a30', emissiveMap: mp, emissiveIntensity: RETOQUE4 ? 0.5 : RETOQUE3 ? 0.8 : 0.4 } : { emissive: '#1e1a16', emissiveIntensity: RETOQUE3 ? 0.15 : 0.3 }) }); o.userData.zona = zona; });
       hm.updateMatrixWorld(true); const bb = new THREE.Box3(); m.traverse((o) => { if (o.isMesh && o.userData.zona === 'boca') bb.expandByObject(o); });
