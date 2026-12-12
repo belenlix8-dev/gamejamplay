@@ -390,8 +390,10 @@ export function buildCharacter(spec, seed = 1) {
   const parts = { head, torso, arms, legs, ears, tail };
   if (s.extras) s.extras(group, parts, M, shade);
 
+  const state = { mode: 'idle' };
   return {
-    group, parts,
+    group, parts, state,
+    setMode(m) { state.mode = m; },
     update(t) {
       const ph = seed * 1.7;
       torso.scale.y = 1 + Math.sin(t * 2 + ph) * 0.012;
@@ -405,6 +407,15 @@ export function buildCharacter(spec, seed = 1) {
         ears[0].rotation.x = -tw * 0.4;
       }
       if (s.animate) s.animate(t, parts);
+      if (state.mode === 'talk') { head.rotation.x = 0.05 * Math.abs(Math.sin(t * 8.5)); arms[1].rotation.x = -0.25 - 0.12 * Math.sin(t * 2.6); }
+      if (state.mode === 'imp1') {   // impaciente: mira para los costados, golpetea el piso con el pie y se cruza de brazos
+        head.rotation.y = 0.5 * Math.sin(t * 1.6); legs[1].rotation.x = 0.28 * Math.max(0, Math.sin(t * 7));
+        arms[0].rotation.x = -0.55; arms[1].rotation.x = -0.55; arms[0].rotation.z = 0.3; arms[1].rotation.z = -0.3;
+      }
+      if (state.mode === 'imp2') {   // enojado: se inclina para adelante, sacude la cabeza y golpea con la mano
+        torso.rotation.x = 0.14; head.rotation.x = 0.1; head.rotation.y = 0.3 * Math.sin(t * 9);
+        arms[0].rotation.x = -0.95 - 0.35 * Math.max(0, Math.sin(t * 6)); arms[1].rotation.x = -0.35;
+      }
     },
   };
 }

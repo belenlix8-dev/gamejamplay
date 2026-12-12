@@ -135,6 +135,18 @@ function animate(B, t, st, ph) {
     B.armR.rotation.x = -0.25 - 0.12 * Math.sin(t * 2.6);      // gesticula con una mano
     B.foreR.rotation.x = -0.7 - 0.2 * Math.sin(t * 3.1);
   }
+  if (st.mode === 'imp1') {   // impaciente: mira para los costados, golpetea el piso con el pie y se cruza de brazos
+    B.head.rotation.y = 0.5 * Math.sin(t * 1.6); B.head.rotation.x = 0.05;
+    B.legR.rotation.x = 0.28 * Math.max(0, Math.sin(t * 7)); B.shinR.rotation.x = 0.2 * Math.max(0, Math.sin(t * 7));
+    B.armL.rotation.x = -0.55; B.armR.rotation.x = -0.55; B.foreL.rotation.x = -1.35; B.foreR.rotation.x = -1.35; B.armL.rotation.z = 0.3; B.armR.rotation.z = -0.3;
+    B.hips.rotation.z = 0.03 * Math.sin(t * 3.5);
+  }
+  if (st.mode === 'imp2') {   // enojado: se inclina para adelante, sacude la cabeza y golpea la ventanilla con la mano
+    B.spine.rotation.x = 0.16; B.head.rotation.x = 0.12; B.head.rotation.y = 0.3 * Math.sin(t * 9);
+    B.armR.rotation.x = -0.95 - 0.35 * Math.max(0, Math.sin(t * 6)); B.foreR.rotation.x = -0.5;
+    B.armL.rotation.x = -0.35; B.foreL.rotation.x = -0.9;
+    B.hips.rotation.z = 0.05 * Math.sin(t * 5);
+  }
   if (st.mode === 'walk') {
     const w = Math.sin(t * 6.5), w2 = Math.sin(t * 13);
     B.legL.rotation.x = -0.55 * w; B.legR.rotation.x = 0.55 * w;

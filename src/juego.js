@@ -72,6 +72,7 @@ const RETOQUE7 = true;
 // Retoque 8 (rama prueba-horno-meshy-7): el frente del horno usa la textura pixelada de la referencia sobre la geometría de horno_meshy6 (horno_meshy7). Con false vuelve el retoque 7.
 const RETOQUE8 = true;
 const VIS9 = true;
+const CLI1 = true;   // rama prueba-cliente-chat: una sola respuesta por charla (el chat se cierra), tocar al cliente = repite el pedido o charla, la paciencia se nota en gestos, caras y mensajes (false = como antes)
 const UI13 = true;   // rama prueba-cocina-ui-4: sector lateral (flecha ‹ desde la ventanilla) con la heladera de gaseosas y la compu; lámpara nueva también en la ventanilla (false = como ui-3)
 const UI12 = true;   // rama prueba-cocina-ui-3: rellenos solo al agarrarlos, horno con bandeja abajo y barras de cocción, botón volver = flecha, sin bandeja naranja ni cuadro en el mostrador (false = como ui-2)
 const VIS9G = true;   // tanda 7: mostrador más cerca, heladera hasta el borde derecho, mesada más corta y gris, lámpara más baja y ancha (false = tanda 6)
@@ -735,7 +736,7 @@ px.renderer.domElement.addEventListener('pointerdown', (e) => {
   if (limpiar(e)) return;
   if (view !== 'ventana' || panelOpen) return;
   const h = pickVitrina(e);
-  if (UI10 && !h && cliente && cliente.estado === 'ventana' && cliente.preguntado && $('talk').style.display !== 'block') { const r = px.renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); if (ray.intersectObject(cliente.inst.group, true).length) return mostrarTicket(); }   /* tocar al cliente: repite el pedido */
+  if (UI10 && !h && cliente && cliente.estado === 'ventana' && cliente.preguntado && $('talk').style.display !== 'block') { const r = px.renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); if (ray.intersectObject(cliente.inst.group, true).length) return CLI1 ? hablarCliente() : mostrarTicket(); }   /* tocar al cliente: repite el pedido (o charla) */
   if (h && apagon && !vela) return openVitrinaOscura();   // noche 5: a oscuras, por el repulgue
   if (!h) { const r = px.renderer.domElement.getBoundingClientRect(); if ((e.clientY - r.top) / r.height > 0.62) toast(Object.values(S.vitrina).some(Boolean) ? 'Tocá una empanada' : 'La vitrina está vacía: andá a la cocina'); return; }
   let obj = h.object; while (obj.parent !== vitrinaGroup) obj = obj.parent;
@@ -1238,16 +1239,51 @@ function opcionesCliente() {
   const o = [];
   if (!cliente.preguntado) o.push(['¿Qué va a llevar?', () => { emit('preguntar'); cliente.oyo = true; decir(cliente.d.nombre, cliente.d.pide, [], () => pasarAlPedido()); }]);
   else {
-    if (!cliente.espero) o.push(['Espere un momentito', () => { cliente.espero = true; cliente.paciencia += 40; cliente.pacMax += 40; decir(cliente.d.nombre, 'Bueno… pero no tarde mucho.', opcionesCliente()); emit('esperar'); }]);
+    if (!cliente.espero) o.push(['Espere un momentito', () => { cliente.espero = true; cliente.paciencia += 40; cliente.pacMax += 40; if (CLI1) decir(cliente.d.nombre, 'Bueno… pero no tarde mucho.', [], null, 3000); else decir(cliente.d.nombre, 'Bueno… pero no tarde mucho.', opcionesCliente()); emit('esperar'); }]);
     o.push(['No hay de eso', () => {
       const falta = Object.keys(cliente.pedido).filter((k) => SABORES[k] && !S.vitrina[k] && !(S.bandeja[k] >= cliente.pedido[k]));
-      if (!falta.length) return decir(cliente.d.nombre, '¿Cómo que no? Si lo veo desde acá.', opcionesCliente());
+      if (!falta.length) return decir(cliente.d.nombre, '¿Cómo que no? Si lo veo desde acá.', CLI1 ? [] : opcionesCliente(), null, CLI1 ? 3000 : 0);
       falta.forEach((k) => delete cliente.pedido[k]); mostrarTicket();
       if (!Object.keys(cliente.pedido).length) { decir(cliente.d.nombre, 'Entonces nada. Chau.', []); return irse(false); }
-      decir(cliente.d.nombre, 'Ufa. Bueno, entonces lo otro nomás.', opcionesCliente());
+      if (CLI1) decir(cliente.d.nombre, 'Ufa. Bueno, entonces lo otro nomás.', [], null, 3000); else decir(cliente.d.nombre, 'Ufa. Bueno, entonces lo otro nomás.', opcionesCliente());
     }]);
   }
   return o;
+}
+// ---- CLI1: la paciencia corre por segundo (como siempre) y el cliente la muestra con gestos, globito y mensajes ----
+const CHARLA = {
+  _: ['Qué noche más fría.', 'Hace rato que no pasaba por acá.', 'Las empanadas de acá tienen buena fama.', 'Hay poca gente hoy, ¿no?'],
+  benitez: ['Todo tranquilo en el barrio. Por ahora.', 'La ronda de noche es larga…', 'Huele bien esa cocina.'],
+  lucho: ['¿Escuchaste eso? …No, nada. Qué nervios.', 'Siempre me asusta el viento.', 'No me gusta quedarme mucho tiempo en la calle.'],
+  erica: ['Qué noche, ¿no? Todo el barrio anda despierto.', 'Yo veo todo, pero no digo nada. Bah, casi nada.', 'Linda ventanilla tienen.'],
+  ernesto: ['Trabajo de noche, ya me acostumbré.', 'Qué bien huele ese horno.', 'Uno duerme de día, qué le vas a hacer.'],
+  zahir: ['Mm.', 'Tranquilo. No muerdo.', 'Todo tiene su precio.'],
+};
+const IMP1 = ['¿Falta mucho?', 'Eh… ¿hola?', 'Tengo cosas que hacer, ¿sabés?', '¿Se olvidó de mí?'];
+const IMP2 = ['¡Me estoy cansando!', '¡Ya pasó un montón!', '¡Último aviso!', '¡Apurate, por favor!'];
+const elige = (a) => a[Math.floor(Math.random() * a.length)];
+function nivelPac() { if (!cliente || cliente.paciencia === Infinity) return 0; const r = cliente.paciencia / cliente.pacMax; return r <= 0.3 ? 2 : r <= 0.6 ? 1 : 0; }
+function modoPac() { const n = nivelPac(); return n === 2 ? 'imp2' : n === 1 ? 'imp1' : 'idle'; }
+const emoteEl = document.createElement('div'); emoteEl.id = 'emote'; emoteEl.style.cssText = 'position:absolute;display:none;z-index:6;transform:translate(-50%,-100%);font:bold 1.5em monospace;color:#fff;text-shadow:0 0 4px #000,2px 2px 0 #000;pointer-events:none'; $('stage').appendChild(emoteEl);
+function emote() {   // el globito sobre la cabeza: … cuando se impacienta, 💢 cuando se enoja
+  const n = nivelPac(); const ver = cliente && cliente.estado === 'ventana' && n > 0 && view === 'ventana';
+  if (!ver) { emoteEl.style.display = 'none'; return; }
+  emoteEl.textContent = n === 2 ? '💢' : (Math.floor(performance.now() / 700) % 3 === 0 ? '…' : Math.floor(performance.now() / 700) % 3 === 1 ? '..' : '.');
+  const p = cliente.inst.group.position.clone(); p.y += 2.55 * cliente.inst.group.scale.y; p.project(camera);
+  emoteEl.style.left = ((p.x + 1) / 2 * 100) + '%'; emoteEl.style.top = ((1 - p.y) / 2 * 100) + '%'; emoteEl.style.display = 'block';
+  if (n === 2) emoteEl.style.transform = `translate(-50%,-100%) scale(${1 + 0.15 * Math.sin(performance.now() / 120)})`; else emoteEl.style.transform = 'translate(-50%,-100%)';
+}
+function avisoPaciencia() {   // al cruzar cada umbral: cambia el gesto y el cliente avisa (una vez por nivel)
+  const n = nivelPac(); if (n < (cliente.nivelAv || 0)) { cliente.nivelAv = n; if ($('talk').style.display !== 'block') cliente.inst.setMode?.(modoPac()); return; }   // si lo hiciste esperar, se calma
+  if (n <= (cliente.nivelAv || 0)) return; cliente.nivelAv = n;
+  cliente.inst.setMode?.(modoPac());
+  if ($('talk').style.display !== 'block') decir(cliente.d.nombre, elige(n === 2 ? IMP2 : IMP1), [], null, 3200);
+}
+function hablarCliente() {   // tocar al cliente: repite el pedido (con las dos opciones), o charla de otra cosa, o se queja si ya no aguanta
+  const n = nivelPac();
+  if (n === 2) return decir(cliente.d.nombre, elige(IMP2), [], null, 3000);
+  if (Math.random() < 0.4) { const c = CHARLA[cliente.d.clave] || CHARLA._; return decir(cliente.d.nombre, elige(Math.random() < 0.3 ? CHARLA._ : c), [], null, 3500); }
+  mostrarTicket();
 }
 function pasarAlPedido() { cliente.preguntado = true; $('talk').style.display = 'none'; mostrarTicket(); emit('pedido'); }
 function mostrarTicket() {
@@ -1318,7 +1354,7 @@ $('cuad').onclick = (e) => { e.stopPropagation();
   if ($('verFoto')) $('verFoto').onclick = (ev) => { ev.stopPropagation(); verFoto(false, () => $('cuad').click()); };
   if ($('verDoc')) $('verDoc').onclick = (ev) => { ev.stopPropagation(); verDoc(() => $('cuad').click()); }; };
 if (previas.length) { $('cuad').style.display = ''; }
-function irse() { if (!cliente) return;
+function irse() { if (!cliente) return; if (CLI1) emoteEl.style.display = 'none';
   if (!cliente.anotado && cliente.oyo && cliente.d.parcial) { anotar(cliente.d.parcial); cliente.anotado = true; marcar(cliente.d.clave, 'parcial'); }   // pedido mal o se fue después de hablar: queda solo lo que escuchó (lo que iba a revelar al agradecer se puede recuperar en otra noche)
   cliente.estado = 'se_va'; cliente.inst.group.rotation.y = -Math.PI / 2; }
 
@@ -1716,9 +1752,9 @@ function decir(who, text, opts = [], next = null, ms = 0) {   // ms: se borra so
   $('talk').style.display = 'block'; if (UI11) $('talk').classList.toggle('alto', $('sergio').style.display === 'block'); $('who').textContent = who; $('line').textContent = text;
   $('opts').innerHTML = ''; opts.forEach(([label, fn]) => { const b = document.createElement('button'); b.textContent = label; b.onclick = (e) => { e.stopPropagation(); fn(); }; $('opts').appendChild(b); });
   onNext = next; $('next').style.display = next ? '' : 'none';
-  if (cliente && cliente.estado === 'ventana') cliente.inst.setMode?.(who === cliente.d.nombre ? 'talk' : 'idle');
+  if (cliente && cliente.estado === 'ventana') cliente.inst.setMode?.(who === cliente.d.nombre ? 'talk' : (CLI1 ? modoPac() : 'idle'));
 }
-function cerrarTalk() { $('talk').style.display = 'none'; if (cliente && cliente.ticketPend && cliente.preguntado) mostrarTicket(); }
+function cerrarTalk() { $('talk').style.display = 'none'; if (CLI1 && cliente && cliente.estado === 'ventana') cliente.inst.setMode?.(modoPac()); if (cliente && cliente.ticketPend && cliente.preguntado) mostrarTicket(); }
 $('talk').onclick = () => { if (onNext) { const f = onNext; onNext = null; f(); } else if (!$('opts').children.length) cerrarTalk(); };
 
 const listeners = [];
@@ -1874,9 +1910,9 @@ px.renderer.setAnimationLoop(() => {
       cliente.inst.setMode?.('walk'); g.position.x -= dt * 1.6;
       if (g.position.x < -11) { scene.remove(g); const fue = cliente.d; cliente = null; despuesDeCliente(fue); ensuciar(1 + (Math.random() < 0.4 ? 1 : 0)); if (!locked) setTimeout(() => { if (!cliente) nuevoCliente(); }, 16000 + Math.random() * 10000); }   // tiempo libre: cocinar o limpiar
     } else if (cliente.estado === 'ventana' && cliente.paciencia !== Infinity && !patrulla) {   // la paciencia corre desde que llega a la ventanilla (antes, recién después de escuchar el pedido)
-      cliente.paciencia -= dt;
+      cliente.paciencia -= dt; if (CLI1) { avisoPaciencia(); emote(); }
       $('pac').style.width = Math.max(0, Math.min(100, cliente.paciencia / cliente.pacMax * 100)) + '%';   // sobre la paciencia real de cada cliente (antes, siempre sobre 80 s)
-      if (cliente.paciencia <= 0) { $('ticket').style.display = 'none'; decir(cliente.d.nombre, '¡Me cansé de esperar! Me voy.', [], null, 3000); irse(false); }
+      if (cliente.paciencia <= 0) { if (CLI1) emoteEl.style.display = 'none'; $('ticket').style.display = 'none'; decir(cliente.d.nombre, '¡Me cansé de esperar! Me voy.', [], null, 3000); irse(false); }
     }
     cliente?.inst.update?.(t);
   }
