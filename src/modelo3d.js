@@ -1,6 +1,7 @@
 // Personajes hechos con IA de imagen→3D (Hunyuan3D), reducidos y pintados.
 // Les armamos un esqueleto automático (cadera, columna, pecho, cuello, cabeza, brazos y piernas)
 // para que respiren, miren, hablen y caminen.
+import { cargaIni, cargaFin } from './carga.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { toCreasedNormals, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -11,6 +12,7 @@ const cache = new Map();   // cada .glb se carga y se prepara una sola vez
 
 function loadGLB(url) {
   if (cache.has(url)) return cache.get(url);
+  cargaIni();
   const p = new Promise((resolve) => {
     const done = (gltf) => {
       gltf.scene.updateMatrixWorld(true);
@@ -38,7 +40,7 @@ function loadGLB(url) {
         loader.parse(bin.buffer, '', done);
       });
     } else loader.load(url, done);
-  });
+  }).finally(cargaFin);
   cache.set(url, p);
   return p;
 }

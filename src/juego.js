@@ -1,5 +1,6 @@
 // Repulgue — el turno en la casa de empanadas (Noche 1 con tutorial de Sergio).
 // Vistas: ventanilla (clientes + vitrina), Sergio (jefe) y cocina (heladera, horno, mesada, compu, freezer).
+import { esperarCarga } from './carga.js';
 import * as THREE from 'three';
 import { ps1Material } from './ps1.js';
 import { CHARACTERS } from './characters.js';
@@ -1902,7 +1903,12 @@ px.renderer.setAnimationLoop(() => {
 updateMoney(); updateTray(); refreshHot(); drawPlato(); drawPlaca(); drawPila(); drawBowls(); drawHeladera();
 $('hud').style.display = 'block'; $('plata').style.display = 'none';
 $('hud').firstChild.textContent = 'NOCHE ' + NOCHE;
-if (DATOS) inicioNoche(); else tutorial();
+// CARGA1: la pantalla de carga tapa todo hasta que terminen de cargar los modelos y objetos (antes el juego arrancaba con la escena a medio armar)
+const CARGA1 = true;   // rama prueba-carga (false = arranca de una, como antes)
+{ const cg = document.getElementById('cargando');
+  const arrancar = () => { if (cg) { cg.style.transition = 'opacity .5s'; cg.style.opacity = 0; setTimeout(() => cg.remove(), 600); } if (DATOS) inicioNoche(); else tutorial(); };
+  if (CARGA1 && cg) esperarCarga((h, t) => { const b = document.getElementById('cargandoBarra'); if (b && t) b.style.width = Math.max(3, Math.round(h / t * 100)) + '%'; }).then(() => requestAnimationFrame(() => requestAnimationFrame(arrancar)));
+  else arrancar(); }
 // modo editor (se prende en Opciones del menú): cada vista guarda sus propios ajustes
 let editorLocal = null;
 try { if (JSON.parse(localStorage.getItem('repulgue_cfg') || '{}').editor) {

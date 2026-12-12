@@ -93,6 +93,7 @@ import * as THREE from 'three';
 import { ps1Material } from './src/ps1.js';
 import { makeTexture, rng } from './src/textures.js';
 import { CHARACTERS } from './src/characters.js';
+import { esperarCarga, cargaEstado } from './src/carga.js';
 import { createPixelRenderer, textTexture, W, H } from './src/post.js';
 import { TEX, texMat } from './src/materiales.js';
 import { prop } from './src/props.js';
@@ -1133,7 +1134,13 @@ function arrancarMenu() {   // el navegador no deja sonar nada hasta que tocás 
 }
 function bajarMusica(ms = 1500) { if (!musica) return; const m = musica, v0 = m.volume, t0 = performance.now(); const f = () => { const k = (performance.now() - t0) / ms; if (k >= 1) { m.pause(); return; } m.volume = v0 * (1 - k); requestAnimationFrame(f); }; f(); }
 function cerrarSub() { $('sub').style.display = 'none'; }
+let esperandoCarga = false;
 function accion(a) {
+  if (a === 'nueva' && cargaEstado().pendientes > 0) {   // si todavía se están cargando los modelos, esperar con un cartel (antes empezaba con la escena a medio armar)
+    if (esperandoCarga) return; esperandoCarga = true;
+    const c = document.createElement('div'); c.style.cssText = 'position:fixed;left:0;right:0;bottom:12%;text-align:center;color:#e8d4b0;font:1em monospace;letter-spacing:.1em;z-index:9999;text-shadow:0 0 6px #000'; c.textContent = 'Cargando…'; document.body.appendChild(c);
+    esperarCarga((h, t) => { c.textContent = 'Cargando… ' + Math.round(h / Math.max(1, t) * 100) + '%'; }).then(() => { c.remove(); esperandoCarga = false; accion(a); }); return;
+  }
   bip(660, 0.08);
   if (a === 'nueva') { enMenu = false; cerrarSub(); bajarMusica(); $('menu').style.transition = 'opacity 1.2s'; $('menu').style.opacity = 0; setTimeout(() => { $('menu').style.display = 'none'; $('dialog').style.display = ''; $('skip').style.display = ''; go(0); }, 1200); }
   else if (a === 'salir') { bajarMusica(800); $('negroFin').style.display = 'flex'; }
