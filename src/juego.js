@@ -70,7 +70,16 @@ const RETOQUE6 = true;
 const RETOQUE7 = true;
 // Retoque 8 (rama prueba-horno-meshy-7): el frente del horno usa la textura pixelada de la referencia sobre la geometría de horno_meshy6 (horno_meshy7). Con false vuelve el retoque 7.
 const RETOQUE8 = true;
-const VIS9 = true;   // rama prueba-cocina-visual-1: paleta, luz y materiales de la cocina más cerca de la referencia (false = como antes)
+const VIS9 = true;
+const VIS9B = true;   // tanda 2: heladera/mesada/repisa menos rojizas (textura desaturada), banda oscura en la pared, relleno más suave (false = tanda 1)
+function desatTex(t, sat, mul) {   // copia la textura con menos saturación y un leve tinte; mismo tamaño, mismo filtro pixelado
+  const im = t && t.image; if (!im || !im.width) return t;
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
+  for (let i = 0; i < a.length; i += 4) { const l = 0.3 * a[i] + 0.59 * a[i + 1] + 0.11 * a[i + 2]; for (let k = 0; k < 3; k++) a[i + k] = Math.max(0, Math.min(255, (l + (a[i + k] - l) * sat) * mul[k])); }
+  g.putImageData(d, 0, 0);
+  const n = new THREE.CanvasTexture(c); n.flipY = t.flipY; n.colorSpace = t.colorSpace; n.wrapS = t.wrapS; n.wrapT = t.wrapT; n.magFilter = n.minFilter = THREE.NearestFilter; n.generateMipmaps = false; return n;
+}   // rama prueba-cocina-visual-1: paleta, luz y materiales de la cocina más cerca de la referencia (false = como antes)
 // Horno nuevo (rama prueba-horno-meshy-8): GLB nuevo de 766 triángulos ajustado a las medidas de la referencia. 'propia' = su textura; 'ref' = frente con la textura de la referencia; false = vuelve la v7.
 const HORNO_NUEVO = 'ref';
 // Heladera (rama prueba-horno-meshy-8): la heladera de dos puertas usa el frente pixelado de la referencia (heladera_ref) y se saca la heladera de refrescos de la vista (el puesto de bebidas sigue funcionando). Con false vuelve lo anterior.
@@ -140,7 +149,18 @@ function zocalo(w, x, z, ry) {
 plane(18, 6, psx(PSX.piso_roble, 9, 3, '#9a8070'), 5, 0, 3, -Math.PI / 2);                // piso de madera gastada
 box(18, 0.2, 6, psx(PSX.techo_mancha, 9, 3, '#b8ac98'), 5, 4.0, 3);                                           // techo manchado
 box(0.2, 4, 6, azul(6, 4), -4, 2, 3); box(0.2, 4, 6, azul(6, 4), 14, 2, 3);                                 // paredes de los costados
-box(18, 4, 0.2, azul(18, 4), 5, 2, 6.1);                                                              // pared de atrás (no se ve casi)
+box(18, 4, 0.2, VIS9B ? (() => {   // pared de atrás (la de la cocina): azulejos beige con más variación de tono y una banda marrón oscura
+  const tt = textTexture(256, 864, (g) => { let r = 41; const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+    g.fillStyle = '#a8906f'; g.fillRect(0, 0, 256, 864);
+    for (let y = 0; y < 54; y++) for (let x = 0; x < 16; x++) { const v = (rnd() - 0.5) * 30, m = rnd() < 0.2 ? -18 : rnd() > 0.88 ? 10 : 0;
+      g.fillStyle = `rgb(${Math.round(204 + v + m)},${Math.round(182 + v * 0.95 + m * 1.1)},${Math.round(148 + v * 0.9 + m * 1.3)})`; g.fillRect(x * 16 + 1, y * 16 + 1, 15, 15);
+      g.fillStyle = 'rgba(255,245,225,0.07)'; g.fillRect(x * 16 + 1, y * 16 + 1, 15, 1);
+      for (let i = 0; i < 6; i++) { g.fillStyle = rnd() < 0.6 ? 'rgba(80,60,40,0.09)' : 'rgba(255,248,230,0.07)'; g.fillRect(x * 16 + 1 + Math.floor(rnd() * 14), y * 16 + 1 + Math.floor(rnd() * 14), 1 + Math.floor(rnd() * 2), 1); } }
+    const fila = (yw) => Math.round(864 * (1 - yw / 4.05));   // altura del mundo -> fila de la textura
+    g.fillStyle = '#4a2f1c'; g.fillRect(0, fila(2.1), 256, 14); g.fillStyle = '#34200f'; g.fillRect(0, fila(2.1) + 14, 256, 2);   // banda marrón oscura a ≈ 2 m
+  });
+  tt.magFilter = tt.minFilter = THREE.NearestFilter; tt.wrapS = tt.wrapT = THREE.RepeatWrapping; tt.repeat.set(18 / 1.2, 4 / 4.05);
+  return M({ map: tt, color: '#d4c8b4' }); })() : azul(18, 4), 5, 2, 6.1);                                                              // pared de atrás (no se ve casi)
 if (RECON) zocalo(8.4, 0.25, 5.99, Math.PI);   // la pared de la cocina también lleva guarda
 // pared del frente con la VENTANILLA (hueco de x -1.7 a 1.7, alto de 1.15 a 2.5)
 // por fuera es ladrillo, como los edificios viejos de la cuadra (los azulejos van solo adentro)
@@ -536,15 +556,16 @@ if (COCINA_NUEVA) {
   }
   if (MESA_NUEVA) {   // la mesada nueva reemplaza a la de Three.js (y a la olla, la caja y la harina de abajo: ya vienen en el modelo)
     scene.children.slice(_hm1).forEach((o) => (o.visible = false));
-    const mN = prop(scene, 'mesada_nueva', { x: 0.05, z: 6.0 - 0.02 - 0.78 / 2, ry: Math.PI, onload: (m) => m.traverse((o) => { if (o.isMesh) { const mp = o.material.map; if (mp) { mp.magFilter = THREE.NearestFilter; mp.minFilter = THREE.NearestFilter; } o.material = M({ map: mp, vertexColors: true, emissive: VIS9 ? '#b4a690' : '#ffffff', emissiveMap: mp, emissiveIntensity: VIS9 ? 0.26 : 0.22, ...(VIS9 ? { color: '#9a8c7c' } : {}) }); } }) });
+    const mN = prop(scene, 'mesada_nueva', { x: 0.05, z: 6.0 - 0.02 - 0.78 / 2, ry: Math.PI, onload: (m) => m.traverse((o) => { if (o.isMesh) { const mp = o.material.map; if (mp) { mp.magFilter = THREE.NearestFilter; mp.minFilter = THREE.NearestFilter; } const mq = VIS9B && mp ? desatTex(mp, 0.45, [1, 0.95, 0.88]) : mp; o.material = M({ map: mq, vertexColors: true, emissive: VIS9 ? '#b4a690' : '#ffffff', emissiveMap: mq, emissiveIntensity: VIS9 ? 0.26 : 0.22, ...(VIS9 ? { color: '#9a8c7c' } : {}) }); } }) });
     mN.scale.set(1.12, MY / 0.89, 1.04);   /* 2,0 m de ancho, 0,78 de fondo, la tapa a MY */
   }
   // estante de pared con frascos y utensilios colgados, sobre la mesa (más angosto de fondo: va contra la pared)
   const estK = prop(scene, 'cocina_estante', { x: 0.05, y: 0.585 * 2.111 + (RECON2 ? -0.08 : 0.25), z: 6.0 - 0.208 * 2.111 * 0.5, s: 2.111, ry: Math.PI, onload: ps1K }); estK.scale.z = 0.5;
-  if (REPISA_NUEVA) { estK.visible = false; prop(scene, 'repisa_nueva', { x: 0.05, y: 1.27, z: 6.0 - 0.02 - 0.35 * 0.82 / 2, s: 0.82, ry: Math.PI, onload: (m) => m.traverse((o) => { if (o.isMesh) { const mp = o.material.map; if (mp) { mp.magFilter = THREE.NearestFilter; mp.minFilter = THREE.NearestFilter; } o.material = M({ map: mp, vertexColors: true, emissive: '#ffffff', emissiveMap: mp, emissiveIntensity: 0.1, ...(VIS9 ? { color: '#8e7a66' } : {}) }); } }) }); }   /* el estante nuevo: 1,5 m de ancho, el tope donde estaba el anterior */
+  if (REPISA_NUEVA) { estK.visible = false; prop(scene, 'repisa_nueva', { x: 0.05, y: 1.27, z: 6.0 - 0.02 - 0.35 * 0.82 / 2, s: 0.82, ry: Math.PI, onload: (m) => m.traverse((o) => { if (o.isMesh) { const mp = o.material.map; if (mp) { mp.magFilter = THREE.NearestFilter; mp.minFilter = THREE.NearestFilter; } const mq = VIS9B && mp ? desatTex(mp, 0.5, [0.92, 0.88, 0.82]) : mp; o.material = M({ map: mq, vertexColors: true, emissive: '#ffffff', emissiveMap: mq, emissiveIntensity: 0.1, ...(VIS9 ? { color: '#8e7a66' } : {}) }); } }) }); }   /* el estante nuevo: 1,5 m de ancho, el tope donde estaba el anterior */
   // heladera de dos puertas (Tripo): las puertas se abren igual que antes
   const helK = prop(scene, HEL_REF ? 'heladera_ref' : 'heladera_puertas', { x: HELX, z: ZK - 0.45 + 0.5 * 2.7377, s: 2.7377, ry: Math.PI, onload: (m) => { m.traverse((o) => { if (o.isMesh) o.userData.zona = o.material.name; }); ps1K(m);
     m.traverse((o) => { if (o.isMesh) { if (HEL_REF && o.userData.zona === 'ref') { o.material.color = new THREE.Color('#2a2622'); o.material.emissive = new THREE.Color(VIS9 ? '#a39b90' : '#ffffff'); o.material.emissiveMap = o.material.map; o.material.emissiveIntensity = VIS9 ? 0.7 : 0.8; } else if (HEL_REF) { o.material.color = new THREE.Color(VIS9 ? '#6e6258' : '#7a5a42'); o.material.emissive = new THREE.Color(VIS9 ? '#2a2420' : '#2a1c12'); o.material.emissiveIntensity = 0.5; } else { o.material.emissive = new THREE.Color('#4a4034'); o.material.emissiveIntensity = 0.5; } } });   // acero claro, como la referencia
+    if (VIS9B) { const cache = new Map(); m.traverse((o) => { if (o.isMesh && o.material.map) { const t0 = o.material.map; if (!cache.has(t0)) cache.set(t0, desatTex(t0, 0.35, [1.45, 1.4, 1.32])); o.material.map = cache.get(t0); if (o.material.emissiveMap) o.material.emissiveMap = cache.get(t0); } }); }
     heladera.userData.puertas = ['PuertaIzq', 'PuertaDer'].map((n) => { const p = m.getObjectByName(n); if (p) { p.userData.q0 = p.quaternion.clone(); p.userData.lado = n === 'PuertaIzq' ? -1 : 1; } return p; }); } });
   if (RECON) helK.scale.x = RECON2 ? 0.95 : 1.2;   // como la referencia (RECON2: medida sobre la imagen, la heladera ocupa ≈ 21 % del ancho)
   if (!RECON) prop(scene, 'pz_tacho', { x: 1.27, z: ZK + 0.2, h: 0.75 });   // el tacho, entre la mesa y el horno (la referencia no lo tiene)
@@ -569,7 +590,7 @@ prop(scene, 'mesa_trabajo', { x: 3.75, z: ZK + 0.3, h: 0.95, l: 1.0, ry: Math.PI
 prop(scene, 'monitor', { x: 3.75, y: 0.95, z: ZK + 0.35, h: 0.42, ry: Math.PI });
 prop(scene, 'teclado', { x: 3.75, y: 0.95, z: ZK + 0.05, l: 0.42, ry: Math.PI });
 const kLight = new THREE.PointLight(RETOQUE3 ? '#ffe6cc' : RECON2 ? '#ffdcb8' : '#ffcc96', RETOQUE3 ? 2.8 : RECON2 ? 3.2 : 3.9, 8, 1.3); kLight.position.set(0.4, RECON2 ? 2.4 : 3.5, 4.3); scene.add(kLight);
-if (VIS9) { [[-1.6, 2.0, 4.3, 1.1], [2.9, 2.0, 4.3, 0.9]].forEach(([x, y, z, i]) => { const f = new THREE.PointLight('#d89458', i, 6, 1.4); f.position.set(x, y, z); scene.add(f); }); }   // luz de relleno cálida: levanta las zonas negras de los costados
+if (VIS9) { [[-1.6, 2.0, 4.3, VIS9B ? 0.6 : 1.1], [2.9, 2.0, 4.3, VIS9B ? 0.5 : 0.9]].forEach(([x, y, z, i]) => { const f = new THREE.PointLight('#d89458', i, 6, 1.4); f.position.set(x, y, z); scene.add(f); }); }   // luz de relleno cálida: levanta las zonas negras de los costados
 
 // --- Sergio, el dueño ---
 const byId = Object.fromEntries(CHARACTERS.map((c) => [c.id, c]));
