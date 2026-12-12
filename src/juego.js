@@ -70,6 +70,7 @@ const RETOQUE6 = true;
 const RETOQUE7 = true;
 // Retoque 8 (rama prueba-horno-meshy-7): el frente del horno usa la textura pixelada de la referencia sobre la geometría de horno_meshy6 (horno_meshy7). Con false vuelve el retoque 7.
 const RETOQUE8 = true;
+const VIS9 = true;   // rama prueba-cocina-visual-1: paleta, luz y materiales de la cocina más cerca de la referencia (false = como antes)
 // Horno nuevo (rama prueba-horno-meshy-8): GLB nuevo de 766 triángulos ajustado a las medidas de la referencia. 'propia' = su textura; 'ref' = frente con la textura de la referencia; false = vuelve la v7.
 const HORNO_NUEVO = 'ref';
 // Heladera (rama prueba-horno-meshy-8): la heladera de dos puertas usa el frente pixelado de la referencia (heladera_ref) y se saca la heladera de refrescos de la vista (el puesto de bebidas sigue funcionando). Con false vuelve lo anterior.
@@ -152,10 +153,10 @@ zocalo(6, -3.88, 3, Math.PI / 2); zocalo(6, 4.38, 3, -Math.PI / 2);     // costa
 {
   const tt = (w, h, draw) => { const t = textTexture(w, h, draw); t.magFilter = t.minFilter = THREE.NearestFilter; return t; };
   // piso de baldosas a cuadros, gastado
-  const cuad = tt(32, 32, (g) => { for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { g.fillStyle = (x + y) % 2 ? (RECON2 ? '#43281a' : RECON ? '#4a2c1a' : '#3a3028') : (RECON2 ? '#bcb09c' : RECON ? '#cbb48c' : '#a09078'); g.fillRect(x * 16, y * 16, 16, 16); }
+  const cuad = tt(32, 32, (g) => { for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { g.fillStyle = (x + y) % 2 ? (VIS9 ? '#4e3222' : RECON2 ? '#43281a' : RECON ? '#4a2c1a' : '#3a3028') : (VIS9 ? '#a89a80' : RECON2 ? '#bcb09c' : RECON ? '#cbb48c' : '#a09078'); g.fillRect(x * 16, y * 16, 16, 16); }
     for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(${i % 2 ? '60,44,30' : '210,196,170'},${0.08 + (i % 5) * 0.03})`; g.fillRect((i * 37) % 32, (i * 53) % 32, 1 + (i % 3), 1); } });
   cuad.wrapS = cuad.wrapT = THREE.RepeatWrapping; cuad.repeat.set(22, 7.33);
-  plane(18, 6, M({ map: cuad, color: RECON2 ? '#bcae9a' : RECON ? '#c4b098' : '#b0a088' }), 5, 0.004, 3, -Math.PI / 2);
+  plane(18, 6, M({ map: cuad, color: VIS9 ? '#b0a690' : RECON2 ? '#bcae9a' : RECON ? '#c4b098' : '#b0a088' }), 5, 0.004, 3, -Math.PI / 2);
   // el salón es angosto: dos tabiques cortos a los costados de la ventanilla enmarcan la vista (como en la referencia)
   const TZ0 = 0.13, TZ1 = 2.1, TL = TZ1 - TZ0, tzc = (TZ0 + TZ1) / 2;
   [-2.45, 2.45].forEach((x) => { box(0.16, 4, TL, azul(TL, 4), x, 2, tzc); zocalo(TL, x - Math.sign(x) * 0.09, tzc, x < 0 ? Math.PI / 2 : -Math.PI / 2);
@@ -356,7 +357,7 @@ const inLight = new THREE.PointLight('#ffd0a0', 0.7, 8, 1.6); inLight.position.s
 // lámpara colgante sobre la ventanilla (pantalla de chapa, foco amarillento)
 { const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.55, 4), M({ color: '#1a1a1a' })); cable.position.set(0, 3.45, 0.75); cable.scale.y = 1.9; scene.add(cable);
   const pant = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.26, 10, 1, true), M({ color: '#3a3430', side: THREE.DoubleSide, metalness: 0.3 })); pant.position.set(0, 2.92, 0.75); scene.add(pant);
-  const foco = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), glow('#ffe2a0')); foco.position.set(0, 2.8, 0.75); scene.add(foco); }
+  const foco = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), glow(VIS9 ? '#ffcf90' : '#ffe2a0')); foco.position.set(0, 2.8, 0.75); scene.add(foco); }
 const lampara = new THREE.SpotLight(RETOQUE3 ? '#ffe0c0' : RECON2 ? '#ffd6aa' : '#ffb25a', 17, 6, 0.7, 0.55, 1.6); lampara.position.set(0, 2.78, 0.75); lampara.target.position.set(0, 1.0, 1.0); scene.add(lampara, lampara.target);
 const luzMostrador = new THREE.PointLight(RETOQUE3 ? '#ffdcb8' : RECON2 ? '#ffd0a0' : '#ffa850', RECON2 ? 5.2 : 6.5, 2.6, 2); luzMostrador.position.set(0, 1.75, 1.7); scene.add(luzMostrador);   // charco de luz cálida sobre el mostrador
 [-2, 2].forEach((x) => add(new THREE.Mesh(new THREE.CircleGeometry(0.12, 8), glow('#fff4dc')), x, 3.89, 1.5).rotation.x = Math.PI / 2);
@@ -492,7 +493,7 @@ if (COCINA_NUEVA) {
     hornoK.visible = false;
     const hm = prop(scene, HORNO_NUEVO === 'ref' ? 'horno_nuevo_ref' : HORNO_NUEVO ? 'horno_nuevo' : RETOQUE8 ? 'horno_meshy7' : RETOQUE7 ? 'horno_meshy6' : RETOQUE6 ? 'horno_meshy5' : RETOQUE5 ? 'horno_meshy4' : RETOQUE4 ? 'horno_meshy3' : RETOQUE3 ? 'horno_meshy2' : 'horno_meshy', { x: HX, z: HFRENTE + 0.45, s: RETOQUE6 ? 1 : 1.35, ry: Math.PI, onload: (m) => {
       m.traverse((o) => { if (!o.isMesh) return; const zona = o.material.name, mp = o.material.map; if (mp) { mp.magFilter = THREE.NearestFilter; mp.minFilter = THREE.NearestFilter; }
-        if (HORNO_NUEVO && zona === 'boca') { const tb = textTexture(16, 16, (g) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const n = (Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1, k = Math.abs(n) * 26 - 13; g.fillStyle = `rgb(${Math.round(232 + k * 0.4)},${Math.round(128 + k)},${Math.round(36 + k * 0.6)})`; g.fillRect(x, y, 1, 1); } }); tb.magFilter = THREE.NearestFilter; tb.minFilter = THREE.NearestFilter; o.material = M({ map: tb, color: '#ffffff', emissive: '#ffffff', emissiveMap: tb, emissiveIntensity: 0.85, vertexColors: true }); o.castShadow = true; o.userData.zona = zona; return; }   /* interior del horno: naranja amarillento parejo, no oscuro */
+        if (HORNO_NUEVO && zona === 'boca') { const tb = textTexture(16, 16, (g) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const n = (Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1, k = Math.abs(n) * 26 - 13; g.fillStyle = `rgb(${Math.round((VIS9 ? 212 : 232) + k * 0.4)},${Math.round((VIS9 ? 94 : 128) + k)},${Math.round((VIS9 ? 26 : 36) + k * 0.6)})`; g.fillRect(x, y, 1, 1); } }); tb.magFilter = THREE.NearestFilter; tb.minFilter = THREE.NearestFilter; o.material = M({ map: tb, color: '#ffffff', emissive: '#ffffff', emissiveMap: tb, emissiveIntensity: VIS9 ? 0.5 : 0.85, vertexColors: true }); o.castShadow = true; o.userData.zona = zona; return; }   /* interior del horno: naranja amarillento parejo, no oscuro */
         if (HORNO_NUEVO) { const GLOW = zona === 'boca' ? 0.75 : zona === 'ref' ? 0.85 : 0.3; o.material = M({ map: mp, vertexColors: true, metalness: 0, roughness: 0.9, ...(zona === 'ref' ? { color: '#2a2622' } : {}), emissive: '#ffffff', emissiveMap: mp, emissiveIntensity: GLOW }); o.castShadow = true; o.userData.zona = zona; return; }   /* horno nuevo: textura horneada; se le da algo de autoiluminación para que no quede negro */
         if (RETOQUE5) {   // metal oscuro semimate en campana, chimenea y patas; refractario mate en el cuerpo; solo la brasa del fondo brilla
           const MET = (RETOQUE6 ? { campana: [0.22, 0.5], chimenea: [0.2, 0.6], cuerpo: [0.15, 0.6], marco: [0.25, 0.45], moldura: [0.2, 0.55], patas: [0.2, 0.6], perillas: [0.2, 0.55] }   /* metal mate: sin mapa de entorno, más metalness solo lo oscurece; los reflejos suaves salen de la rugosidad media */ : { campana: [0.45, 0.62], chimenea: [0.4, 0.7], patas: [0.4, 0.72], perillas: [0.3, 0.7] })[zona];
@@ -535,15 +536,15 @@ if (COCINA_NUEVA) {
   }
   if (MESA_NUEVA) {   // la mesada nueva reemplaza a la de Three.js (y a la olla, la caja y la harina de abajo: ya vienen en el modelo)
     scene.children.slice(_hm1).forEach((o) => (o.visible = false));
-    const mN = prop(scene, 'mesada_nueva', { x: 0.05, z: 6.0 - 0.02 - 0.78 / 2, ry: Math.PI, onload: (m) => m.traverse((o) => { if (o.isMesh) { const mp = o.material.map; if (mp) { mp.magFilter = THREE.NearestFilter; mp.minFilter = THREE.NearestFilter; } o.material = M({ map: mp, vertexColors: true, emissive: '#ffffff', emissiveMap: mp, emissiveIntensity: 0.22 }); } }) });
+    const mN = prop(scene, 'mesada_nueva', { x: 0.05, z: 6.0 - 0.02 - 0.78 / 2, ry: Math.PI, onload: (m) => m.traverse((o) => { if (o.isMesh) { const mp = o.material.map; if (mp) { mp.magFilter = THREE.NearestFilter; mp.minFilter = THREE.NearestFilter; } o.material = M({ map: mp, vertexColors: true, emissive: VIS9 ? '#b4a690' : '#ffffff', emissiveMap: mp, emissiveIntensity: VIS9 ? 0.26 : 0.22, ...(VIS9 ? { color: '#9a8c7c' } : {}) }); } }) });
     mN.scale.set(1.12, MY / 0.89, 1.04);   /* 2,0 m de ancho, 0,78 de fondo, la tapa a MY */
   }
   // estante de pared con frascos y utensilios colgados, sobre la mesa (más angosto de fondo: va contra la pared)
   const estK = prop(scene, 'cocina_estante', { x: 0.05, y: 0.585 * 2.111 + (RECON2 ? -0.08 : 0.25), z: 6.0 - 0.208 * 2.111 * 0.5, s: 2.111, ry: Math.PI, onload: ps1K }); estK.scale.z = 0.5;
-  if (REPISA_NUEVA) { estK.visible = false; prop(scene, 'repisa_nueva', { x: 0.05, y: 1.27, z: 6.0 - 0.02 - 0.35 * 0.82 / 2, s: 0.82, ry: Math.PI, onload: (m) => m.traverse((o) => { if (o.isMesh) { const mp = o.material.map; if (mp) { mp.magFilter = THREE.NearestFilter; mp.minFilter = THREE.NearestFilter; } o.material = M({ map: mp, vertexColors: true, emissive: '#ffffff', emissiveMap: mp, emissiveIntensity: 0.1 }); } }) }); }   /* el estante nuevo: 1,5 m de ancho, el tope donde estaba el anterior */
+  if (REPISA_NUEVA) { estK.visible = false; prop(scene, 'repisa_nueva', { x: 0.05, y: 1.27, z: 6.0 - 0.02 - 0.35 * 0.82 / 2, s: 0.82, ry: Math.PI, onload: (m) => m.traverse((o) => { if (o.isMesh) { const mp = o.material.map; if (mp) { mp.magFilter = THREE.NearestFilter; mp.minFilter = THREE.NearestFilter; } o.material = M({ map: mp, vertexColors: true, emissive: '#ffffff', emissiveMap: mp, emissiveIntensity: 0.1, ...(VIS9 ? { color: '#8e7a66' } : {}) }); } }) }); }   /* el estante nuevo: 1,5 m de ancho, el tope donde estaba el anterior */
   // heladera de dos puertas (Tripo): las puertas se abren igual que antes
   const helK = prop(scene, HEL_REF ? 'heladera_ref' : 'heladera_puertas', { x: HELX, z: ZK - 0.45 + 0.5 * 2.7377, s: 2.7377, ry: Math.PI, onload: (m) => { m.traverse((o) => { if (o.isMesh) o.userData.zona = o.material.name; }); ps1K(m);
-    m.traverse((o) => { if (o.isMesh) { if (HEL_REF && o.userData.zona === 'ref') { o.material.color = new THREE.Color('#2a2622'); o.material.emissive = new THREE.Color('#ffffff'); o.material.emissiveMap = o.material.map; o.material.emissiveIntensity = 0.8; } else if (HEL_REF) { o.material.color = new THREE.Color('#7a5a42'); o.material.emissive = new THREE.Color('#2a1c12'); o.material.emissiveIntensity = 0.5; } else { o.material.emissive = new THREE.Color('#4a4034'); o.material.emissiveIntensity = 0.5; } } });   // acero claro, como la referencia
+    m.traverse((o) => { if (o.isMesh) { if (HEL_REF && o.userData.zona === 'ref') { o.material.color = new THREE.Color('#2a2622'); o.material.emissive = new THREE.Color(VIS9 ? '#a39b90' : '#ffffff'); o.material.emissiveMap = o.material.map; o.material.emissiveIntensity = VIS9 ? 0.7 : 0.8; } else if (HEL_REF) { o.material.color = new THREE.Color(VIS9 ? '#6e6258' : '#7a5a42'); o.material.emissive = new THREE.Color(VIS9 ? '#2a2420' : '#2a1c12'); o.material.emissiveIntensity = 0.5; } else { o.material.emissive = new THREE.Color('#4a4034'); o.material.emissiveIntensity = 0.5; } } });   // acero claro, como la referencia
     heladera.userData.puertas = ['PuertaIzq', 'PuertaDer'].map((n) => { const p = m.getObjectByName(n); if (p) { p.userData.q0 = p.quaternion.clone(); p.userData.lado = n === 'PuertaIzq' ? -1 : 1; } return p; }); } });
   if (RECON) helK.scale.x = RECON2 ? 0.95 : 1.2;   // como la referencia (RECON2: medida sobre la imagen, la heladera ocupa ≈ 21 % del ancho)
   if (!RECON) prop(scene, 'pz_tacho', { x: 1.27, z: ZK + 0.2, h: 0.75 });   // el tacho, entre la mesa y el horno (la referencia no lo tiene)
@@ -568,6 +569,7 @@ prop(scene, 'mesa_trabajo', { x: 3.75, z: ZK + 0.3, h: 0.95, l: 1.0, ry: Math.PI
 prop(scene, 'monitor', { x: 3.75, y: 0.95, z: ZK + 0.35, h: 0.42, ry: Math.PI });
 prop(scene, 'teclado', { x: 3.75, y: 0.95, z: ZK + 0.05, l: 0.42, ry: Math.PI });
 const kLight = new THREE.PointLight(RETOQUE3 ? '#ffe6cc' : RECON2 ? '#ffdcb8' : '#ffcc96', RETOQUE3 ? 2.8 : RECON2 ? 3.2 : 3.9, 8, 1.3); kLight.position.set(0.4, RECON2 ? 2.4 : 3.5, 4.3); scene.add(kLight);
+if (VIS9) { [[-1.6, 2.0, 4.3, 1.1], [2.9, 2.0, 4.3, 0.9]].forEach(([x, y, z, i]) => { const f = new THREE.PointLight('#d89458', i, 6, 1.4); f.position.set(x, y, z); scene.add(f); }); }   // luz de relleno cálida: levanta las zonas negras de los costados
 
 // --- Sergio, el dueño ---
 const byId = Object.fromEntries(CHARACTERS.map((c) => [c.id, c]));
