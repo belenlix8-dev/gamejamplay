@@ -76,6 +76,8 @@ const HORNO_NUEVO = 'ref';
 const HEL_REF = true;
 // Lámpara de la cocina (rama prueba-horno-meshy-8): GLB nuevo de 722 triángulos (lampara_nueva) en lugar del cono. Con false vuelve el cono.
 const LAMP_NUEVA = true;
+// Mesada y repisa nuevas (rama prueba-horno-meshy-8): GLB de 780 y 790 triángulos en lugar de la mesa y el estante armados en Three.js. Con false vuelven los anteriores.
+const MESA_NUEVA = true, REPISA_NUEVA = true;
 const HELX = RECON2 ? -1.66 : -1.8;   // x de la heladera (antes estaba escrito a mano en cada lugar)
 px.setExposure(RECON2 ? 1.6 : 1.7); px.setGrade({ sepia: RETOQUE3 ? 0 : RECON2 ? 0.06 : 0.24, niveles: 24 });   // RECON2: menos sepia (la escena se veía amarilla)   // estilo PS1: poca resolución y pocos colores; sepia más suave para que vuelvan el bordó, el crema y el verde de la referencia
 const scene = new THREE.Scene();
@@ -490,6 +492,7 @@ if (COCINA_NUEVA) {
     hornoK.visible = false;
     const hm = prop(scene, HORNO_NUEVO === 'ref' ? 'horno_nuevo_ref' : HORNO_NUEVO ? 'horno_nuevo' : RETOQUE8 ? 'horno_meshy7' : RETOQUE7 ? 'horno_meshy6' : RETOQUE6 ? 'horno_meshy5' : RETOQUE5 ? 'horno_meshy4' : RETOQUE4 ? 'horno_meshy3' : RETOQUE3 ? 'horno_meshy2' : 'horno_meshy', { x: HX, z: HFRENTE + 0.45, s: RETOQUE6 ? 1 : 1.35, ry: Math.PI, onload: (m) => {
       m.traverse((o) => { if (!o.isMesh) return; const zona = o.material.name, mp = o.material.map; if (mp) { mp.magFilter = THREE.NearestFilter; mp.minFilter = THREE.NearestFilter; }
+        if (HORNO_NUEVO && zona === 'boca') { const tb = textTexture(16, 16, (g) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const n = (Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1, k = Math.abs(n) * 26 - 13; g.fillStyle = `rgb(${Math.round(232 + k * 0.4)},${Math.round(128 + k)},${Math.round(36 + k * 0.6)})`; g.fillRect(x, y, 1, 1); } }); tb.magFilter = THREE.NearestFilter; tb.minFilter = THREE.NearestFilter; o.material = M({ map: tb, color: '#ffffff', emissive: '#ffffff', emissiveMap: tb, emissiveIntensity: 0.85, vertexColors: true }); o.castShadow = true; o.userData.zona = zona; return; }   /* interior del horno: naranja amarillento parejo, no oscuro */
         if (HORNO_NUEVO) { const GLOW = zona === 'boca' ? 0.75 : zona === 'ref' ? 0.85 : 0.3; o.material = M({ map: mp, vertexColors: true, metalness: 0, roughness: 0.9, ...(zona === 'ref' ? { color: '#2a2622' } : {}), emissive: '#ffffff', emissiveMap: mp, emissiveIntensity: GLOW }); o.castShadow = true; o.userData.zona = zona; return; }   /* horno nuevo: textura horneada; se le da algo de autoiluminación para que no quede negro */
         if (RETOQUE5) {   // metal oscuro semimate en campana, chimenea y patas; refractario mate en el cuerpo; solo la brasa del fondo brilla
           const MET = (RETOQUE6 ? { campana: [0.22, 0.5], chimenea: [0.2, 0.6], cuerpo: [0.15, 0.6], marco: [0.25, 0.45], moldura: [0.2, 0.55], patas: [0.2, 0.6], perillas: [0.2, 0.55] }   /* metal mate: sin mapa de entorno, más metalness solo lo oscurece; los reflejos suaves salen de la rugosidad media */ : { campana: [0.45, 0.62], chimenea: [0.4, 0.7], patas: [0.4, 0.72], perillas: [0.3, 0.7] })[zona];
@@ -518,6 +521,7 @@ if (COCINA_NUEVA) {
   const _hm0 = scene.children.length;
   const mesaK = prop(scene, 'cocina_mesa', { x: 0.05, y: -0.024, z: 6.0 - 0.232 * 2.111, s: 2.111, ry: Math.PI, onload: ps1K }); mesaK.scale.x = 1.1;   // un poco más larga: entran la bandeja, la tabla, la pila y los cuatro bowls
   box(0.836 * 2.111 * 1.1 + 0.02, 0.04, 0.464 * 2.111 + 0.02, psx(PSX.madera_oscura, 2, 1, RECON ? '#d4bc98' : '#b89670'), 0.05, MY - 0.02, 6.0 - 0.232 * 2.111);   // tapa de madera gastada (arriba quedaban marcas de la tabla y la olla que traía el modelo)
+  const _hm1 = scene.children.length;
   if (RECON2) {   // mesa de trabajo hecha en Three.js: 2 m de ancho, tapa gruesa, patas firmes y estante abajo (la de Tripo quedaba flaca al lado del horno)
     scene.children.slice(_hm0).forEach((o) => (o.visible = false));
     const TW = 2.0, TD = 0.78, TX = 0.05, TZ = 6.0 - 0.02 - TD / 2, mt = psx(PSX.madera_oscura, 3, 1, '#9a7452'), mp = psx(PSX.madera_oscura, 1, 2, '#5c3c26');
@@ -529,8 +533,14 @@ if (COCINA_NUEVA) {
     prop(scene, 'caja', { x: TX - 0.45, y: 0.24, z: TZ + 0.05, h: 0.3, tint: '#8a7660' });
     prop(scene, 'pz_harina', { x: TX - 0.05, y: 0.24, z: TZ, h: 0.36, ry: 1.2 });
   }
+  if (MESA_NUEVA) {   // la mesada nueva reemplaza a la de Three.js (y a la olla, la caja y la harina de abajo: ya vienen en el modelo)
+    scene.children.slice(_hm1).forEach((o) => (o.visible = false));
+    const mN = prop(scene, 'mesada_nueva', { x: 0.05, z: 6.0 - 0.02 - 0.78 / 2, ry: Math.PI, onload: (m) => m.traverse((o) => { if (o.isMesh) { const mp = o.material.map; if (mp) { mp.magFilter = THREE.NearestFilter; mp.minFilter = THREE.NearestFilter; } o.material = M({ map: mp, vertexColors: true, emissive: '#ffffff', emissiveMap: mp, emissiveIntensity: 0.22 }); } }) });
+    mN.scale.set(1.12, MY / 0.89, 1.04);   /* 2,0 m de ancho, 0,78 de fondo, la tapa a MY */
+  }
   // estante de pared con frascos y utensilios colgados, sobre la mesa (más angosto de fondo: va contra la pared)
   const estK = prop(scene, 'cocina_estante', { x: 0.05, y: 0.585 * 2.111 + (RECON2 ? -0.08 : 0.25), z: 6.0 - 0.208 * 2.111 * 0.5, s: 2.111, ry: Math.PI, onload: ps1K }); estK.scale.z = 0.5;
+  if (REPISA_NUEVA) { estK.visible = false; prop(scene, 'repisa_nueva', { x: 0.05, y: 1.27, z: 6.0 - 0.02 - 0.35 * 0.82 / 2, s: 0.82, ry: Math.PI, onload: (m) => m.traverse((o) => { if (o.isMesh) { const mp = o.material.map; if (mp) { mp.magFilter = THREE.NearestFilter; mp.minFilter = THREE.NearestFilter; } o.material = M({ map: mp, vertexColors: true, emissive: '#ffffff', emissiveMap: mp, emissiveIntensity: 0.1 }); } }) }); }   /* el estante nuevo: 1,5 m de ancho, el tope donde estaba el anterior */
   // heladera de dos puertas (Tripo): las puertas se abren igual que antes
   const helK = prop(scene, HEL_REF ? 'heladera_ref' : 'heladera_puertas', { x: HELX, z: ZK - 0.45 + 0.5 * 2.7377, s: 2.7377, ry: Math.PI, onload: (m) => { m.traverse((o) => { if (o.isMesh) o.userData.zona = o.material.name; }); ps1K(m);
     m.traverse((o) => { if (o.isMesh) { if (HEL_REF && o.userData.zona === 'ref') { o.material.color = new THREE.Color('#2a2622'); o.material.emissive = new THREE.Color('#ffffff'); o.material.emissiveMap = o.material.map; o.material.emissiveIntensity = 0.8; } else if (HEL_REF) { o.material.color = new THREE.Color('#7a5a42'); o.material.emissive = new THREE.Color('#2a1c12'); o.material.emissiveIntensity = 0.5; } else { o.material.emissive = new THREE.Color('#4a4034'); o.material.emissiveIntensity = 0.5; } } });   // acero claro, como la referencia
