@@ -71,6 +71,7 @@ const RETOQUE7 = true;
 // Retoque 8 (rama prueba-horno-meshy-7): el frente del horno usa la textura pixelada de la referencia sobre la geometría de horno_meshy6 (horno_meshy7). Con false vuelve el retoque 7.
 const RETOQUE8 = true;
 const VIS9 = true;
+const UI12 = true;   // rama prueba-cocina-ui-3: rellenos solo al agarrarlos, horno con bandeja abajo y barras de cocción, botón volver = flecha, sin bandeja naranja ni cuadro en el mostrador (false = como ui-2)
 const VIS9G = true;   // tanda 7: mostrador más cerca, heladera hasta el borde derecho, mesada más corta y gris, lámpara más baja y ancha (false = tanda 6)
 const UI11 = true;   // rama prueba-cocina-ui-2: sin cuadro de texto de las estaciones (lo explica Sergio), textos más chicos, chat del cliente que se cierra solo, relleno de a uno y con aviso (false = como la rama ui-1)
 const UI10 = true;   // rama prueba-cocina-ui-1: flechas a los costados, sin rótulos sobre los objetos, sin cuadro de pedido (se repite tocando al cliente), chat de Sergio abajo (false = interfaz de antes)
@@ -89,7 +90,16 @@ if (UI10) { const st = document.createElement('style'); st.textContent = `
   #talk .who, #sergio .who { font-size: .85em !important; } #talk .opts button { font-size: .9em; padding: .05em .5em; }
   #talk.alto { top: 14% !important; bottom: auto !important; }
   #estacion { font-size: .78em !important; width: 24% !important; padding: .25em .5em .3em !important; } #estacion p.tip { display: none; }
-  #toast { font-size: .85em !important; }`; document.head.appendChild(st); }
+  #toast { font-size: .85em !important; }`;
+  if (UI12) st.textContent += `
+  #estacion { width: auto !important; background: none !important; border: none !important; box-shadow: none !important; padding: 0 !important; left: 1.5% !important; bottom: 4% !important; }
+  #estacion h4 { display: none; } #volverEst, #pclose { font-size: 1.9em !important; padding: 0 .35em .1em !important; line-height: 1; margin: 0 !important; }
+  #barraAbajo { position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); display: none; gap: .7em; align-items: flex-end; z-index: 4; }
+  #barraAbajo .chip { display: flex; flex-direction: column; align-items: center; min-width: 2.6em; padding: .2em .45em .1em; background: rgba(20,12,8,.82); border: 1px solid rgba(179,154,112,.6); border-radius: 6px; color: var(--crema); font-size: .8em; touch-action: none; cursor: grab; user-select: none; }
+  #barraAbajo .dot { width: 1.5em; height: 1.1em; border-radius: 50% 50% 40% 40%; margin-bottom: .1em; border: 1px solid rgba(0,0,0,.5); }
+  #barraAbajo .bandeja { min-width: 6.5em; } #barraAbajo .bandeja .dots { display: flex; gap: .15em; margin-bottom: .15em; } #barraAbajo .bandeja .dots i { width: .8em; height: .6em; border-radius: 50% 50% 40% 40%; display: block; }
+  #cocBars { position: absolute; top: 4%; left: 50%; transform: translateX(-50%); display: none; gap: 1.2em; z-index: 4; pointer-events: none; }
+  #cocBars .cb { width: 7em; height: .55em; background: rgba(20,12,8,.8); border: 1px solid rgba(179,154,112,.6); border-radius: 3px; overflow: hidden; } #cocBars .cb i { display: block; height: 100%; width: 0; }`; document.head.appendChild(st); }
 const VIS9F = true;   // tanda 6: luz de la lámpara más baja, piso más oscuro, mesada vacía salvo en la vista de trabajo (false = tanda 5)
 const VIS9E = true;   // tanda 5: mesada 5 cm más baja (MY), lámpara 12 cm más baja, heladera 7 % más ancha. false = tanda 4
 const VIS9D = true;   // tanda 4: proporciones medidas contra la referencia (horno 1,04, mesada −8 % de ancho, repisa +17 % de largo). false = tanda 3
@@ -217,7 +227,7 @@ zocalo(6, -3.88, 3, Math.PI / 2); zocalo(6, 4.38, 3, -Math.PI / 2);     // costa
     g.fillStyle = '#c8903c'; g.beginPath(); g.ellipse(16, 22, 11, 7, -0.4, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#e0b058'; g.beginPath(); g.ellipse(14, 20, 8, 4, -0.4, Math.PI, Math.PI * 2); g.fill();
     g.strokeStyle = '#8a5a24'; g.lineWidth = 1; for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(7 + i * 3, 15 + i * 1.6); g.lineTo(9 + i * 3, 13 + i * 1.6); g.stroke(); } });
-  plane(0.62, 0.78, M({ map: cuadro }), -2.08, 2.05, 0.15);                                   // en la pared del frente, a la izquierda de la ventanilla
+  if (!UI12) plane(0.62, 0.78, M({ map: cuadro }), -2.08, 2.05, 0.15);                                   // en la pared del frente, a la izquierda de la ventanilla
   // tabique derecho: pizarrón con el menú y los precios, escrito a tiza
   const der = 2.36;
   const piz = tt(64, 96, (g) => { g.fillStyle = '#5a3a22'; g.fillRect(0, 0, 64, 96); g.fillStyle = '#1e2620'; g.fillRect(4, 4, 56, 88);
@@ -315,7 +325,7 @@ function drawVitrina() {
 }
 // la bandeja 3D arriba del mostrador (lo que vas juntando para el cliente)
 const plato = new THREE.Group(); plato.position.set(0.95, 1.44, 0.5); scene.add(plato);
-const bandejaM = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.03, 0.45), M({ color: '#8a3a2a' })); plato.add(bandejaM);
+const bandejaM = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.03, 0.45), M({ color: '#8a3a2a' })); if (!UI12) plato.add(bandejaM);
 const platoItems = new THREE.Group(); plato.add(platoItems);
 function drawPlato() {
   platoItems.clear(); let i = 0;
@@ -630,7 +640,7 @@ const VIEWS = {
   afuera: { pos: v3(0, 2.7, -9.5), look: v3(0, 1.7, 0), vel: 0.6 },
   calle: { pos: v3(0, 2.0, -2.5), look: v3(0, 3.5, -16), vel: 3 },   // (solo para probar)
   frente: { pos: v3(1, 2.2, -12), look: v3(1, 4.5, 0), vel: 3 },   // (solo para probar)
-  ventana: RECON ? { pos: v3(0, 1.95, VIS9G ? 3.65 : 4.15), look: v3(0.05, 1.5, -0.6), fov: VIS9G ? 50 : 52 } : { pos: v3(0, 2.25, 3.55), look: v3(0, 1.5, -0.6), fov: 53 },   // con RECON: más atrás y más baja, se ve la mesada entera        // de cerca: la ventanilla, la lámpara y la vitrina llenan la pantalla
+  ventana: RECON ? { pos: v3(UI12 ? 0.3 : 0, UI12 ? 1.85 : 1.95, VIS9G ? (UI12 ? 3.2 : 3.65) : 4.15), look: v3(UI12 ? 0.35 : 0.05, UI12 ? 1.38 : 1.5, -0.6), fov: VIS9G ? 50 : 52 } : { pos: v3(0, 2.25, 3.55), look: v3(0, 1.5, -0.6), fov: 53 },   // con RECON: más atrás y más baja, se ve la mesada entera        // de cerca: la ventanilla, la lámpara y la vitrina llenan la pantalla
   jefe: { pos: v3(-0.4, 2.2, 4.6), look: v3(-3.0, 1.9, 2.5), vel: 1.2 },
   cocina: RECON2 ? { pos: v3(0.05, 1.45, 1.75), look: v3(0.05, 1.08, 5.5), fov: 50 } : RECON ? { pos: v3(0.3, 1.6, 1.75), look: v3(0.3, 1.3, 6.0), fov: 54 } : { pos: v3(0.4, 2.45, 0.45), look: v3(0.4, 1.2, 6.0) },   // con RECON: de frente y más cerca, como la referencia
   mirar: { pos: v3(0.5, 2.05, 1.4), look: v3(-1.5, 1.3, -8), fov: 55, vel: 1.6 },   // noche 2: mirar la calle por la ventanilla
@@ -642,7 +652,7 @@ let view = 'afuera';
 const camPos = VIEWS.afuera.pos.clone();
 const dirDe = (V) => { const d = V.look.clone().sub(V.pos); return { yaw: Math.atan2(d.x, d.z), pitch: Math.atan2(d.y, Math.hypot(d.x, d.z)) }; };
 let camYaw = dirDe(VIEWS.afuera).yaw, camPitch = dirDe(VIEWS.afuera).pitch;
-function goView(v) { view = v; if (VIS9F) { mesa3d.visible = placa3d.visible = (v === 'mesadaV'); } $('ticket').classList.toggle('mini', v !== 'ventana'); $('ticket').classList.toggle('arriba', v === 'ventana' && MOSTRADOR_NUEVO && DISPO === 'referencia');   /* la tarjeta sube: abajo a la derecha está la vitrina */ $('talk').classList.toggle('alto', v === 'cocina'); /* en la cocina el diálogo va arriba: abajo está el piso con las manchas */ if (v !== 'ventana' && !onNext && $('talk').style.display === 'block') cerrarTalk(); emit('view:' + v); refreshHot(); }
+function goView(v) { view = v; if (VIS9F) { mesa3d.visible = (v === 'mesadaV'); placa3d.visible = UI12 ? false : (v === 'mesadaV'); } $('ticket').classList.toggle('mini', v !== 'ventana'); $('ticket').classList.toggle('arriba', v === 'ventana' && MOSTRADOR_NUEVO && DISPO === 'referencia');   /* la tarjeta sube: abajo a la derecha está la vitrina */ $('talk').classList.toggle('alto', v === 'cocina'); /* en la cocina el diálogo va arriba: abajo está el piso con las manchas */ if (v !== 'ventana' && !onNext && $('talk').style.display === 'block') cerrarTalk(); emit('view:' + v); refreshHot(); }
 
 // ================== interfaz ==================
 const $ = (id) => document.getElementById(id);
@@ -787,7 +797,46 @@ function estacion(v) {
 function salirEstacion() {
   if (est === 'heladeraV') abrirHeladera(false);
   if (est === 'hornoV') puertaHorno.userData.abrir = false;
-  est = null; est$().style.display = 'none'; $('rep2').style.display = 'none'; goView('cocina'); emit('close:estacion');
+  est = null; if (UI12) { actualizarBarraAbajo(); barrasCoccion(); } est$().style.display = 'none'; $('rep2').style.display = 'none'; goView('cocina'); emit('close:estacion');
+}
+// ---- UI12: rellenos y bandeja abajo, barras de cocción arriba ----
+const barraAbajo = document.createElement('div'); barraAbajo.id = 'barraAbajo'; $('stage').appendChild(barraAbajo);
+const cocBars = document.createElement('div'); cocBars.id = 'cocBars'; cocBars.innerHTML = '<div class="cb"><i></i></div><div class="cb"><i></i></div>'; $('stage').appendChild(cocBars);
+let barraSig = '';
+function barrasCoccion() {
+  const hay = est === 'hornoV' && S.horno.length > 0; cocBars.style.display = hay ? 'flex' : 'none'; if (!hay) return;
+  [0, 1].forEach((i) => { const h = S.horno[i], cb = cocBars.children[i]; cb.style.visibility = h ? 'visible' : 'hidden'; if (!h) return;
+    const f = Math.min(1, h.t / (h.quema + 4)); cb.firstChild.style.width = (f * 100) + '%'; cb.firstChild.style.background = estadoH(h) === 'quemada' ? '#c83a2a' : h.t >= h.ok ? '#4ab84a' : '#d6a24a'; });
+}
+function fantasmaBowl(k) { const g = new THREE.Group(); const bw = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.055, 0.07, 10), M({ color: '#d8d8d8' })); const rl = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.02, 10), M({ color: SABORES[k].c })); rl.position.y = 0.03; g.add(bw, rl); return g; }
+function actualizarBarraAbajo() {
+  const rel = est === 'mesadaV' && !(armado && armado.paso === 'repulgue'), ban = (est === 'mesadaV' || est === 'hornoV') && S.placa.n > 0;
+  const sig = [est, JSON.stringify(S.relleno), S.placa.n, S.placa.sabor, armado && armado.paso].join('|'); if (sig === barraSig) return; barraSig = sig;
+  barraAbajo.innerHTML = ''; barraAbajo.style.display = rel || ban ? 'flex' : 'none';
+  if (rel) Object.keys(SABORES).forEach((k) => {
+    const c = document.createElement('div'); c.className = 'chip'; c.style.opacity = S.relleno[k] ? 1 : 0.4;
+    c.innerHTML = `<div class="dot" style="background:${SABORES[k].c}"></div>${S.relleno[k]}`; barraAbajo.appendChild(c);
+    c.onpointerdown = (ev) => {
+      ev.preventDefault(); ev.stopPropagation(); if (agarre) return;
+      const nombreR = SABORES[k].n.toLowerCase();
+      if (!S.relleno[k]) return toast(`Relleno de ${nombreR}: se acabó. Buscá la bolsita en la heladera`, 2600);
+      toast(`Relleno de ${nombreR} · quedan ${S.relleno[k]}`, 2200);
+      agarre = { tipo: 'bowl', sabor: k, pid: ev.pointerId, mov: false }; fantasma.clear(); fantasma.add(fantasmaBowl(k));
+      try { c.setPointerCapture(ev.pointerId); } catch (e2) {}
+      c.onpointermove = (e2) => { if (!agarre || e2.pointerId !== agarre.pid) return; agarre.mov = true; rayDe(e2); const p = new THREE.Vector3(); if (ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -(MY + 0.08)), p)) fantasma.position.copy(p); };
+      c.onpointerup = c.onpointercancel = (e2) => { if (!agarre || e2.pointerId !== agarre.pid) return; const u = agarre; agarre = null; const fp = fantasma.position.clone(); fantasma.clear();
+        if (u.mov && (Math.abs(fp.x - tabla.position.x) > 0.4 || Math.abs(fp.z - tabla.position.z) > 0.3)) return toast('Soltá el relleno sobre la tapa, en la tabla', 2200);
+        ponerRelleno(u.sabor); };
+    };
+  });
+  if (ban) {
+    const b = document.createElement('div'); b.className = 'chip bandeja'; const col = SABORES[S.placa.sabor].c;
+    b.innerHTML = `<div class="dots">${Array.from({ length: S.placa.n }, () => `<i style="background:${col}"></i>`).join('')}</div>Bandeja ${S.placa.n}`; barraAbajo.appendChild(b);
+    let x0 = 0, y0 = 0;
+    b.onpointerdown = (ev) => { ev.preventDefault(); ev.stopPropagation(); x0 = ev.clientX; y0 = ev.clientY; if (est !== 'hornoV') return toast('La bandeja se mete en el horno', 2000); try { b.setPointerCapture(ev.pointerId); } catch (e2) {} b.style.cursor = 'grabbing';
+      b.onpointermove = (e2) => { b.style.transform = `translate(${e2.clientX - x0}px, ${e2.clientY - y0}px)`; };
+      b.onpointerup = b.onpointercancel = () => { b.style.transform = ''; b.style.cursor = ''; meterBandeja(); }; };
+  }
 }
 function dibujarEstacion() {
   const e = est$(); if (!est) { e.style.display = 'none'; return; }
@@ -807,11 +856,12 @@ function dibujarEstacion() {
       const st = estadoH(h);
       return `<div class="rej" data-h="${i}">${dial(h)}<div>${h.n}× ${SABORES[h.sabor].n}</div><button class="sacar ${st === 'lista' && highlight === 'horno' ? 'hl' : ''}" data-h="${i}">${st === 'quemada' ? 'Tirar (quemadas)' : st === 'lista' ? '¡Sacar!' : 'Cocinándose…'}</button></div>`;
     }).join('');
+    if (UI12) html = ''; else
     html = `<h4>Horno</h4><p class="tip">Sacá la bandeja con la aguja en lo <b style="color:#6ad86a">verde</b>. En lo <b style="color:#e86a5a">rojo</b> se quema.</p><div class="rejs">${rej}</div><button id="meter" class="${S.placa.n && highlight === 'horno' ? 'hl' : ''}">Meter bandeja ${S.placa.n ? `(${S.placa.n}× ${SABORES[S.placa.sabor].n})` : '(vacía)'}</button>`;
   }
-  e.innerHTML = html + `<button id="volverEst">← Volver</button>`;
+  e.innerHTML = html + `<button id="volverEst">${UI12 ? '←' : '← Volver'}</button>`; if (UI12) { actualizarBarraAbajo(); drawRejillas(); }
   $('volverEst').onclick = (ev) => { ev.stopPropagation(); salirEstacion(); };
-  if (est === 'hornoV') {
+  if (est === 'hornoV' && !UI12) {
     $('meter').onclick = (ev) => { ev.stopPropagation(); meterBandeja(); };
     e.querySelectorAll('button.sacar').forEach((b) => b.onclick = (ev) => { ev.stopPropagation(); sacarBandeja(+b.dataset.h); });
   }
@@ -836,6 +886,7 @@ Object.keys(SABORES).forEach((k, i) => {
   [bw, rl, hit].forEach((o) => { o.userData.tipo = 'bowl'; o.userData.sabor = k; });
   const etq = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.045), M({ map: textTexture(30, 9, (c) => { c.fillStyle = '#efe6d2'; c.fillRect(0, 0, 30, 9); c.fillStyle = '#5a2a1a'; c.font = 'bold 6px monospace'; c.textAlign = 'center'; c.fillText(SABORES[k].n.split(' ')[0].toUpperCase().slice(0, 8), 15, 7); }) }));
   etq.position.set(0, 0.002, -0.1); etq.rotation.set(-Math.PI / 2, 0, Math.PI); etq.scale.setScalar(1.3); if (!UI11) g.add(etq);
+  if (UI12) g.visible = false;   /* los rellenos no están en la mesa: aparecen abajo y se agarran de ahí */
   bowls[k] = { g, rl };
 });
 function drawBowls() { for (const [k, b] of Object.entries(bowls)) { b.rl.visible = S.relleno[k] > 0; b.rl.scale.y = 0.4 + Math.min(1, S.relleno[k] / 4) * 0.6; } }
@@ -1020,7 +1071,7 @@ function dial(h) {
 }
 const agujaT = (h) => Math.min(h.quema + 6, sinQuemar ? Math.min(h.t, h.quema - 1) : h.t);   // en el tutorial la aguja no pasa a lo rojo
 const estadoH = (h) => (h.t >= h.quema && !sinQuemar ? 'quemada' : h.t >= h.ok ? 'lista' : 'cruda');
-function drawRejillas() { rejillas.forEach((g, i) => { const h = S.horno[i]; g.userData.placa.visible = !!h; if (h) llenarPlaca(g.userData.items, h.sabor, h.n, estadoH(h) === 'quemada' ? 2 : Math.min(1, agujaT(h) / h.ok)); }); }
+function drawRejillas() { if (UI12) barrasCoccion(); rejillas.forEach((g, i) => { const h = S.horno[i]; g.userData.placa.visible = !!h; if (h) llenarPlaca(g.userData.items, h.sabor, h.n, estadoH(h) === 'quemada' ? 2 : Math.min(1, agujaT(h) / h.ok)); }); }
 function meterBandeja() {
   if (!S.placa.n) return toast('La bandeja está vacía: armá empanadas en la mesada o sacá congeladas', 2600);
   if (S.horno.length >= 2) return toast('Las dos rejillas están ocupadas');
@@ -1041,6 +1092,7 @@ let agarre = null; const fantasma = new THREE.Group(); scene.add(fantasma);
 function rayDe(e) { const r = px.renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); }
 function pickEst(e, objs) { rayDe(e); return ray.intersectObjects(objs, true).find((h) => h.object.userData.tipo); }
 function tocarEstacion(e) {
+  if (UI12 && est === 'hornoV') { rayDe(e); const hit = ray.intersectObjects(rejillas, true)[0]; if (hit) { let o = hit.object; while (o && !rejillas.includes(o)) o = o.parent; const i = rejillas.indexOf(o); if (i >= 0) { if (S.horno[i]) sacarBandeja(i); else toast('Rejilla vacía'); return true; } } return false; }   /* sacar: tocar o arrastrar la bandeja del horno */
   if (est === 'heladeraV') { const h = pickEst(e, helItems.children); if (h) { tocarHeladera(h.object); return true; } }
   if (est === 'mesadaV') {
     if (UI11 && agarre) return true;   /* de a una cosa por vez */
@@ -1721,23 +1773,23 @@ async function tutorial() {
   await jefe('No tenemos nada hecho. Pedile que espere: las vas a hacer vos.', { vista: null, until: 'esperar', pista: 'Tocá "Que espere" en la tarjeta del pedido.' });
   await jefe('La cocina está atrás tuyo: date vuelta con la flecha de la derecha.', { vista: null, hl: 'toKitchen', until: 'view:cocina', pista: 'Tocá la flecha › de la derecha.' });
   await jefe('Para la de cebolla falta relleno. Abrí la heladera.', { vista: null, hl: 'freezer', until: 'open:freezer', pista: 'Tocá el botón "Heladera".' });
-  await jefe('Tocá la bolsita de cebolla (la amarilla clarita): va al bowl de la mesada.', { vista: null, until: 'bolsa:cebolla', pista: 'Tocá la bolsita del medio, la de cebolla.' });
-  await jefe('Ahora volvé y andá a la mesada.', { vista: null, hl: 'mesada', until: 'open:mesada', pista: 'Tocá "← Volver" y después "Mesada".' });
+  await jefe('Tocá la bolsita de cebolla (la amarilla clarita): queda guardada para la mesada.', { vista: null, until: 'bolsa:cebolla', pista: 'Tocá la bolsita del medio, la de cebolla.' });
+  await jefe('Ahora volvé y andá a la mesada.', { vista: null, hl: 'mesada', until: 'open:mesada', pista: 'Tocá la flecha ← y después "Mesada".' });
   await jefe('Agarrá una tapa de la pila y llevala a la tabla…', { vista: null, until: 'tapa', pista: 'Tocá (o arrastrá) la pila de tapas de la izquierda.' });
-  await jefe('…ponele relleno de cebolla del bowl…', { vista: null, until: 'relleno:cebolla', pista: 'Tocá (o arrastrá) el bowl que dice CEBOLLA.' });
+  await jefe('…ponele relleno de cebolla, que lo agarrás de abajo…', { vista: null, until: 'relleno:cebolla', pista: 'Arrastrá el relleno de cebolla (el amarillo clarito de abajo) hasta la tapa.' });
   await jefe('…y hacé el repulgue: pasá el dedo en zigzag por el borde.', { vista: null, until: 'armada', pista: 'Arrastrá el dedo cruzando la línea del borde, arriba y abajo, de punta a punta.' });
-  await jefe('Va a la bandeja de metal. Cada bandeja es de UN sabor, hasta 5. Hacé una más de cebolla, que Erica siempre pide.', { vista: null, until: 'armada', pista: 'Tapa → bowl de cebolla → zigzag por el borde.' });
-  await jefe('Ahora meté la bandeja al horno. Mirá el reloj: sacala en lo verde; en lo rojo se queman.', { vista: null, hl: 'horno', until: 'horno:meter', pista: 'Tocá "← Volver", después "Horno" y "Meter bandeja".' });
+  await jefe('Va a la bandeja de metal. Cada bandeja es de UN sabor, hasta 5. Hacé una más de cebolla, que Erica siempre pide.', { vista: null, until: 'armada', pista: 'Tapa → relleno de cebolla → zigzag por el borde.' });
+  await jefe('Ahora meté la bandeja al horno. Mirá la barrita de arriba: sacala cuando esté en verde; en rojo se queman.', { vista: null, hl: 'horno', until: 'horno:meter', pista: 'Tocá la flecha ←, después "Horno", y arrastrá (o tocá) la bandeja de abajo.' });
   closePanel();
   await jefe('Mientras se cocina, en la heladera hay empanadas congeladas para otra bandeja. Sacá una de jamón y queso.', { vista: null, hl: 'freezer', until: 'freezer:jyq', pista: 'Volvé, abrí la Heladera y tocá una caja congelada de arriba (la de borde dorado: jamón y queso).' });
   await jefe('Otra más, así llenamos la vitrina.', { vista: null, until: 'freezer:jyq', pista: 'Tocá otra caja de jamón y queso.' });
   closePanel();
-  await jefe('Las congeladas se recalientan más rápido. Meté esa bandeja en la otra rejilla.', { vista: null, hl: 'horno', until: 'horno:meter', pista: 'Volvé, tocá "Horno" y "Meter bandeja".' });
+  await jefe('Las congeladas se recalientan más rápido. Meté esa bandeja en la otra rejilla.', { vista: null, hl: 'horno', until: 'horno:meter', pista: 'Volvé, tocá "Horno" y arrastrá (o tocá) la bandeja de abajo.' });
   closePanel();
   await jefe('El cliente también pidió una cola: sacala de la heladera de bebidas.', { vista: null, hl: 'heladera', until: 'tray:cola', pista: 'Tocá "Bebidas" y después "Cola".' });
   closePanel();
   // las dos bandejas (cebolla y jamón y queso) salen antes de terminar el tutorial: si no, la de congeladas se quemaba apenas se apagaba la protección del horno
-  if (!S.vitrina.cebolla || S.horno.length) await jefe('Fijate el horno: sacá las que estén doradas. Van directo a la vitrina.', { vista: null, hl: 'horno', until: 'horno:sacar', pista: 'Andá al Horno y tocá "¡Sacar!" en las dos bandejas: la de cebolla y la de jamón y queso.', cond: () => S.vitrina.cebolla >= 2 && !S.horno.length });
+  if (!S.vitrina.cebolla || S.horno.length) await jefe('Fijate el horno: sacá las que estén doradas. Van directo a la vitrina.', { vista: null, hl: 'horno', until: 'horno:sacar', pista: 'Andá al Horno y tocá cada bandeja para sacarla: la de cebolla y la de jamón y queso.', cond: () => S.vitrina.cebolla >= 2 && !S.horno.length });
   closePanel();
   await jefe('Ahora date vuelta a la ventanilla.', { vista: null, hl: 'toWindow', until: 'view:ventana', pista: 'Tocá la flecha ‹ de la izquierda.' });
   await jefe('Poné las dos de cebolla en la bandeja del mostrador y tocá "Entregar".', { vista: null, hl: 'vitrina', until: 'entregar', pista: 'Tocá dos veces las empanadas de cebolla de la vitrina y después "Entregar" arriba a la izquierda.' });
