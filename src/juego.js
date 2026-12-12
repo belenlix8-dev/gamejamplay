@@ -71,6 +71,7 @@ const RETOQUE7 = true;
 // Retoque 8 (rama prueba-horno-meshy-7): el frente del horno usa la textura pixelada de la referencia sobre la geometría de horno_meshy6 (horno_meshy7). Con false vuelve el retoque 7.
 const RETOQUE8 = true;
 const VIS9 = true;
+const UI13 = true;   // rama prueba-cocina-ui-4: sector lateral (flecha ‹ desde la ventanilla) con la heladera de gaseosas y la compu; lámpara nueva también en la ventanilla (false = como ui-3)
 const UI12 = true;   // rama prueba-cocina-ui-3: rellenos solo al agarrarlos, horno con bandeja abajo y barras de cocción, botón volver = flecha, sin bandeja naranja ni cuadro en el mostrador (false = como ui-2)
 const VIS9G = true;   // tanda 7: mostrador más cerca, heladera hasta el borde derecho, mesada más corta y gris, lámpara más baja y ancha (false = tanda 6)
 const UI11 = true;   // rama prueba-cocina-ui-2: sin cuadro de texto de las estaciones (lo explica Sergio), textos más chicos, chat del cliente que se cierra solo, relleno de a uno y con aviso (false = como la rama ui-1)
@@ -243,7 +244,7 @@ zocalo(6, -3.88, 3, Math.PI / 2); zocalo(6, 4.38, 3, -Math.PI / 2);     // costa
   const mantel = tt(16, 16, (g) => { for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = (x + y) % 2 ? '#e8dcc8' : '#9a2a22'; g.fillRect(x * 4, y * 4, 4, 4); }
     g.fillStyle = 'rgba(160,60,50,.5)'; for (let i = 0; i < 4; i++) { g.fillRect(i * 4, 0, 4, 16); } });
   mantel.wrapS = mantel.wrapT = THREE.RepeatWrapping; mantel.repeat.set(3, 3);
-  const mx = -3.25, mz = 4.15;
+  const mx = -3.25, mz = UI13 ? 1.2 : 4.15;   /* UI13: la mesa se corre para dejar libre el costado izquierdo (heladera de gaseosas y compu) */
   box(1.0, 0.04, 0.9, M({ map: mantel }), mx, 0.78, mz);
   [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([a, b]) => { const c = box(a ? 0.02 : 1.0, 0.28, b ? 0.02 : 0.9, M({ map: mantel }), mx + a * 0.5, 0.64, mz + b * 0.45); });
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => box(0.05, 0.76, 0.05, psx(PSX.madera_oscura, 0.2, 1, '#5a4030'), mx + a * 0.42, 0.38, mz + b * 0.38));
@@ -410,7 +411,9 @@ const inLight = new THREE.PointLight('#ffd0a0', 0.7, 8, 1.6); inLight.position.s
 // lámpara colgante sobre la ventanilla (pantalla de chapa, foco amarillento)
 { const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.55, 4), M({ color: '#1a1a1a' })); cable.position.set(0, 3.45, 0.75); cable.scale.y = 1.9; scene.add(cable);
   const pant = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.26, 10, 1, true), M({ color: '#3a3430', side: THREE.DoubleSide, metalness: 0.3 })); pant.position.set(0, 2.92, 0.75); scene.add(pant);
-  const foco = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), glow(VIS9 ? '#ffcf90' : '#ffe2a0')); foco.position.set(0, 2.8, 0.75); scene.add(foco); }
+  const foco = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), glow(VIS9 ? '#ffcf90' : '#ffe2a0')); foco.position.set(0, 2.8, 0.75); scene.add(foco);
+  if (UI13 && LAMP_NUEVA) { pant.visible = false; foco.visible = false; cable.scale.y = 1.2; cable.position.y = 3.55;
+    prop(scene, 'lampara_nueva', { x: 0, y: 2.8 - 0.09, z: 0.75, s: 0.40, onload: (m) => m.traverse((o) => { if (o.isMesh) { const mp = o.material.map, em = o.material.emissiveMap; [mp, em].forEach((t) => { if (t) { t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; } }); o.material = M({ map: mp, emissive: '#ffffff', emissiveMap: em, emissiveIntensity: 1.0, side: THREE.DoubleSide }); } }) }); } }
 const lampara = new THREE.SpotLight(RETOQUE3 ? '#ffe0c0' : RECON2 ? '#ffd6aa' : '#ffb25a', 17, 6, 0.7, 0.55, 1.6); lampara.position.set(0, 2.78, 0.75); lampara.target.position.set(0, 1.0, 1.0); scene.add(lampara, lampara.target);
 const luzMostrador = new THREE.PointLight(RETOQUE3 ? '#ffdcb8' : RECON2 ? '#ffd0a0' : '#ffa850', RECON2 ? 5.2 : 6.5, 2.6, 2); luzMostrador.position.set(0, 1.75, 1.7); scene.add(luzMostrador);   // charco de luz cálida sobre el mostrador
 [-2, 2].forEach((x) => add(new THREE.Mesh(new THREE.CircleGeometry(0.12, 8), glow('#fff4dc')), x, 3.89, 1.5).rotation.x = Math.PI / 2);
@@ -482,7 +485,7 @@ const ZK = 5.55;                                                    // frente de
 const COCINA_NUEVA = true;
 box(0.2, 4, 6.2, azul(6.2, 4), 4.5, 2, 3);                                  // pared que cierra el local a la derecha
 // heladera de bebidas con puerta de vidrio: latitas y botellas
-const hb = new THREE.Group(); hb.visible = !HEL_REF; hb.position.set(RECON ? -3.25 : -3.08, 0, ZK + 0.3); scene.add(hb);   // con RECON se corre 17 cm: la heladera grande es más ancha
+const hb = new THREE.Group(); hb.visible = UI13 ? true : !HEL_REF; hb.position.set(RECON ? -3.25 : -3.08, 0, ZK + 0.3); if (UI13) { hb.position.set(-3.5, 0, 5.4); hb.rotation.y = -Math.PI / 2; } scene.add(hb);   // con RECON se corre 17 cm: la heladera grande es más ancha
 const hbBody = M({ color: '#948e84', metalness: 0.4, roughness: 0.55 });   // acero, como la heladera de al lado
 [[1.15, 0.12, 0.75, 0, 0.06], [1.15, 0.25, 0.75, 0, 2.08], [0.07, 2.2, 0.75, -0.54, 1.1], [0.07, 2.2, 0.75, 0.54, 1.1], [1.15, 2.2, 0.05, 0, 1.1, 0.35]].forEach(([w, h, d, x, y, z = 0]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), hbBody); m.position.set(x, y, z); hb.add(m); });
 const hbIn = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.9), M({ color: '#b8ccd0', emissive: '#90b8c4', emissiveIntensity: 0.42 })); hbIn.position.set(0, 1.1, 0.3); hbIn.rotation.y = Math.PI; hb.add(hbIn);
@@ -492,7 +495,7 @@ const manija = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.6, 0.05), M({ color:
 const cartelHel = textTexture(40, 8, (g) => { g.fillStyle = COCINA_NUEVA ? '#7a2a1a' : '#2a6ab0'; g.fillRect(0, 0, 40, 8); g.fillStyle = '#fff'; g.font = 'bold 7px monospace'; g.textAlign = 'center'; g.fillText('BEBIDAS', 20, 7); });
 const ch = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.2), M({ map: cartelHel, emissive: '#ffffff', emissiveMap: cartelHel, emissiveIntensity: 0.5 })); ch.position.set(0, 2.08, -0.38); ch.rotation.y = Math.PI; hb.add(ch);
 const hbLuz = new THREE.PointLight('#c8e4f0', 2.4, 2.2, 1.5);   // la heladera de bebidas se distingue por su luz fría hbLuz.position.set(-3.08, 1.2, ZK - 0.3); scene.add(hbLuz);
-const latas = new THREE.Group(); latas.visible = !HEL_REF; scene.add(latas);
+const latas = new THREE.Group(); latas.visible = UI13 ? true : !HEL_REF; (UI13 ? hb : scene).add(latas);
 // prueba fachada-tripo: botella retornable (una geometría, un material por bebida); se llena cuando carga el modelo
 let botellaGeo = null;
 const MAT_BOTELLA = {
@@ -511,7 +514,7 @@ function drawLatas() {   // cada fila es una bebida: botellas (agua, cerveza) o 
       if (botella && botellaGeo) g.add(new THREE.Mesh(botellaGeo, MAT_BOTELLA[k]));   // prueba: botella retornable de Tripo
       else if (botella) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.22, 8), mat); c.position.y = 0.11; g.add(c); const cu = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.045, 0.09, 6), mat); cu.position.y = 0.26; g.add(cu); }
       else { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.15, 8), mat); c.position.y = 0.075; g.add(c); const tapa = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.01, 8), M({ color: '#c8c8c8' })); tapa.position.y = 0.155; g.add(tapa); }
-      g.position.set((RECON ? -3.63 : -3.46) + i * 0.18, 0.37 + (4 - fila) * 0.36, ZK + 0.12); latas.add(g);
+      if (UI13) g.position.set(-0.38 + i * 0.18, 0.37 + (4 - fila) * 0.36, -0.18); else g.position.set((RECON ? -3.63 : -3.46) + i * 0.18, 0.37 + (4 - fila) * 0.36, ZK + 0.12); latas.add(g);
     }
   });
 }
@@ -620,9 +623,21 @@ if (RECON2) {   // techo bajo de tablas, solo sobre la cocina (el salón conserv
   const cano = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.62, 8), M({ color: '#3a3632', metalness: 0.4, roughness: 0.6 })); cano.position.set(HX, 2.31, 5.72); if (!HORNO_MESHY) scene.add(cano);   // caño de la chimenea hasta el techo
 }
 // compu para pedir mercadería
+if (UI13) {   // sector lateral: pared izquierda, la compu mira hacia +x
+  const zc = 3.9, xc = -3.5;
+  prop(scene, 'mesa_trabajo', { x: xc, z: zc, h: 0.95, l: 1.0, ry: Math.PI / 2 });
+  { const mx0 = xc - 0.2;   // monitor armado en código (el GLB no se veía contra el zócalo oscuro)
+    box(0.06, 0.34, 0.5, M({ color: '#6a6e72' }), mx0, 1.25, zc); box(0.16, 0.02, 0.2, M({ color: '#5a5e62' }), mx0, 0.96, zc); box(0.03, 0.12, 0.05, M({ color: '#5a5e62' }), mx0, 1.02, zc);
+    const pant = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.27), glow('#7ac0e0')); pant.position.set(mx0 + 0.035, 1.25, zc); pant.rotation.y = Math.PI / 2; scene.add(pant); }
+  prop(scene, 'teclado', { x: xc + 0.12, y: 0.95, z: zc, l: 0.42, ry: Math.PI / 2 });
+  const lM = new THREE.PointLight('#9fd8ff', 0.8, 1.2, 2); lM.position.set(-3.2, 1.2, zc); scene.add(lM);   // resplandor de la pantalla
+  const lL = new THREE.PointLight('#ffd9b0', 2.6, 6, 1.4); lL.position.set(-2.6, 2.3, 4.6); scene.add(lL);
+  const lF = new THREE.PointLight('#c8e4f0', 1.6, 2.4, 1.5); lF.position.set(-3.0, 1.5, 5.4); scene.add(lF);
+} else {
 prop(scene, 'mesa_trabajo', { x: 3.75, z: ZK + 0.3, h: 0.95, l: 1.0, ry: Math.PI });
 prop(scene, 'monitor', { x: 3.75, y: 0.95, z: ZK + 0.35, h: 0.42, ry: Math.PI });
 prop(scene, 'teclado', { x: 3.75, y: 0.95, z: ZK + 0.05, l: 0.42, ry: Math.PI });
+}
 const kLight = new THREE.PointLight(RETOQUE3 ? '#ffe6cc' : RECON2 ? '#ffdcb8' : '#ffcc96', VIS9F ? 2.0 : RETOQUE3 ? 2.8 : RECON2 ? 3.2 : 3.9, 8, 1.3); kLight.position.set(0.4, RECON2 ? 2.4 : 3.5, 4.3); scene.add(kLight);
 if (VIS9) { [[-1.6, 2.0, 4.3, VIS9B ? 0.6 : 1.1], [2.9, 2.0, 4.3, VIS9B ? 0.5 : 0.9]].forEach(([x, y, z, i]) => { const f = new THREE.PointLight('#d89458', i, 6, 1.4); f.position.set(x, y, z); scene.add(f); }); }   // luz de relleno cálida: levanta las zonas negras de los costados
 
@@ -641,6 +656,7 @@ const VIEWS = {
   calle: { pos: v3(0, 2.0, -2.5), look: v3(0, 3.5, -16), vel: 3 },   // (solo para probar)
   frente: { pos: v3(1, 2.2, -12), look: v3(1, 4.5, 0), vel: 3 },   // (solo para probar)
   ventana: RECON ? { pos: v3(UI12 ? 0.3 : 0, UI12 ? 1.85 : 1.95, VIS9G ? (UI12 ? 3.2 : 3.65) : 4.15), look: v3(UI12 ? 0.35 : 0.05, UI12 ? 1.38 : 1.5, -0.6), fov: VIS9G ? 50 : 52 } : { pos: v3(0, 2.25, 3.55), look: v3(0, 1.5, -0.6), fov: 53 },   // con RECON: más atrás y más baja, se ve la mesada entera        // de cerca: la ventanilla, la lámpara y la vitrina llenan la pantalla
+  lateral: { pos: v3(-1.3, 1.8, 2.3), look: v3(-3.7, 0.95, 4.5), fov: 56, vel: 3 },
   jefe: { pos: v3(-0.4, 2.2, 4.6), look: v3(-3.0, 1.9, 2.5), vel: 1.2 },
   cocina: RECON2 ? { pos: v3(0.05, 1.45, 1.75), look: v3(0.05, 1.08, 5.5), fov: 50 } : RECON ? { pos: v3(0.3, 1.6, 1.75), look: v3(0.3, 1.3, 6.0), fov: 54 } : { pos: v3(0.4, 2.45, 0.45), look: v3(0.4, 1.2, 6.0) },   // con RECON: de frente y más cerca, como la referencia
   mirar: { pos: v3(0.5, 2.05, 1.4), look: v3(-1.5, 1.3, -8), fov: 55, vel: 1.6 },   // noche 2: mirar la calle por la ventanilla
@@ -652,7 +668,7 @@ let view = 'afuera';
 const camPos = VIEWS.afuera.pos.clone();
 const dirDe = (V) => { const d = V.look.clone().sub(V.pos); return { yaw: Math.atan2(d.x, d.z), pitch: Math.atan2(d.y, Math.hypot(d.x, d.z)) }; };
 let camYaw = dirDe(VIEWS.afuera).yaw, camPitch = dirDe(VIEWS.afuera).pitch;
-function goView(v) { view = v; if (VIS9F) { mesa3d.visible = (v === 'mesadaV'); placa3d.visible = UI12 ? false : (v === 'mesadaV'); } $('ticket').classList.toggle('mini', v !== 'ventana'); $('ticket').classList.toggle('arriba', v === 'ventana' && MOSTRADOR_NUEVO && DISPO === 'referencia');   /* la tarjeta sube: abajo a la derecha está la vitrina */ $('talk').classList.toggle('alto', v === 'cocina'); /* en la cocina el diálogo va arriba: abajo está el piso con las manchas */ if (v !== 'ventana' && !onNext && $('talk').style.display === 'block') cerrarTalk(); emit('view:' + v); refreshHot(); }
+function goView(v) { view = v; if (UI13 && typeof sergio !== 'undefined') sergio.group.visible = (v !== 'lateral'); if (VIS9F) { mesa3d.visible = (v === 'mesadaV'); placa3d.visible = UI12 ? false : (v === 'mesadaV'); } $('ticket').classList.toggle('mini', v !== 'ventana'); $('ticket').classList.toggle('arriba', v === 'ventana' && MOSTRADOR_NUEVO && DISPO === 'referencia');   /* la tarjeta sube: abajo a la derecha está la vitrina */ $('talk').classList.toggle('alto', v === 'cocina'); /* en la cocina el diálogo va arriba: abajo está el piso con las manchas */ if (v !== 'ventana' && !onNext && $('talk').style.display === 'block') cerrarTalk(); emit('view:' + v); refreshHot(); }
 
 // ================== interfaz ==================
 const $ = (id) => document.getElementById(id);
@@ -674,10 +690,10 @@ function addTray(k) { S.bandeja[k] = (S.bandeja[k] || 0) + 1; updateTray(); setT
 
 // --- puntos tocables sobre la escena ---
 const HOTS = {
-  heladera: { view: 'cocina', at: v3(-3.0, 1.5, ZK - 0.1), label: 'Bebidas', open: () => openHeladera() },
+  heladera: { view: UI13 ? 'lateral' : 'cocina', at: UI13 ? v3(-3.4, 1.55, 5.4) : v3(-3.0, 1.5, ZK - 0.1), label: 'Bebidas', open: () => openHeladera() },
   horno: { view: 'cocina', at: v3(HX, 1.6, ZK - 0.4), label: 'Horno', open: () => estacion('hornoV') },
   mesada: { view: 'cocina', at: v3(0.15, 1.3, ZK - 0.1), label: 'Mesada', open: () => estacion('mesadaV') },
-  compu: { view: 'cocina', at: v3(3.75, 1.7, ZK), label: 'Compu', open: () => openCompu() },
+  compu: { view: UI13 ? 'lateral' : 'cocina', at: UI13 ? v3(-3.4, 1.5, 3.9) : v3(3.75, 1.7, ZK), label: 'Compu', open: () => openCompu() },
   freezer: { view: 'cocina', at: v3(HELX, 1.7, ZK - 0.35), label: 'Heladera', open: () => estacion('heladeraV') },
 };
 let highlight = null;
@@ -689,8 +705,8 @@ for (const [id, h] of Object.entries(HOTS)) {
 }
 function refreshHot() {
   for (const [id, h] of Object.entries(HOTS)) { hotEls[id].style.display = h.view === view && !panelOpen ? '' : 'none'; hotEls[id].classList.toggle('hl', highlight === id); }
-  $('toKitchen').style.display = view === 'ventana' && !panelOpen ? '' : 'none';
-  $('toWindow').style.display = view === 'cocina' && !panelOpen ? '' : 'none';
+  $('toKitchen').style.display = (view === 'ventana' || (UI13 && view === 'lateral')) && !panelOpen ? '' : 'none';
+  $('toWindow').style.display = (view === 'cocina' || (UI13 && view === 'ventana')) && !panelOpen ? '' : 'none';
   $('toKitchen').classList.toggle('hl', highlight === 'toKitchen');
   $('toWindow').classList.toggle('hl', highlight === 'toWindow');
   $('deliver').classList.toggle('hl', highlight === 'deliver');
@@ -700,8 +716,8 @@ function refreshHot() {
   hotEls.horno.textContent = 'Horno' + (S.horno.length ? ` (${listos}/${S.horno.length})` : '');
 }
 if (UI10) { $('toKitchen').textContent = '›'; $('toWindow').textContent = '‹'; }
-$('toKitchen').onclick = () => { if (locked && highlight !== 'toKitchen') return toast('Primero escuchá a Sergio'); goView('cocina'); };
-$('toWindow').onclick = () => { if (locked && highlight !== 'toWindow') return toast('Primero escuchá a Sergio'); goView('ventana'); };
+$('toKitchen').onclick = () => { if (locked && highlight !== 'toKitchen') return toast('Primero escuchá a Sergio'); goView(UI13 && view === 'lateral' ? 'ventana' : 'cocina'); };
+$('toWindow').onclick = () => { if (locked && highlight !== 'toWindow') return toast('Primero escuchá a Sergio'); goView(UI13 && view === 'ventana' ? 'lateral' : 'ventana'); };
 
 // --- tocar o arrastrar una empanada de la vitrina a la bandeja ---
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -1786,16 +1802,23 @@ async function tutorial() {
   closePanel();
   await jefe('Las congeladas se recalientan más rápido. Meté esa bandeja en la otra rejilla.', { vista: null, hl: 'horno', until: 'horno:meter', pista: 'Volvé, tocá "Horno" y arrastrá (o tocá) la bandeja de abajo.' });
   closePanel();
-  await jefe('El cliente también pidió una cola: sacala de la heladera de bebidas.', { vista: null, hl: 'heladera', until: 'tray:cola', pista: 'Tocá "Bebidas" y después "Cola".' });
-  closePanel();
+  if (!UI13) { await jefe('El cliente también pidió una cola: sacala de la heladera de bebidas.', { vista: null, hl: 'heladera', until: 'tray:cola', pista: 'Tocá "Bebidas" y después "Cola".' });
+  closePanel(); }
   // las dos bandejas (cebolla y jamón y queso) salen antes de terminar el tutorial: si no, la de congeladas se quemaba apenas se apagaba la protección del horno
   if (!S.vitrina.cebolla || S.horno.length) await jefe('Fijate el horno: sacá las que estén doradas. Van directo a la vitrina.', { vista: null, hl: 'horno', until: 'horno:sacar', pista: 'Andá al Horno y tocá cada bandeja para sacarla: la de cebolla y la de jamón y queso.', cond: () => S.vitrina.cebolla >= 2 && !S.horno.length });
   closePanel();
+  if (UI13) {
+    await jefe('Ahora a la ventanilla. Las gaseosas y la compu están en un costado: de la ventanilla, la flecha de la izquierda.', { vista: null, hl: 'toWindow', until: 'view:ventana', pista: 'Tocá la flecha ‹ de la izquierda.' });
+    await jefe('Tocá otra vez la flecha ‹ de la izquierda para ir al costado.', { vista: null, hl: 'toWindow', until: 'view:lateral', pista: 'Tocá la flecha ‹.' });
+    await jefe('El cliente también pidió una cola: sacala de la heladera de gaseosas. Más tarde, en la compu, pedís mercadería.', { vista: null, hl: 'heladera', until: 'tray:cola', pista: 'Tocá "Bebidas" y después "Cola".' });
+    closePanel();
+    await jefe('Volvé a la ventanilla con la flecha › de la derecha.', { vista: null, hl: 'toKitchen', until: 'view:ventana', pista: 'Tocá la flecha ›.' });
+  } else
   await jefe('Ahora date vuelta a la ventanilla.', { vista: null, hl: 'toWindow', until: 'view:ventana', pista: 'Tocá la flecha ‹ de la izquierda.' });
   await jefe('Poné las dos de cebolla en la bandeja del mostrador y tocá "Entregar".', { vista: null, hl: 'vitrina', until: 'entregar', pista: 'Tocá dos veces las empanadas de cebolla de la vitrina y después "Entregar" arriba a la izquierda.' });
   await jefe('Ahora cobrale: tocá la plata y va a la caja.', { vista: null, until: 'cobrar', pista: 'Tocá el botón verde con la plata.' });
   await jefe('¡Muy bien! Al final de la noche se paga el alquiler del local y tu pieza del hotel con lo que hiciste. Si no te alcanza… repetís la noche.', { vista: 'jefe' });
-  await jefe('Entre cliente y cliente vas a tener un rato: aprovechá para hornear y limpiar las manchas del piso (tocalas). En la compu pedís mercadería. Te dejo solo. Suerte.', { vista: 'jefe' });
+  await jefe('Entre cliente y cliente vas a tener un rato: aprovechá para hornear y limpiar las manchas del piso (tocalas). En la compu del costado izquierdo pedís mercadería. Te dejo solo. Suerte.', { vista: 'jefe' });
   $('plata').style.display = 'block';
   locked = false; sinQuemar = false; highlight = null; goView('ventana');
   setTimeout(() => { if (!cliente) nuevoCliente(); }, 2500);
