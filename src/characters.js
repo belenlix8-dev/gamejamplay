@@ -297,3 +297,22 @@ CHARACTERS.push({
     eyes: [-1, 1].map((sx) => ({ x: sx * 0.065, y: 0.471, z: 0.244, r: 0.022 })),
   }),
 });
+
+// Modelos de Tripo con textura (los trajo Belen): reducidos a ~12000 caras con el color de la textura pasado a los vértices (tools/texturas_a_vertices.py).
+CHARACTERS.push({
+  id: 'oso-pomelo',
+  titulo: 'Sergio (oso Pomelo)',
+  nombre: 'Sergio',
+  especie: 'Oso — modelo de Tripo con textura',
+  descripcion: 'Dueño de la casa de empanadas. Modelo de Tripo reducido; el color sale de su textura.',
+  build: () => buildModel({ url: '../models/oso_pomelo.glb.js', height: 2.3, rig: { armU: 0.2 }, eyes: [] }),
+});
+
+CHARACTERS.push({
+  id: 'gata-hotel',
+  titulo: 'Dueña del hotel (gata)',
+  nombre: 'Dueña del hotel',
+  especie: 'Gata — modelo de Tripo con textura',
+  descripcion: 'Dueña del hotel. Modelo de Tripo reducido; el color sale de su textura.',
+  build: () => buildModel({ url: '../models/duena_hotel_gata.glb.js', height: 2.0, eyes: [] }),
+});

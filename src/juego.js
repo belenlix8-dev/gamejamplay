@@ -643,7 +643,8 @@ if (VIS9) { [[-1.6, 2.0, 4.3, VIS9B ? 0.6 : 1.1], [2.9, 2.0, 4.3, VIS9B ? 0.5 : 
 
 // --- Sergio, el dueño ---
 const byId = Object.fromEntries(CHARACTERS.map((c) => [c.id, c]));
-const sergio = byId['oso-ia'].build();
+const SERGIO_POMELO = true;   // rama prueba-personajes-nuevos: Sergio es el oso Pomelo de Tripo con textura (false = el oso anterior)
+const sergio = byId[SERGIO_POMELO ? 'oso-pomelo' : 'oso-ia'].build();
 sergio.group.position.set(-3.0, 0, 2.6); sergio.group.rotation.y = 0.9; scene.add(sergio.group);
 
 scene.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
