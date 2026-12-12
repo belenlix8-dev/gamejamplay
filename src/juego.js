@@ -71,6 +71,17 @@ const RETOQUE7 = true;
 // Retoque 8 (rama prueba-horno-meshy-7): el frente del horno usa la textura pixelada de la referencia sobre la geometría de horno_meshy6 (horno_meshy7). Con false vuelve el retoque 7.
 const RETOQUE8 = true;
 const VIS9 = true;
+const UI10 = true;   // rama prueba-cocina-ui-1: flechas a los costados, sin rótulos sobre los objetos, sin cuadro de pedido (se repite tocando al cliente), chat de Sergio abajo (false = interfaz de antes)
+if (UI10) { const st = document.createElement('style'); st.textContent = `
+  #emp { display: none !important; }
+  #ticket { display: none !important; }
+  .hot:not(.hl) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; color: transparent !important; text-shadow: none !important; }
+  .hot:not(.hl)::before { display: none !important; }
+  .arrow { top: 50% !important; bottom: auto !important; transform: translateY(-50%); font-size: 2.2em !important; padding: .05em .4em .15em !important; line-height: 1; background: rgba(20,12,8,.55) !important; }
+  #toKitchen { right: 1% !important; left: auto !important; } #toWindow { left: 1% !important; right: auto !important; }
+  #sergio { left: 15.5% !important; right: 15.5% !important; top: auto !important; bottom: 3% !important; min-height: 13%; padding: .42em 1.1em .5em !important; font-size: 1.26em !important; line-height: 1.06 !important; }
+  #sergio .who { font-size: .95em !important; letter-spacing: .05em !important; }
+  #sergio #sline { font-size: 1em !important; color: var(--crema); }`; document.head.appendChild(st); }
 const VIS9F = true;   // tanda 6: luz de la lámpara más baja, piso más oscuro, mesada vacía salvo en la vista de trabajo (false = tanda 5)
 const VIS9E = true;   // tanda 5: mesada 5 cm más baja (MY), lámpara 12 cm más baja, heladera 7 % más ancha. false = tanda 4
 const VIS9D = true;   // tanda 4: proporciones medidas contra la referencia (horno 1,04, mesada −8 % de ancho, repisa +17 % de largo). false = tanda 3
@@ -670,6 +681,7 @@ function refreshHot() {
   const listos = S.horno.filter((h) => estadoH(h) === 'lista').length;
   hotEls.horno.textContent = 'Horno' + (S.horno.length ? ` (${listos}/${S.horno.length})` : '');
 }
+if (UI10) { $('toKitchen').textContent = '›'; $('toWindow').textContent = '‹'; }
 $('toKitchen').onclick = () => { if (locked && highlight !== 'toKitchen') return toast('Primero escuchá a Sergio'); goView('cocina'); };
 $('toWindow').onclick = () => { if (locked && highlight !== 'toWindow') return toast('Primero escuchá a Sergio'); goView('ventana'); };
 
@@ -687,6 +699,7 @@ px.renderer.domElement.addEventListener('pointerdown', (e) => {
   if (limpiar(e)) return;
   if (view !== 'ventana' || panelOpen) return;
   const h = pickVitrina(e);
+  if (UI10 && !h && cliente && cliente.estado === 'ventana' && cliente.preguntado && $('talk').style.display !== 'block') { const r = px.renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); if (ray.intersectObject(cliente.inst.group, true).length) return mostrarTicket(); }   /* tocar al cliente: repite el pedido */
   if (h && apagon && !vela) return openVitrinaOscura();   // noche 5: a oscuras, por el repulgue
   if (!h) { const r = px.renderer.domElement.getBoundingClientRect(); if ((e.clientY - r.top) / r.height > 0.62) toast(Object.values(S.vitrina).some(Boolean) ? 'Tocá una empanada' : 'La vitrina está vacía: andá a la cocina'); return; }
   let obj = h.object; while (obj.parent !== vitrinaGroup) obj = obj.parent;
@@ -1157,6 +1170,7 @@ function mostrarTicket() {
   if (!cliente || cliente.estado !== 'ventana') return;
   if ($('talk').style.display === 'block') { cliente.ticketPend = true; return; }   // un solo panel por vez: espera a que termine la charla
   cliente.ticketPend = false;
+  if (UI10) { const lista = Object.entries(cliente.pedido).map(([k, n]) => `${n} de ${nombre(k)}`).join(' y '); return decir(cliente.d.nombre, lista ? `Quiero ${lista}.` : '…', opcionesCliente(), null, 7000); }
   $('ticket').style.display = 'block';
   $('ticketList').innerHTML = Object.entries(cliente.pedido).map(([k, n]) => `<div class="it"><span class="q">${n}×</span> ${nombre(k)}</div>`).join('');
   const ops = $('ticketOps'); ops.innerHTML = '';
@@ -1689,7 +1703,7 @@ async function tutorial() {
   nuevoCliente();
   await esperar('pedido');                                                     // mientras el cliente habla, Sergio no aparece
   await jefe('No tenemos nada hecho. Pedile que espere: las vas a hacer vos.', { vista: null, until: 'esperar', pista: 'Tocá "Que espere" en la tarjeta del pedido.' });
-  await jefe('La cocina está atrás tuyo: date vuelta con el botón de la derecha.', { vista: null, hl: 'toKitchen', until: 'view:cocina', pista: 'Tocá el botón ↻ de la derecha.' });
+  await jefe('La cocina está atrás tuyo: date vuelta con la flecha de la derecha.', { vista: null, hl: 'toKitchen', until: 'view:cocina', pista: 'Tocá la flecha › de la derecha.' });
   await jefe('Para la de cebolla falta relleno. Abrí la heladera.', { vista: null, hl: 'freezer', until: 'open:freezer', pista: 'Tocá el botón "Heladera".' });
   await jefe('Tocá la bolsita de cebolla (la amarilla clarita): va al bowl de la mesada.', { vista: null, until: 'bolsa:cebolla', pista: 'Tocá la bolsita del medio, la de cebolla.' });
   await jefe('Ahora volvé y andá a la mesada.', { vista: null, hl: 'mesada', until: 'open:mesada', pista: 'Tocá "← Volver" y después "Mesada".' });
@@ -1709,7 +1723,7 @@ async function tutorial() {
   // las dos bandejas (cebolla y jamón y queso) salen antes de terminar el tutorial: si no, la de congeladas se quemaba apenas se apagaba la protección del horno
   if (!S.vitrina.cebolla || S.horno.length) await jefe('Fijate el horno: sacá las que estén doradas. Van directo a la vitrina.', { vista: null, hl: 'horno', until: 'horno:sacar', pista: 'Andá al Horno y tocá "¡Sacar!" en las dos bandejas: la de cebolla y la de jamón y queso.', cond: () => S.vitrina.cebolla >= 2 && !S.horno.length });
   closePanel();
-  await jefe('Ahora date vuelta a la ventanilla.', { vista: null, hl: 'toWindow', until: 'view:ventana', pista: 'Tocá el botón ↻ de la izquierda.' });
+  await jefe('Ahora date vuelta a la ventanilla.', { vista: null, hl: 'toWindow', until: 'view:ventana', pista: 'Tocá la flecha ‹ de la izquierda.' });
   await jefe('Poné las dos de cebolla en la bandeja del mostrador y tocá "Entregar".', { vista: null, hl: 'vitrina', until: 'entregar', pista: 'Tocá dos veces las empanadas de cebolla de la vitrina y después "Entregar" arriba a la izquierda.' });
   await jefe('Ahora cobrale: tocá la plata y va a la caja.', { vista: null, until: 'cobrar', pista: 'Tocá el botón verde con la plata.' });
   await jefe('¡Muy bien! Al final de la noche se paga el alquiler del local y tu pieza del hotel con lo que hiciste. Si no te alcanza… repetís la noche.', { vista: 'jefe' });
