@@ -74,6 +74,8 @@ const RETOQUE8 = true;
 const HORNO_NUEVO = 'ref';
 // Heladera (rama prueba-horno-meshy-8): la heladera de dos puertas usa el frente pixelado de la referencia (heladera_ref) y se saca la heladera de refrescos de la vista (el puesto de bebidas sigue funcionando). Con false vuelve lo anterior.
 const HEL_REF = true;
+// Lámpara de la cocina (rama prueba-horno-meshy-8): GLB nuevo de 722 triángulos (lampara_nueva) en lugar del cono. Con false vuelve el cono.
+const LAMP_NUEVA = true;
 const HELX = RECON2 ? -1.66 : -1.8;   // x de la heladera (antes estaba escrito a mano en cada lugar)
 px.setExposure(RECON2 ? 1.6 : 1.7); px.setGrade({ sepia: RETOQUE3 ? 0 : RECON2 ? 0.06 : 0.24, niveles: 24 });   // RECON2: menos sepia (la escena se veía amarilla)   // estilo PS1: poca resolución y pocos colores; sepia más suave para que vuelvan el bordó, el crema y el verde de la referencia
 const scene = new THREE.Scene();
@@ -538,6 +540,7 @@ if (COCINA_NUEVA) {
   // lámpara colgante sobre la mesa, como la del mostrador
   { const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 1.0, 4), M({ color: '#1a1a1a' })); cable.position.set(0.05, 3.5, 5.0); scene.add(cable); if (RECON2) { cable.scale.y = 0.12; cable.position.y = 2.58; }
     const pant = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.24, 10, 1, true), M({ color: RECON ? '#5a524a' : '#3a3430', side: THREE.DoubleSide, metalness: 0.3, ...(RECON ? { emissive: '#7a5020', emissiveIntensity: 0.55 } : {}) })); pant.position.set(0.05, RECON2 ? 2.4 : RECON ? 2.78 : 2.95, 5.0); scene.add(pant);
+    if (LAMP_NUEVA) { pant.visible = false; cable.visible = false; prop(scene, 'lampara_nueva', { x: 0.05, y: 2.2, z: 5.0, s: 0.33, onload: (m) => m.traverse((o) => { if (o.isMesh) { const mp = o.material.map, em = o.material.emissiveMap; [mp, em].forEach((t) => { if (t) { t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; } }); o.material = M({ map: mp, emissive: '#ffffff', emissiveMap: em, emissiveIntensity: 1.0, side: THREE.DoubleSide }); } }) }); }   /* la pantalla trae el foco y el tallo; el cable viejo sobra */
     const foco = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), glow('#ffe2a0')); foco.position.set(0.05, RECON2 ? 2.29 : RECON ? 2.67 : 2.84, 5.0); scene.add(foco);
     const luzK = new THREE.SpotLight(RETOQUE3 ? '#ffe0c0' : RECON2 ? '#ffd6aa' : '#ffb25a', 9, 5, 0.85, 0.6, 1.6); luzK.position.set(0.05, RECON2 ? 2.27 : RECON ? 2.65 : 2.82, 5.0); luzK.target.position.set(0.05, 0.9, 5.6); scene.add(luzK, luzK.target); }
 }
