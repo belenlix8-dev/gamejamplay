@@ -71,6 +71,7 @@ const RETOQUE7 = true;
 // Retoque 8 (rama prueba-horno-meshy-7): el frente del horno usa la textura pixelada de la referencia sobre la geometría de horno_meshy6 (horno_meshy7). Con false vuelve el retoque 7.
 const RETOQUE8 = true;
 const VIS9 = true;
+const VIS9F = true;   // tanda 6: luz de la lámpara más baja, piso más oscuro, mesada vacía salvo en la vista de trabajo (false = tanda 5)
 const VIS9E = true;   // tanda 5: mesada 5 cm más baja (MY), lámpara 12 cm más baja, heladera 7 % más ancha. false = tanda 4
 const VIS9D = true;   // tanda 4: proporciones medidas contra la referencia (horno 1,04, mesada −8 % de ancho, repisa +17 % de largo). false = tanda 3
 const VIS9C = true;   // tanda 3: heladera un poco más clara, pared más tostada, horno 10 % más ancho (false = tanda 2)
@@ -179,7 +180,7 @@ zocalo(6, -3.88, 3, Math.PI / 2); zocalo(6, 4.38, 3, -Math.PI / 2);     // costa
   const cuad = tt(32, 32, (g) => { for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { g.fillStyle = (x + y) % 2 ? (VIS9 ? '#4e3222' : RECON2 ? '#43281a' : RECON ? '#4a2c1a' : '#3a3028') : (VIS9 ? '#a89a80' : RECON2 ? '#bcb09c' : RECON ? '#cbb48c' : '#a09078'); g.fillRect(x * 16, y * 16, 16, 16); }
     for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(${i % 2 ? '60,44,30' : '210,196,170'},${0.08 + (i % 5) * 0.03})`; g.fillRect((i * 37) % 32, (i * 53) % 32, 1 + (i % 3), 1); } });
   cuad.wrapS = cuad.wrapT = THREE.RepeatWrapping; cuad.repeat.set(22, 7.33);
-  plane(18, 6, M({ map: cuad, color: VIS9 ? '#b0a690' : RECON2 ? '#bcae9a' : RECON ? '#c4b098' : '#b0a088' }), 5, 0.004, 3, -Math.PI / 2);
+  plane(18, 6, M({ map: cuad, color: VIS9F ? '#8e8472' : VIS9 ? '#b0a690' : RECON2 ? '#bcae9a' : RECON ? '#c4b098' : '#b0a088' }), 5, 0.004, 3, -Math.PI / 2);
   // el salón es angosto: dos tabiques cortos a los costados de la ventanilla enmarcan la vista (como en la referencia)
   const TZ0 = 0.13, TZ1 = 2.1, TL = TZ1 - TZ0, tzc = (TZ0 + TZ1) / 2;
   [-2.45, 2.45].forEach((x) => { box(0.16, 4, TL, azul(TL, 4), x, 2, tzc); zocalo(TL, x - Math.sign(x) * 0.09, tzc, x < 0 ? Math.PI / 2 : -Math.PI / 2);
@@ -578,7 +579,7 @@ if (COCINA_NUEVA) {
     const pant = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.24, 10, 1, true), M({ color: RECON ? '#5a524a' : '#3a3430', side: THREE.DoubleSide, metalness: 0.3, ...(RECON ? { emissive: '#7a5020', emissiveIntensity: 0.55 } : {}) })); pant.position.set(0.05, RECON2 ? 2.4 : RECON ? 2.78 : 2.95, 5.0); scene.add(pant);
     if (LAMP_NUEVA) { pant.visible = false; cable.visible = false; prop(scene, 'lampara_nueva', { x: 0.05, y: 2.2 - (VIS9E ? 0.12 : 0), z: 5.0, s: 0.33, onload: (m) => m.traverse((o) => { if (o.isMesh) { const mp = o.material.map, em = o.material.emissiveMap; [mp, em].forEach((t) => { if (t) { t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; } }); o.material = M({ map: mp, emissive: '#ffffff', emissiveMap: em, emissiveIntensity: 1.0, side: THREE.DoubleSide }); } }) }); }   /* la pantalla trae el foco y el tallo; el cable viejo sobra */
     const foco = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), glow('#ffe2a0')); foco.position.set(0.05, (RECON2 ? 2.29 : RECON ? 2.67 : 2.84) - (VIS9E ? 0.12 : 0), 5.0); scene.add(foco);
-    const luzK = new THREE.SpotLight(RETOQUE3 ? '#ffe0c0' : RECON2 ? '#ffd6aa' : '#ffb25a', 9, 5, 0.85, 0.6, 1.6); luzK.position.set(0.05, (RECON2 ? 2.27 : RECON ? 2.65 : 2.82) - (VIS9E ? 0.12 : 0), 5.0); luzK.target.position.set(0.05, 0.9, 5.6); scene.add(luzK, luzK.target); }
+    const luzK = new THREE.SpotLight(RETOQUE3 ? '#ffe0c0' : RECON2 ? '#ffd6aa' : '#ffb25a', VIS9F ? 6.0 : 9, 5, 0.85, 0.6, 1.6); luzK.position.set(0.05, (RECON2 ? 2.27 : RECON ? 2.65 : 2.82) - (VIS9E ? 0.12 : 0), 5.0); luzK.target.position.set(0.05, 0.9, 5.6); scene.add(luzK, luzK.target); }
 }
 if (RECON2) {   // techo bajo de tablas, solo sobre la cocina (el salón conserva el suyo: ahí están el pizarrón y los frascos altos)
   const tablas = textTexture(64, 64, (g) => { g.fillStyle = '#3a2416'; g.fillRect(0, 0, 64, 64); let r = 5; const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
@@ -593,7 +594,7 @@ if (RECON2) {   // techo bajo de tablas, solo sobre la cocina (el salón conserv
 prop(scene, 'mesa_trabajo', { x: 3.75, z: ZK + 0.3, h: 0.95, l: 1.0, ry: Math.PI });
 prop(scene, 'monitor', { x: 3.75, y: 0.95, z: ZK + 0.35, h: 0.42, ry: Math.PI });
 prop(scene, 'teclado', { x: 3.75, y: 0.95, z: ZK + 0.05, l: 0.42, ry: Math.PI });
-const kLight = new THREE.PointLight(RETOQUE3 ? '#ffe6cc' : RECON2 ? '#ffdcb8' : '#ffcc96', RETOQUE3 ? 2.8 : RECON2 ? 3.2 : 3.9, 8, 1.3); kLight.position.set(0.4, RECON2 ? 2.4 : 3.5, 4.3); scene.add(kLight);
+const kLight = new THREE.PointLight(RETOQUE3 ? '#ffe6cc' : RECON2 ? '#ffdcb8' : '#ffcc96', VIS9F ? 2.0 : RETOQUE3 ? 2.8 : RECON2 ? 3.2 : 3.9, 8, 1.3); kLight.position.set(0.4, RECON2 ? 2.4 : 3.5, 4.3); scene.add(kLight);
 if (VIS9) { [[-1.6, 2.0, 4.3, VIS9B ? 0.6 : 1.1], [2.9, 2.0, 4.3, VIS9B ? 0.5 : 0.9]].forEach(([x, y, z, i]) => { const f = new THREE.PointLight('#d89458', i, 6, 1.4); f.position.set(x, y, z); scene.add(f); }); }   // luz de relleno cálida: levanta las zonas negras de los costados
 
 // --- Sergio, el dueño ---
@@ -622,7 +623,7 @@ let view = 'afuera';
 const camPos = VIEWS.afuera.pos.clone();
 const dirDe = (V) => { const d = V.look.clone().sub(V.pos); return { yaw: Math.atan2(d.x, d.z), pitch: Math.atan2(d.y, Math.hypot(d.x, d.z)) }; };
 let camYaw = dirDe(VIEWS.afuera).yaw, camPitch = dirDe(VIEWS.afuera).pitch;
-function goView(v) { view = v; $('ticket').classList.toggle('mini', v !== 'ventana'); $('ticket').classList.toggle('arriba', v === 'ventana' && MOSTRADOR_NUEVO && DISPO === 'referencia');   /* la tarjeta sube: abajo a la derecha está la vitrina */ $('talk').classList.toggle('alto', v === 'cocina'); /* en la cocina el diálogo va arriba: abajo está el piso con las manchas */ if (v !== 'ventana' && !onNext && $('talk').style.display === 'block') cerrarTalk(); emit('view:' + v); refreshHot(); }
+function goView(v) { view = v; if (VIS9F) { mesa3d.visible = placa3d.visible = (v === 'mesadaV'); } $('ticket').classList.toggle('mini', v !== 'ventana'); $('ticket').classList.toggle('arriba', v === 'ventana' && MOSTRADOR_NUEVO && DISPO === 'referencia');   /* la tarjeta sube: abajo a la derecha está la vitrina */ $('talk').classList.toggle('alto', v === 'cocina'); /* en la cocina el diálogo va arriba: abajo está el piso con las manchas */ if (v !== 'ventana' && !onNext && $('talk').style.display === 'block') cerrarTalk(); emit('view:' + v); refreshHot(); }
 
 // ================== interfaz ==================
 const $ = (id) => document.getElementById(id);
@@ -794,7 +795,7 @@ function dibujarEstacion() {
 }
 
 // ---------- mesada 3D: pila de tapas, tabla, bowls de relleno ----------
-const mesa3d = new THREE.Group(); scene.add(mesa3d);
+const mesa3d = new THREE.Group(); scene.add(mesa3d); if (VIS9F) { mesa3d.visible = false; placa3d.visible = false; }   /* la mesada se ve vacía; las cosas aparecen al trabajar en ella (vista mesadaV) */
 const tabla = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.025, 0.34), M({ color: '#b8925a' })); tabla.position.set(0.12, MY + 0.012, ZK + 0.12); mesa3d.add(tabla);
 const pila = new THREE.Group(); pila.position.set(0.68, MY, ZK + 0.12); mesa3d.add(pila);
 const tapaGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.012, 14), tapaMat = M({ color: '#ecdcb4' });
