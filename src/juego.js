@@ -71,6 +71,8 @@ const RETOQUE7 = true;
 // Retoque 8 (rama prueba-horno-meshy-7): el frente del horno usa la textura pixelada de la referencia sobre la geometría de horno_meshy6 (horno_meshy7). Con false vuelve el retoque 7.
 const RETOQUE8 = true;
 const VIS9 = true;
+const VIS9G = true;   // tanda 7: mostrador más cerca, heladera hasta el borde derecho, mesada más corta y gris, lámpara más baja y ancha (false = tanda 6)
+const UI11 = true;   // rama prueba-cocina-ui-2: sin cuadro de texto de las estaciones (lo explica Sergio), textos más chicos, chat del cliente que se cierra solo, relleno de a uno y con aviso (false = como la rama ui-1)
 const UI10 = true;   // rama prueba-cocina-ui-1: flechas a los costados, sin rótulos sobre los objetos, sin cuadro de pedido (se repite tocando al cliente), chat de Sergio abajo (false = interfaz de antes)
 if (UI10) { const st = document.createElement('style'); st.textContent = `
   #emp { display: none !important; }
@@ -81,7 +83,13 @@ if (UI10) { const st = document.createElement('style'); st.textContent = `
   #toKitchen { right: 1% !important; left: auto !important; } #toWindow { left: 1% !important; right: auto !important; }
   #sergio { left: 15.5% !important; right: 15.5% !important; top: auto !important; bottom: 3% !important; min-height: 13%; padding: .42em 1.1em .5em !important; font-size: 1.26em !important; line-height: 1.06 !important; }
   #sergio .who { font-size: .95em !important; letter-spacing: .05em !important; }
-  #sergio #sline { font-size: 1em !important; color: var(--crema); }`; document.head.appendChild(st); }
+  #sergio #sline { font-size: 1em !important; color: var(--crema); }`;
+  if (UI11) st.textContent += `
+  #talk, #sergio { left: 24% !important; right: 24% !important; min-height: 0 !important; font-size: 1em !important; padding: .3em .8em .38em !important; line-height: 1.05 !important; }
+  #talk .who, #sergio .who { font-size: .85em !important; } #talk .opts button { font-size: .9em; padding: .05em .5em; }
+  #talk.alto { top: 14% !important; bottom: auto !important; }
+  #estacion { font-size: .78em !important; width: 24% !important; padding: .25em .5em .3em !important; } #estacion p.tip { display: none; }
+  #toast { font-size: .85em !important; }`; document.head.appendChild(st); }
 const VIS9F = true;   // tanda 6: luz de la lámpara más baja, piso más oscuro, mesada vacía salvo en la vista de trabajo (false = tanda 5)
 const VIS9E = true;   // tanda 5: mesada 5 cm más baja (MY), lámpara 12 cm más baja, heladera 7 % más ancha. false = tanda 4
 const VIS9D = true;   // tanda 4: proporciones medidas contra la referencia (horno 1,04, mesada −8 % de ancho, repisa +17 % de largo). false = tanda 3
@@ -572,8 +580,8 @@ if (COCINA_NUEVA) {
   }
   if (MESA_NUEVA) {   // la mesada nueva reemplaza a la de Three.js (y a la olla, la caja y la harina de abajo: ya vienen en el modelo)
     scene.children.slice(_hm1).forEach((o) => (o.visible = false));
-    const mN = prop(scene, 'mesada_nueva', { x: 0.05, z: 6.0 - 0.02 - 0.78 / 2, ry: Math.PI, onload: (m) => m.traverse((o) => { if (o.isMesh) { const mp = o.material.map; if (mp) { mp.magFilter = THREE.NearestFilter; mp.minFilter = THREE.NearestFilter; } const mq = VIS9B && mp ? desatTex(mp, 0.45, [1, 0.95, 0.88]) : mp; o.material = M({ map: mq, vertexColors: true, emissive: VIS9 ? '#b4a690' : '#ffffff', emissiveMap: mq, emissiveIntensity: VIS9 ? 0.26 : 0.22, ...(VIS9 ? { color: '#9a8c7c' } : {}) }); } }) });
-    mN.scale.set(VIS9D ? 1.03 : 1.12, MY / 0.89, 1.04);   /* 2,0 m de ancho, 0,78 de fondo, la tapa a MY */
+    const mN = prop(scene, 'mesada_nueva', { x: 0.05, z: 6.0 - 0.02 - 0.78 / 2, ry: Math.PI, onload: (m) => m.traverse((o) => { if (o.isMesh) { const mp = o.material.map; if (mp) { mp.magFilter = THREE.NearestFilter; mp.minFilter = THREE.NearestFilter; } const mq = VIS9B && mp ? (VIS9G ? desatTex(mp, 0.14, [1.1, 1.07, 1.02]) : desatTex(mp, 0.45, [1, 0.95, 0.88])) : mp; o.material = M({ map: mq, vertexColors: true, emissive: VIS9 ? '#b4a690' : '#ffffff', emissiveMap: mq, emissiveIntensity: VIS9 ? 0.26 : 0.22, ...(VIS9 ? { color: '#9a8c7c' } : {}) }); } }) });
+    mN.scale.set(VIS9G ? 0.955 : VIS9D ? 1.03 : 1.12, MY / 0.89, 1.04);   /* 2,0 m de ancho, 0,78 de fondo, la tapa a MY */
   }
   // estante de pared con frascos y utensilios colgados, sobre la mesa (más angosto de fondo: va contra la pared)
   const estK = prop(scene, 'cocina_estante', { x: 0.05, y: 0.585 * 2.111 + (RECON2 ? -0.08 : 0.25), z: 6.0 - 0.208 * 2.111 * 0.5, s: 2.111, ry: Math.PI, onload: ps1K }); estK.scale.z = 0.5;
@@ -583,14 +591,14 @@ if (COCINA_NUEVA) {
     m.traverse((o) => { if (o.isMesh) { if (HEL_REF && o.userData.zona === 'ref') { o.material.color = new THREE.Color('#2a2622'); o.material.emissive = new THREE.Color(VIS9 ? '#a39b90' : '#ffffff'); o.material.emissiveMap = o.material.map; o.material.emissiveIntensity = VIS9 ? 0.7 : 0.8; } else if (HEL_REF) { o.material.color = new THREE.Color(VIS9 ? '#6e6258' : '#7a5a42'); o.material.emissive = new THREE.Color(VIS9 ? '#2a2420' : '#2a1c12'); o.material.emissiveIntensity = 0.5; } else { o.material.emissive = new THREE.Color('#4a4034'); o.material.emissiveIntensity = 0.5; } } });   // acero claro, como la referencia
     if (VIS9B) { const cache = new Map(); m.traverse((o) => { if (o.isMesh && o.material.map) { const t0 = o.material.map; if (!cache.has(t0)) cache.set(t0, desatTex(t0, VIS9C ? 0.3 : 0.35, VIS9C ? [1.55, 1.5, 1.38] : [1.45, 1.4, 1.32])); o.material.map = cache.get(t0); if (o.material.emissiveMap) o.material.emissiveMap = cache.get(t0); } }); }
     heladera.userData.puertas = ['PuertaIzq', 'PuertaDer'].map((n) => { const p = m.getObjectByName(n); if (p) { p.userData.q0 = p.quaternion.clone(); p.userData.lado = n === 'PuertaIzq' ? -1 : 1; } return p; }); } });
-  if (RECON) helK.scale.x = RECON2 ? (VIS9E ? 0.95 * 1.07 : 0.95) : 1.2;   // como la referencia (RECON2: medida sobre la imagen, la heladera ocupa ≈ 21 % del ancho)
+  if (RECON) helK.scale.x = RECON2 ? (VIS9E ? 0.95 * 1.07 * (VIS9G ? 1.26 : 1) : 0.95) : 1.2; if (VIS9G) helK.position.x -= 0.16;   /* crece hacia el borde derecho: el costado de la mesada queda donde estaba */   // como la referencia (RECON2: medida sobre la imagen, la heladera ocupa ≈ 21 % del ancho)
   if (!RECON) prop(scene, 'pz_tacho', { x: 1.27, z: ZK + 0.2, h: 0.75 });   // el tacho, entre la mesa y el horno (la referencia no lo tiene)
   // lámpara colgante sobre la mesa, como la del mostrador
   { const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 1.0, 4), M({ color: '#1a1a1a' })); cable.position.set(0.05, 3.5, 5.0); scene.add(cable); if (RECON2) { cable.scale.y = 0.12; cable.position.y = 2.58; }
     const pant = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.24, 10, 1, true), M({ color: RECON ? '#5a524a' : '#3a3430', side: THREE.DoubleSide, metalness: 0.3, ...(RECON ? { emissive: '#7a5020', emissiveIntensity: 0.55 } : {}) })); pant.position.set(0.05, RECON2 ? 2.4 : RECON ? 2.78 : 2.95, 5.0); scene.add(pant);
-    if (LAMP_NUEVA) { pant.visible = false; cable.visible = false; prop(scene, 'lampara_nueva', { x: 0.05, y: 2.2 - (VIS9E ? 0.12 : 0), z: 5.0, s: 0.33, onload: (m) => m.traverse((o) => { if (o.isMesh) { const mp = o.material.map, em = o.material.emissiveMap; [mp, em].forEach((t) => { if (t) { t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; } }); o.material = M({ map: mp, emissive: '#ffffff', emissiveMap: em, emissiveIntensity: 1.0, side: THREE.DoubleSide }); } }) }); }   /* la pantalla trae el foco y el tallo; el cable viejo sobra */
-    const foco = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), glow('#ffe2a0')); foco.position.set(0.05, (RECON2 ? 2.29 : RECON ? 2.67 : 2.84) - (VIS9E ? 0.12 : 0), 5.0); scene.add(foco);
-    const luzK = new THREE.SpotLight(RETOQUE3 ? '#ffe0c0' : RECON2 ? '#ffd6aa' : '#ffb25a', VIS9F ? 6.0 : 9, 5, 0.85, 0.6, 1.6); luzK.position.set(0.05, (RECON2 ? 2.27 : RECON ? 2.65 : 2.82) - (VIS9E ? 0.12 : 0), 5.0); luzK.target.position.set(0.05, 0.9, 5.6); scene.add(luzK, luzK.target); }
+    if (LAMP_NUEVA) { pant.visible = false; cable.visible = false; prop(scene, 'lampara_nueva', { x: 0.05, y: 2.2 - (VIS9G ? 0.22 : VIS9E ? 0.12 : 0), z: 5.0, s: VIS9G ? 0.40 : 0.33, onload: (m) => m.traverse((o) => { if (o.isMesh) { const mp = o.material.map, em = o.material.emissiveMap; [mp, em].forEach((t) => { if (t) { t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; } }); o.material = M({ map: mp, emissive: '#ffffff', emissiveMap: em, emissiveIntensity: 1.0, side: THREE.DoubleSide }); } }) }); }   /* la pantalla trae el foco y el tallo; el cable viejo sobra */
+    const foco = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), glow('#ffe2a0')); foco.position.set(0.05, (RECON2 ? 2.29 : RECON ? 2.67 : 2.84) - (VIS9G ? 0.22 : VIS9E ? 0.12 : 0), 5.0); scene.add(foco);
+    const luzK = new THREE.SpotLight(RETOQUE3 ? '#ffe0c0' : RECON2 ? '#ffd6aa' : '#ffb25a', VIS9F ? 6.0 : 9, 5, 0.85, 0.6, 1.6); luzK.position.set(0.05, (RECON2 ? 2.27 : RECON ? 2.65 : 2.82) - (VIS9G ? 0.22 : VIS9E ? 0.12 : 0), 5.0); luzK.target.position.set(0.05, 0.9, 5.6); scene.add(luzK, luzK.target); }
 }
 if (RECON2) {   // techo bajo de tablas, solo sobre la cocina (el salón conserva el suyo: ahí están el pizarrón y los frascos altos)
   const tablas = textTexture(64, 64, (g) => { g.fillStyle = '#3a2416'; g.fillRect(0, 0, 64, 64); let r = 5; const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
@@ -622,7 +630,7 @@ const VIEWS = {
   afuera: { pos: v3(0, 2.7, -9.5), look: v3(0, 1.7, 0), vel: 0.6 },
   calle: { pos: v3(0, 2.0, -2.5), look: v3(0, 3.5, -16), vel: 3 },   // (solo para probar)
   frente: { pos: v3(1, 2.2, -12), look: v3(1, 4.5, 0), vel: 3 },   // (solo para probar)
-  ventana: RECON ? { pos: v3(0, 1.98, 4.15), look: v3(0.05, 1.55, -0.6), fov: 52 } : { pos: v3(0, 2.25, 3.55), look: v3(0, 1.5, -0.6), fov: 53 },   // con RECON: más atrás y más baja, se ve la mesada entera        // de cerca: la ventanilla, la lámpara y la vitrina llenan la pantalla
+  ventana: RECON ? { pos: v3(0, 1.95, VIS9G ? 3.65 : 4.15), look: v3(0.05, 1.5, -0.6), fov: VIS9G ? 50 : 52 } : { pos: v3(0, 2.25, 3.55), look: v3(0, 1.5, -0.6), fov: 53 },   // con RECON: más atrás y más baja, se ve la mesada entera        // de cerca: la ventanilla, la lámpara y la vitrina llenan la pantalla
   jefe: { pos: v3(-0.4, 2.2, 4.6), look: v3(-3.0, 1.9, 2.5), vel: 1.2 },
   cocina: RECON2 ? { pos: v3(0.05, 1.45, 1.75), look: v3(0.05, 1.08, 5.5), fov: 50 } : RECON ? { pos: v3(0.3, 1.6, 1.75), look: v3(0.3, 1.3, 6.0), fov: 54 } : { pos: v3(0.4, 2.45, 0.45), look: v3(0.4, 1.2, 6.0) },   // con RECON: de frente y más cerca, como la referencia
   mirar: { pos: v3(0.5, 2.05, 1.4), look: v3(-1.5, 1.3, -8), fov: 55, vel: 1.6 },   // noche 2: mirar la calle por la ventanilla
@@ -788,8 +796,10 @@ function dibujarEstacion() {
   if (est === 'mesadaV') {
     const paso = !armado ? 'Tocá (o arrastrá) una <b>tapa</b> de la pila hasta la tabla.' : armado.paso === 'relleno' ? 'Ahora tocá (o arrastrá) un <b>bowl de relleno</b> hasta la tapa.' : 'Repulgue: pasá el dedo en <b>zigzag</b> por el borde.';
     const rell = Object.entries(S.relleno).filter(([, n]) => n).map(([k, n]) => `${SABORES[k].n.split(' ')[0].toLowerCase()} ${n}`).join(', ') || 'nada (buscalo en la heladera)';
+    if (UI11) html = ''; else
     html = `<h4>Mesada</h4><p>${paso}</p><p class="tip">${placaTxt()} · Tapas: ${S.tapas} · Relleno: ${rell}</p>`;
   } else if (est === 'heladeraV') {
+    if (UI11) html = ''; else
     html = `<h4>Heladera</h4><p>Tocá lo que quieras llevar: <b>bolsitas de relleno</b> (van a los bowls de la mesada), <b>paquetes de tapas</b> o <b>congeladas</b> de arriba (van directo a la bandeja).</p><p class="tip">${placaTxt()}</p>`;
   } else if (est === 'hornoV') {
     const rej = [0, 1].map((i) => {
@@ -825,7 +835,7 @@ Object.keys(SABORES).forEach((k, i) => {
   const hit = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), hitMat); hit.position.y = 0.06; g.add(hit);
   [bw, rl, hit].forEach((o) => { o.userData.tipo = 'bowl'; o.userData.sabor = k; });
   const etq = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.045), M({ map: textTexture(30, 9, (c) => { c.fillStyle = '#efe6d2'; c.fillRect(0, 0, 30, 9); c.fillStyle = '#5a2a1a'; c.font = 'bold 6px monospace'; c.textAlign = 'center'; c.fillText(SABORES[k].n.split(' ')[0].toUpperCase().slice(0, 8), 15, 7); }) }));
-  etq.position.set(0, 0.002, -0.1); etq.rotation.set(-Math.PI / 2, 0, Math.PI); etq.scale.setScalar(1.3); g.add(etq);
+  etq.position.set(0, 0.002, -0.1); etq.rotation.set(-Math.PI / 2, 0, Math.PI); etq.scale.setScalar(1.3); if (!UI11) g.add(etq);
   bowls[k] = { g, rl };
 });
 function drawBowls() { for (const [k, b] of Object.entries(bowls)) { b.rl.visible = S.relleno[k] > 0; b.rl.scale.y = 0.4 + Math.min(1, S.relleno[k] / 4) * 0.6; } }
@@ -1033,16 +1043,20 @@ function pickEst(e, objs) { rayDe(e); return ray.intersectObjects(objs, true).fi
 function tocarEstacion(e) {
   if (est === 'heladeraV') { const h = pickEst(e, helItems.children); if (h) { tocarHeladera(h.object); return true; } }
   if (est === 'mesadaV') {
+    if (UI11 && agarre) return true;   /* de a una cosa por vez */
     const h = pickEst(e, mesa3d.children); if (!h) return false;
     const u = h.object.userData;
-    agarre = { ...u }; fantasma.clear();
+    agarre = { ...u, pid: e.pointerId };
+    if (UI11) toast(u.tipo === 'pila' ? 'Una tapa: llevala a la tabla' : `Relleno de ${SABORES[u.sabor].n.toLowerCase()}${S.relleno[u.sabor] ? ' · quedan ' + S.relleno[u.sabor] : ' · vacío'}`, 2200); fantasma.clear();
     fantasma.add(u.tipo === 'pila' ? new THREE.Mesh(tapaGeo, tapaMat) : new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 4), M({ color: SABORES[u.sabor].c })));
     fantasma.position.copy(h.point); return true;
   }
   return false;
 }
-px.renderer.domElement.addEventListener('pointermove', (e) => { if (!agarre) return; rayDe(e); const p = new THREE.Vector3(); if (ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -(MY + 0.08)), p)) fantasma.position.copy(p); });
-px.renderer.domElement.addEventListener('pointerup', () => { if (!agarre) return; const u = agarre; agarre = null; fantasma.clear(); if (u.tipo === 'pila') ponerTapa(); else if (u.tipo === 'bowl') ponerRelleno(u.sabor); });
+px.renderer.domElement.addEventListener('pointermove', (e) => { if (!agarre || (UI11 && e.pointerId !== agarre.pid)) return; rayDe(e); agarre.mov = true; const p = new THREE.Vector3(); if (ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -(MY + 0.08)), p)) fantasma.position.copy(p); });
+px.renderer.domElement.addEventListener('pointerup', (e) => { if (!agarre || (UI11 && e && e.pointerId !== agarre.pid)) return; const u = agarre; agarre = null; const fp = fantasma.position.clone(); fantasma.clear();
+  if (UI11 && u.mov && (Math.abs(fp.x - tabla.position.x) > 0.4 || Math.abs(fp.z - tabla.position.z) > 0.3)) return toast(u.tipo === 'pila' ? 'Soltá la tapa sobre la tabla' : 'Soltá el relleno sobre la tapa, en la tabla', 2200);   /* hay que soltarlo sobre la tabla */
+  if (u.tipo === 'pila') ponerTapa(); else if (u.tipo === 'bowl') ponerRelleno(u.sabor); });
 
 // --- bebidas (heladera con vidrio) ---
 function openHeladera() {
@@ -1626,9 +1640,10 @@ function trozos(text, max = 78) {
 function decir(who, text, opts = [], next = null, ms = 0) {   // ms: se borra sola (la charla es en el momento)
   const pt = trozos(text);
   if (pt.length > 1) return decir(who, pt[0], [], () => decir(who, pt.slice(1).join(' '), opts, next, ms));
+  if (UI11 && !ms && !next && !opts.length) ms = 4500;   /* el cliente habla y se va solo */
   clearTimeout(talkTimer); if (ms) talkTimer = setTimeout(() => { if (!onNext) cerrarTalk(); }, ms);
   if ($('ticket').style.display === 'block' && cliente) { $('ticket').style.display = 'none'; cliente.ticketPend = true; }
-  $('talk').style.display = 'block'; $('who').textContent = who; $('line').textContent = text;
+  $('talk').style.display = 'block'; if (UI11) $('talk').classList.toggle('alto', $('sergio').style.display === 'block'); $('who').textContent = who; $('line').textContent = text;
   $('opts').innerHTML = ''; opts.forEach(([label, fn]) => { const b = document.createElement('button'); b.textContent = label; b.onclick = (e) => { e.stopPropagation(); fn(); }; $('opts').appendChild(b); });
   onNext = next; $('next').style.display = next ? '' : 'none';
   if (cliente && cliente.estado === 'ventana') cliente.inst.setMode?.(who === cliente.d.nombre ? 'talk' : 'idle');
@@ -1656,6 +1671,7 @@ document.addEventListener('click', (e) => {     // cuento los toques que no dier
   }, 60);
 }, true);
 function mostrarSergio(who, text, pista = false) {
+  if (UI11 && $('talk').style.display === 'block' && !$('opts').children.length) { $('talk').style.display = 'none'; clearTimeout(talkTimer); }   /* Sergio no se superpone con el cliente */
   $('sergio').style.display = 'block'; $('sergio').classList.toggle('pista', pista);
   $('sergio').querySelector('.who').textContent = pista ? 'PISTA' : 'SERGIO';
   $('sline').textContent = text;
