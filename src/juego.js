@@ -72,6 +72,8 @@ const RETOQUE7 = true;
 const RETOQUE8 = true;
 // Horno nuevo (rama prueba-horno-meshy-8): GLB nuevo de 766 triángulos ajustado a las medidas de la referencia. 'propia' = su textura; 'ref' = frente con la textura de la referencia; false = vuelve la v7.
 const HORNO_NUEVO = 'ref';
+// Heladera (rama prueba-horno-meshy-8): la heladera de dos puertas usa el frente pixelado de la referencia (heladera_ref) y se saca la heladera de refrescos de la vista (el puesto de bebidas sigue funcionando). Con false vuelve lo anterior.
+const HEL_REF = true;
 const HELX = RECON2 ? -1.66 : -1.8;   // x de la heladera (antes estaba escrito a mano en cada lugar)
 px.setExposure(RECON2 ? 1.6 : 1.7); px.setGrade({ sepia: RETOQUE3 ? 0 : RECON2 ? 0.06 : 0.24, niveles: 24 });   // RECON2: menos sepia (la escena se veía amarilla)   // estilo PS1: poca resolución y pocos colores; sepia más suave para que vuelvan el bordó, el crema y el verde de la referencia
 const scene = new THREE.Scene();
@@ -422,7 +424,7 @@ const ZK = 5.55;                                                    // frente de
 const COCINA_NUEVA = true;
 box(0.2, 4, 6.2, azul(6.2, 4), 4.5, 2, 3);                                  // pared que cierra el local a la derecha
 // heladera de bebidas con puerta de vidrio: latitas y botellas
-const hb = new THREE.Group(); hb.position.set(RECON ? -3.25 : -3.08, 0, ZK + 0.3); scene.add(hb);   // con RECON se corre 17 cm: la heladera grande es más ancha
+const hb = new THREE.Group(); hb.visible = !HEL_REF; hb.position.set(RECON ? -3.25 : -3.08, 0, ZK + 0.3); scene.add(hb);   // con RECON se corre 17 cm: la heladera grande es más ancha
 const hbBody = M({ color: '#948e84', metalness: 0.4, roughness: 0.55 });   // acero, como la heladera de al lado
 [[1.15, 0.12, 0.75, 0, 0.06], [1.15, 0.25, 0.75, 0, 2.08], [0.07, 2.2, 0.75, -0.54, 1.1], [0.07, 2.2, 0.75, 0.54, 1.1], [1.15, 2.2, 0.05, 0, 1.1, 0.35]].forEach(([w, h, d, x, y, z = 0]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), hbBody); m.position.set(x, y, z); hb.add(m); });
 const hbIn = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.9), M({ color: '#b8ccd0', emissive: '#90b8c4', emissiveIntensity: 0.42 })); hbIn.position.set(0, 1.1, 0.3); hbIn.rotation.y = Math.PI; hb.add(hbIn);
@@ -432,7 +434,7 @@ const manija = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.6, 0.05), M({ color:
 const cartelHel = textTexture(40, 8, (g) => { g.fillStyle = COCINA_NUEVA ? '#7a2a1a' : '#2a6ab0'; g.fillRect(0, 0, 40, 8); g.fillStyle = '#fff'; g.font = 'bold 7px monospace'; g.textAlign = 'center'; g.fillText('BEBIDAS', 20, 7); });
 const ch = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.2), M({ map: cartelHel, emissive: '#ffffff', emissiveMap: cartelHel, emissiveIntensity: 0.5 })); ch.position.set(0, 2.08, -0.38); ch.rotation.y = Math.PI; hb.add(ch);
 const hbLuz = new THREE.PointLight('#c8e4f0', 2.4, 2.2, 1.5);   // la heladera de bebidas se distingue por su luz fría hbLuz.position.set(-3.08, 1.2, ZK - 0.3); scene.add(hbLuz);
-const latas = new THREE.Group(); scene.add(latas);
+const latas = new THREE.Group(); latas.visible = !HEL_REF; scene.add(latas);
 // prueba fachada-tripo: botella retornable (una geometría, un material por bebida); se llena cuando carga el modelo
 let botellaGeo = null;
 const MAT_BOTELLA = {
@@ -528,8 +530,8 @@ if (COCINA_NUEVA) {
   // estante de pared con frascos y utensilios colgados, sobre la mesa (más angosto de fondo: va contra la pared)
   const estK = prop(scene, 'cocina_estante', { x: 0.05, y: 0.585 * 2.111 + (RECON2 ? -0.08 : 0.25), z: 6.0 - 0.208 * 2.111 * 0.5, s: 2.111, ry: Math.PI, onload: ps1K }); estK.scale.z = 0.5;
   // heladera de dos puertas (Tripo): las puertas se abren igual que antes
-  const helK = prop(scene, 'heladera_puertas', { x: HELX, z: ZK - 0.45 + 0.5 * 2.7377, s: 2.7377, ry: Math.PI, onload: (m) => { ps1K(m);
-    m.traverse((o) => { if (o.isMesh) { o.material.emissive = new THREE.Color('#4a4034'); o.material.emissiveIntensity = 0.5; } });   // acero claro, como la referencia
+  const helK = prop(scene, HEL_REF ? 'heladera_ref' : 'heladera_puertas', { x: HELX, z: ZK - 0.45 + 0.5 * 2.7377, s: 2.7377, ry: Math.PI, onload: (m) => { m.traverse((o) => { if (o.isMesh) o.userData.zona = o.material.name; }); ps1K(m);
+    m.traverse((o) => { if (o.isMesh) { if (HEL_REF && o.userData.zona === 'ref') { o.material.color = new THREE.Color('#2a2622'); o.material.emissive = new THREE.Color('#ffffff'); o.material.emissiveMap = o.material.map; o.material.emissiveIntensity = 0.8; } else if (HEL_REF) { o.material.color = new THREE.Color('#7a5a42'); o.material.emissive = new THREE.Color('#2a1c12'); o.material.emissiveIntensity = 0.5; } else { o.material.emissive = new THREE.Color('#4a4034'); o.material.emissiveIntensity = 0.5; } } });   // acero claro, como la referencia
     heladera.userData.puertas = ['PuertaIzq', 'PuertaDer'].map((n) => { const p = m.getObjectByName(n); if (p) { p.userData.q0 = p.quaternion.clone(); p.userData.lado = n === 'PuertaIzq' ? -1 : 1; } return p; }); } });
   if (RECON) helK.scale.x = RECON2 ? 0.95 : 1.2;   // como la referencia (RECON2: medida sobre la imagen, la heladera ocupa ≈ 21 % del ancho)
   if (!RECON) prop(scene, 'pz_tacho', { x: 1.27, z: ZK + 0.2, h: 0.75 });   // el tacho, entre la mesa y el horno (la referencia no lo tiene)
