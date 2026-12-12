@@ -62,6 +62,8 @@ const HORNO_MESHY = true;
 const RETOQUE3 = true;
 // Retoque 4 (rama prueba-horno-meshy-3): horno con la geometría corregida contra la referencia (horno_meshy3) y una sola abertura con barra. Con false vuelve el horno del retoque 3.
 const RETOQUE4 = true;
+// Retoque 5 (rama prueba-horno-meshy-4): solo materiales y sombras del horno (horno_meshy4: misma geometría). Con false vuelve el retoque 4.
+const RETOQUE5 = true;
 const HELX = RECON2 ? -1.66 : -1.8;   // x de la heladera (antes estaba escrito a mano en cada lugar)
 px.setExposure(RECON2 ? 1.6 : 1.7); px.setGrade({ sepia: RETOQUE3 ? 0 : RECON2 ? 0.06 : 0.24, niveles: 24 });   // RECON2: menos sepia (la escena se veía amarilla)   // estilo PS1: poca resolución y pocos colores; sepia más suave para que vuelvan el bordó, el crema y el verde de la referencia
 const scene = new THREE.Scene();
@@ -473,11 +475,25 @@ if (COCINA_NUEVA) {
   const hornoK = prop(scene, RECON ? 'horno_piedra_gris' : 'horno_piedra', { x: HX, z: HFRENTE + 0.4946 * SH * 0.3, s: SH, ry: Math.PI, onload: (m) => { ps1K(m); if (RECON) m.traverse((o) => { if (o.isMesh) { o.material.emissive = new THREE.Color('#3a3028'); o.material.emissiveIntensity = 0.45; } }); } }); hornoK.scale.z = 0.3; if (RECON2) hornoK.scale.x = 0.8;   // RECON2: 20 % más angosto, la boca queda a la misma altura (medido: horno ≈ 22 % del ancho de la imagen, mesa 31 %)   // Tripo lo hizo de 3,6 m de fondo: se achica el fondo para que la campana y la chimenea queden adelante de la pared
   if (HORNO_MESHY) {   // horno de Meshy rehecho a mano (3.328 triángulos): la boca se alinea sola con las rejillas del juego
     hornoK.visible = false;
-    const hm = prop(scene, RETOQUE4 ? 'horno_meshy3' : RETOQUE3 ? 'horno_meshy2' : 'horno_meshy', { x: HX, z: HFRENTE + 0.45, s: 1.35, ry: Math.PI, onload: (m) => {
+    const hm = prop(scene, RETOQUE5 ? 'horno_meshy4' : RETOQUE4 ? 'horno_meshy3' : RETOQUE3 ? 'horno_meshy2' : 'horno_meshy', { x: HX, z: HFRENTE + 0.45, s: 1.35, ry: Math.PI, onload: (m) => {
       m.traverse((o) => { if (!o.isMesh) return; const zona = o.material.name, mp = o.material.map; if (mp) { mp.magFilter = THREE.NearestFilter; mp.minFilter = THREE.NearestFilter; }
+        if (RETOQUE5) {   // metal oscuro semimate en campana, chimenea y patas; refractario mate en el cuerpo; solo la brasa del fondo brilla
+          const MET = { campana: [0.45, 0.62], chimenea: [0.4, 0.7], patas: [0.4, 0.72], perillas: [0.3, 0.7] }[zona];
+          o.material = M({ map: mp, vertexColors: true, metalness: MET ? MET[0] : 0, roughness: MET ? MET[1] : 0.95, ...(zona === 'brasa' ? { emissive: '#ff6a20', emissiveMap: mp, emissiveIntensity: 0.85 } : {}) });
+          o.castShadow = true; o.userData.zona = zona; return; }
         o.material = M({ map: mp, vertexColors: true, ...(zona === 'boca' ? { emissive: '#ff7a30', emissiveMap: mp, emissiveIntensity: RETOQUE4 ? 0.5 : RETOQUE3 ? 0.8 : 0.4 } : { emissive: '#1e1a16', emissiveIntensity: RETOQUE3 ? 0.15 : 0.3 }) }); o.userData.zona = zona; });
       hm.updateMatrixWorld(true); const bb = new THREE.Box3(); m.traverse((o) => { if (o.isMesh && o.userData.zona === 'boca') bb.expandByObject(o); });
       const c = bb.getCenter(new THREE.Vector3()); hm.position.x += HX - c.x; hm.position.z += HFRENTE + 0.03 - bb.min.z; hm.updateMatrixWorld(true);   // boca centrada en HX, frente en HFRENTE
+      if (RETOQUE5) {   // sombra de contacto en el piso: una mancha oscura debajo del cuerpo y una más chica debajo de cada pata
+        const bt = new THREE.Box3().setFromObject(m), cbt = bt.getCenter(new THREE.Vector3()), sbt = bt.getSize(new THREE.Vector3());
+        const somb = textTexture(32, 32, (g) => { const gr = g.createRadialGradient(16, 16, 2, 16, 16, 16); gr.addColorStop(0, 'rgba(0,0,0,0.62)'); gr.addColorStop(0.7, 'rgba(0,0,0,0.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); });
+        const mS = new THREE.MeshBasicMaterial({ map: somb, transparent: true, depthWrite: false });
+        const base = new THREE.Mesh(new THREE.PlaneGeometry(sbt.x * 1.15, sbt.z * 1.3), mS); base.rotation.x = -Math.PI / 2; base.position.set(cbt.x, 0.008, cbt.z); scene.add(base);
+        m.traverse((o) => { if (!o.isMesh || o.userData.zona !== 'patas') return; const P = o.geometry.attributes.position, w = new THREE.Vector3(), pts = [];
+          for (let i = 0; i < P.count; i++) { w.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); if (w.y < 0.05) pts.push(w.clone()); }
+          for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const g = pts.filter((q) => Math.sign(q.x - cbt.x) === sx && Math.sign(q.z - cbt.z) === sz); if (!g.length) continue;
+            const c = g.reduce((a, q) => a.add(q), new THREE.Vector3()).divideScalar(g.length); const b = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), mS); b.rotation.x = -Math.PI / 2; b.position.set(c.x, 0.01, c.z); scene.add(b); } });
+      }
       const ch = new THREE.Box3(), v = new THREE.Vector3();   // la chimenea: vértices de arriba de 2,2 m
       m.traverse((o) => { if (!o.isMesh) return; const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); if (v.y > (RETOQUE4 ? 1.6 : 2.2)) ch.expandByPoint(v); } });
       if (!ch.isEmpty() && RECON2) { const cs = ch.getSize(new THREE.Vector3()), cc = ch.getCenter(new THREE.Vector3()), alto = 2.65 - ch.max.y + 0.02;
@@ -920,7 +936,7 @@ if (RETOQUE4) {   // una sola abertura, como la referencia: las puertas no se di
   const barra = new THREE.Mesh(new THREE.BoxGeometry(HB * 0.9, 0.045, 0.04), M({ color: '#1e1a18', metalness: 0.4, roughness: 0.7 }));
   barra.position.set(0, PISOS[1] - 0.005, -0.03); hornoIn.add(barra);
 }
-if (COCINA_NUEVA) { const brasa = new THREE.PointLight('#ff9a50', RETOQUE4 ? 1.0 : RETOQUE3 ? 0.7 : HORNO_MESHY ? 0.6 : 1.6, RETOQUE4 ? 0.5 : RETOQUE3 ? 1.1 : HORNO_MESHY ? 1.7 : 2.2, 1.6); brasa.position.set(HX, RETOQUE4 ? 0.95 : HORNO_MESHY ? 0.98 : RECON2 ? 1.05 : 1.25, HFRENTE + (RETOQUE4 ? 0.12 : HORNO_MESHY ? -0.45 : -0.7)); /* RETOQUE4: la brasa está adentro de la boca: ilumina el interior, no la fachada */ scene.add(brasa); }   // el horno de piedra siempre tiene algo de brasa: se ve la boca
+if (COCINA_NUEVA) { const brasa = new THREE.PointLight('#ff9a50', RETOQUE5 ? 0.9 : RETOQUE4 ? 1.0 : RETOQUE3 ? 0.7 : HORNO_MESHY ? 0.6 : 1.6, RETOQUE5 ? 0.3 : RETOQUE4 ? 0.5 : RETOQUE3 ? 1.1 : HORNO_MESHY ? 1.7 : 2.2, 1.6); brasa.position.set(HX, RETOQUE4 ? 0.95 : HORNO_MESHY ? 0.98 : RECON2 ? 1.05 : 1.25, HFRENTE + (RETOQUE5 ? 0.27 : RETOQUE4 ? 0.12 : HORNO_MESHY ? -0.45 : -0.7)); /* RETOQUE4: la brasa está adentro de la boca: ilumina el interior, no la fachada */ scene.add(brasa); }   // el horno de piedra siempre tiene algo de brasa: se ve la boca
 const hornoLuz = new THREE.PointLight('#ff8a40', 0, 1.6, 1.5); hornoLuz.position.set(HX, 1.05, HFRENTE - 0.25); scene.add(hornoLuz);
 function dial(h) {
   const tot = h.quema + 6, R = 40, arc = (a0, a1, c) => { const p = (a) => [50 + R * Math.sin(a * 2 * Math.PI / tot), 50 - R * Math.cos(a * 2 * Math.PI / tot)]; const [x0, y0] = p(a0), [x1, y1] = p(a1); return `<path d="M${x0} ${y0} A${R} ${R} 0 ${a1 - a0 > tot / 2 ? 1 : 0} 1 ${x1} ${y1}" stroke="${c}" stroke-width="12" fill="none"/>`; };
