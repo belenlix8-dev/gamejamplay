@@ -10,6 +10,7 @@ import { prop } from './props.js';
 import * as PSX from './texturas_psx.js';
 import { crearEditor } from './editor.js';
 import { noche2, noche3, noche4, noche5 } from './noches.js';
+import { dibujarHeladeraVieja, VISTA_HELADERA_VIEJA } from './heladera_vieja.js';
 // qué noche se juega (local.html?noche=2) y lo que quedó de la anterior (se guarda al cerrar bien cada turno)
 const NOCHE = Math.max(1, Math.min(5, +new URLSearchParams(location.search).get('noche') || 1));
 let PREVIA = null; try { PREVIA = JSON.parse(localStorage.getItem('repulgue_tras_n' + (NOCHE - 1)) || 'null'); } catch (e) {}
@@ -120,6 +121,7 @@ function desatTex(t, sat, mul) {   // copia la textura con menos saturación y u
 const HORNO_NUEVO = 'ref';
 // Heladera (rama prueba-horno-meshy-8): la heladera de dos puertas usa el frente pixelado de la referencia (heladera_ref) y se saca la heladera de refrescos de la vista (el puesto de bebidas sigue funcionando). Con false vuelve lo anterior.
 const HEL_REF = true;
+const HEL_VIEJA = true;   // interior de heladera vieja como la referencia de Belén (rama prueba-heladera-vieja); false vuelve al de antes
 // Lámpara de la cocina (rama prueba-horno-meshy-8): GLB nuevo de 722 triángulos (lampara_nueva) en lugar del cono. Con false vuelve el cono.
 const LAMP_NUEVA = true;
 // Mesada y repisa nuevas (rama prueba-horno-meshy-8): GLB de 780 y 790 triángulos en lugar de la mesa y el estante armados en Three.js. Con false vuelven los anteriores.
@@ -664,7 +666,7 @@ const VIEWS = {
   cocina: RECON2 ? { pos: v3(0.05, 1.45, 1.75), look: v3(0.05, 1.08, 5.5), fov: 50 } : RECON ? { pos: v3(0.3, 1.6, 1.75), look: v3(0.3, 1.3, 6.0), fov: 54 } : { pos: v3(0.4, 2.45, 0.45), look: v3(0.4, 1.2, 6.0) },   // con RECON: de frente y más cerca, como la referencia
   mirar: { pos: v3(0.5, 2.05, 1.4), look: v3(-1.5, 1.3, -8), fov: 55, vel: 1.6 },   // noche 2: mirar la calle por la ventanilla
   mesadaV: { pos: v3(0.1, 1.95, ZK - 0.85), look: v3(0.1, MY, ZK + 0.2), vel: 3.5 },
-  heladeraV: RECON2 ? { pos: v3(HELX + 0.14, 1.34, ZK - 1.9), look: v3(HELX + 0.14, 1.12, ZK + 0.1), vel: 3.5 } : RECON ? { pos: v3(-1.75, 1.32, ZK - 2.2), look: v3(-1.8, 1.0, ZK + 0.1), vel: 3.5 } : COCINA_NUEVA ? { pos: v3(-1.75, 1.42, ZK - 2.05), look: v3(-1.8, 1.12, ZK + 0.1), vel: 3.5 } : { pos: v3(-1.9, 1.35, ZK - 2.1), look: v3(-1.8, 1.05, ZK + 0.1), vel: 3.5 },
+  heladeraV: HEL_VIEJA ? VISTA_HELADERA_VIEJA(HELX, ZK, v3) : RECON2 ? { pos: v3(HELX + 0.14, 1.34, ZK - 1.9), look: v3(HELX + 0.14, 1.12, ZK + 0.1), vel: 3.5 } : RECON ? { pos: v3(-1.75, 1.32, ZK - 2.2), look: v3(-1.8, 1.0, ZK + 0.1), vel: 3.5 } : COCINA_NUEVA ? { pos: v3(-1.75, 1.42, ZK - 2.05), look: v3(-1.8, 1.12, ZK + 0.1), vel: 3.5 } : { pos: v3(-1.9, 1.35, ZK - 2.1), look: v3(-1.8, 1.05, ZK + 0.1), vel: 3.5 },
   hornoV: { pos: v3(HX, 1.5, ZK - 1.75), look: v3(HX, 1.0, ZK), vel: 3.5 },
 };
 let view = 'afuera';
@@ -988,6 +990,7 @@ const matTapaH = (() => { const t = textTexture(16, 16, (g) => { g.fillStyle = '
 const matForro = M(RECON ? { color: '#8a8272', emissive: '#2a261e', emissiveIntensity: 0.2 } : { color: '#9a8e76', emissive: '#3a3226', emissiveIntensity: 0.22 }), matEstanteH = M({ color: '#c8c4b8', metalness: 0.3 });
 const matTaper = new THREE.MeshLambertMaterial({ color: '#e8eee8', transparent: true, opacity: 0.42, depthWrite: false });
 function drawHeladeraNueva() {
+  if (HEL_VIEJA) return dibujarHeladeraVieja(helItems, { X: HELX, S, sabores: SABORES, rellenoC: RELLENO_C, empanada });
   const X = HELX, Z0 = 5.17, Z1 = 5.86, ZC = (Z0 + Z1) / 2, X0 = RECON2 ? -0.52 : RECON ? -0.66 : -0.56, X1 = RECON2 ? 0.52 : RECON ? 0.66 : 0.56, Y0 = 0.42, Y1 = 1.96;   // con RECON la heladera es 20 % más ancha
   const add2 = (o, x, y, z, d) => { o.position.set(X + x, y, z); Object.assign(o.userData, d); o.traverse((c) => Object.assign(c.userData, d)); helItems.add(o); };
   const plano = (w, h, x, y, z, rx, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), matForro); m.position.set(X + x, y, z); m.rotation.set(rx, ry, 0); helItems.add(m); };
