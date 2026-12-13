@@ -1,5 +1,6 @@
 // Minijuego del repulgue en 3D (rama prueba-repulgue-3d-v2): la empanada doblada sobre la tabla enharinada,
 // las dos manos sosteniendo las puntas y un pliegue de masa con volumen por cada pasada del dedo en zigzag.
+// Rama prueba-repulgue-manos: con cada pliegue las dos manos van juntas al borde y lo pellizcan, como en el video de referencia.
 // Misma mecánica que el recuadro de antes: cruzar el borde curvo (de adentro hacia afuera o al revés) en cada tramo.
 import * as THREE from 'three';
 import { ps1Material, createRenderer } from './ps1.js';
@@ -237,17 +238,50 @@ export function ponerManos(E) {
     E.scene.add(m);
   });
 }
-// un paso de animación de las manos: respiran apenas y la mano del lado del último pliegue lo aprieta (va y vuelve)
+// Las manos como en el video de referencia: las dos juntas sobre el borde, una a cada lado del pliegue,
+// el pulgar arriba y los dedos por encima del borde, apretando. E.pinza la maneja:
+//   { u: dónde están sobre el borde (en pliegues, puede ser fraccionario), w: 0 = en reposo en las puntas, 1 = pellizcando,
+//     abre: cuánto se separan del pliegue (0 = juntas, 1 = agarrando las dos puntas) }
+function poseBorde(E, u, i, abre) {
+  const N = E.pliegues.length || 10, r = REPOSO[i], ld = i === 0 ? -1 : 1, o = E.emp.position;
+  // la mano del otro lado no cruza más allá del medio: sostiene el borde cerca del centro
+  const uu = i === 0 ? Math.min(u, N / 2 + 0.6) : Math.max(u, N / 2 - 1.6);
+  const L = lugarPliegue(Math.max(0, Math.min(N - 1, uu)), N);
+  let tx = A * Math.sin(L.t), tz = B * Math.cos(L.t); const lt = Math.hypot(tx, tz); tx /= lt; tz /= lt;   // a lo largo del borde
+  // entran desde las esquinas de abajo (como en reposo) y llegan con la punta de los dedos al pliegue, una de cada lado
+  // cada mano viene de su esquina (abajo a su lado): los dedos apuntan de la esquina al pliegue
+  const qx = L.x + tx * ld * 0.016, qz = L.z + tz * ld * 0.016;
+  const ex = E.pinza?.ex ?? 0.42, ez = E.pinza?.ez ?? 0.5;   // la carga las trae de abajo; el minijuego, más de los costados
+  let dx = qx - ld * ex, dz = qz - ez; const ln = Math.hypot(dx, dz); dx /= ln; dz /= ln;
+  const ry = Math.atan2(-dx, -dz), llega = 0.072;
+  const px = o.x + qx - dx * llega, pz = o.z + qz - dz * llega;
+  // abre = 1: agarran las dos puntas, como en reposo pero siguiendo a la empanada (para levantarla)
+  return { x: mezcla(px, o.x + r.x, abre), y: o.y + mezcla(0.088, r.y, abre), z: mezcla(pz, o.z + r.z, abre),
+    ry: mezcla(ry, r.ry, abre), rx: mezcla(0.06, r.rx, abre), rz: r.rz };
+}
+const mezcla = (a, b, w) => a + (b - a) * w;
+// un paso de animación de las manos: respiran apenas y aprietan el último pliegue (gesto va de 1 a 0)
 export function animarManos(E, t, dt) {
+  const P = E.pinza;
   E.manos.forEach((m, i) => {
     const u = m.userData, r = REPOSO[i];
     u.gesto = Math.max(0, u.gesto - dt * 3.2);
     const g = Math.sin(Math.min(1, u.gesto) * Math.PI);
     const resp = Math.sin(t * 1.4 + i * 2) * 0.0025;
-    m.position.set(r.x + u.hacia.x * g * 0.03, TABLA_Y + r.y + resp - g * 0.008, EMP_Z + r.z + u.hacia.z * g * 0.03);
-    m.rotation.set(r.rx - g * 0.08, r.ry - u.lado * g * 0.12, r.rz);
+    if (P && P.w > 0.001) {
+      const q = poseBorde(E, P.u, i, P.abre || 0), w = P.w, ld = i === 0 ? -1 : 1;
+      const rest = { x: r.x + u.hacia.x * g * 0.03, y: TABLA_Y + r.y, z: EMP_Z + r.z + u.hacia.z * g * 0.03 };
+      // al apretar: bajan un poco y se juntan hacia el pliegue
+      m.position.set(mezcla(rest.x, q.x - ld * g * 0.008, w), mezcla(rest.y, q.y - g * 0.007, w) + resp + (P.alza || 0), mezcla(rest.z, q.z, w));
+      m.rotation.set(mezcla(r.rx, q.rx, w) - g * 0.1, mezcla(r.ry, q.ry, w), mezcla(r.rz, q.rz, w));
+      if (P.suelta) { m.position.y -= P.suelta * 0.12; m.position.z += P.suelta * 0.3; }
+    } else {
+      m.position.set(r.x + u.hacia.x * g * 0.03, TABLA_Y + r.y + resp - g * 0.008, EMP_Z + r.z + u.hacia.z * g * 0.03);
+      m.rotation.set(r.rx - g * 0.08, r.ry - u.lado * g * 0.12, r.rz);
+    }
     u.dedos.forEach((d, k) => { d.base.rotation.x = d.b0 - g * (0.35 + k * 0.05); d.art.rotation.x = d.a0 - g * 0.45; });
     u.pArt.rotation.y = (-0.35 - g * 0.5) * u.lado;
+    u.pulgar.rotation.z = (0.6 - g * 0.3) * u.lado;
   });
 }
 // primera persona, un poco desde arriba: la empanada entera en el centro, las dos manos, la tabla y algo de la cocina.
@@ -300,6 +334,7 @@ export function mostrarRepulgue3D(el, { N = 10, texturas = {}, onFin }) {
     E.brillo.scale.setScalar(0.03); E.emp.add(E.brillo);
   }
   armarPliegues(E, N);
+  E.pinza = { u: 0, w: 0, f: 1, abre: 0, ex: 0.6, ez: 0.32 };
   el.className = 'r3d';
   el.innerHTML = `<div class="lienzo"></div><div class="vin"></div><div class="prog">REPULGUE <span class="n">0/${N}</span><span class="marcas">${'<i></i>'.repeat(N)}</span></div>`
     + `<div class="ayuda">Pasá el dedo en zigzag por el borde</div><button class="atras" aria-label="Volver">←</button>`;
@@ -317,8 +352,9 @@ export function mostrarRepulgue3D(el, { N = 10, texturas = {}, onFin }) {
   const marca = (i) => {
     if (terminado || done.has(i)) return;
     done.add(i); const p = E.pliegues[i]; p.userData.hecho = true; p.userData.t = 0;
-    const m = E.manos[p.userData.x < 0 ? 0 : 1];   // la mano del lado del pliegue lo acompaña
-    m.userData.gesto = 1; m.userData.hacia.set(p.userData.x - m.position.x, 0, p.userData.z - (m.position.z - EMP_Z)).normalize();
+    // las dos manos van juntas al pliegue, lo pellizcan y vuelven a las puntas (para no quedarse tapando el borde)
+    E.pinza.u = i; E.pinza.f = E.pinza.f > 0.2 && E.pinza.f < 0.75 ? 0.29 : 0;
+    E.manos.forEach((m) => { m.userData.gesto = 0; m.userData.hacia.set(0, 0, 0); });
     navigator.vibrate?.(8);
     pintar();
     if (done.size >= N - 1) {   // como antes: con todos menos uno alcanza; el último se cierra solo
@@ -355,6 +391,12 @@ export function mostrarRepulgue3D(el, { N = 10, texturas = {}, onFin }) {
     const sig = E.pliegues.find((p) => !p.userData.hecho);
     E.brillo.visible = !!sig;
     if (sig) { const u = sig.userData; E.brillo.position.set(u.x + u.nx * 0.045, 0.05, u.z + u.nz * 0.045); E.brillo.material.opacity = Math.sin(t * 5) > 0 ? 0.9 : 0.45; }
+    // el pellizco dura poco más de medio segundo: van (0 a 0.25), aprietan, vuelven (0.7 a 1)
+    const P = E.pinza; if (P.f < 1) {
+      const f0 = P.f; P.f = Math.min(1, P.f + dt / 0.6);
+      P.w = P.f < 0.25 ? P.f / 0.25 : P.f > 0.7 ? 1 - (P.f - 0.7) / 0.3 : 1; P.w = P.w * P.w * (3 - 2 * P.w);
+      if (f0 < 0.3 && P.f >= 0.3) E.manos.forEach((m) => { m.userData.gesto = 1; });
+    } else P.w = 0;
     animarManos(E, t, dt);
     encuadrar(E, R3.resize());
     R3.renderer.render(E.scene, E.camera);

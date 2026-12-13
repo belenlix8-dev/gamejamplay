@@ -1,9 +1,12 @@
 // Pantalla de carga: las manos van haciendo el repulgue de una empanada mientras se cargan los modelos.
 // Reusa la escena del minijuego (empanada, pliegues y manos de repulgue3d.js): cada décimo de la carga es un pliegue.
 // Rama prueba-carga-repulgue: se prende con CARGA_ESCENA en juego.js.
+// Rama prueba-repulgue-manos: las dos manos trabajan juntas sobre el borde (como el video de referencia) y al terminar
+// levantan la empanada y la dejan en la asadera de la derecha, con "¡Listo!".
 import * as THREE from 'three';
 import { createRenderer } from './ps1.js';
-import { crearEscenaRepulgue, ponerManos, armarPliegues, animarPliegues, animarManos } from './repulgue3d.js';
+import { ps1Material } from './ps1.js';
+import { crearEscenaRepulgue, ponerManos, armarPliegues, ponerPliegues, animarPliegues, animarManos } from './repulgue3d.js';
 
 const N = 10;
 
@@ -11,25 +14,66 @@ const N = 10;
 export function crearCarga(texturas = {}) {
   const E = crearEscenaRepulgue(texturas);
   ponerManos(E); armarPliegues(E, N);
-  E.hechos = 0; E.prog = 0;
+  const M = (o) => ps1Material(o);
+  // a la derecha, la asadera con dos empanadas ya repulgadas (copias de la nuestra, terminada)
+  ponerPliegues(E, N);
+  const asadera = new THREE.Group(); asadera.position.set(0.66, 0, -0.1); E.scene.add(asadera);
+  const lata = M({ color: '#3e3a36' }), lataOsc = M({ color: '#25221f' });
+  const fondo = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.012, 0.46), lataOsc); fondo.position.y = 0.006; asadera.add(fondo);
+  [[0, -0.23, 0.5, 0.012], [0, 0.23, 0.5, 0.012], [-0.25, 0, 0.012, 0.46], [0.25, 0, 0.012, 0.46]].forEach(([x, z, w, d]) => {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, d), lata); b.position.set(x, 0.015, z); asadera.add(b);
+  });
+  for (const x of [0]) { const c = E.emp.clone(true); c.position.set(x, 0.012, -0.03); c.scale.setScalar(0.92); asadera.add(c); }
+  ponerPliegues(E, 0);
+  // a la izquierda, el bol del relleno; atrás a la derecha, la pila de tapas
+  const bol = new THREE.Mesh(new THREE.LatheGeometry([[0.0, 0], [0.09, 0.005], [0.13, 0.05], [0.14, 0.09], [0.13, 0.092]].map(([x, y]) => new THREE.Vector2(x, y)), 8), M({ color: '#5a4a3c' }));
+  bol.position.set(-0.62, 0, -0.22); E.scene.add(bol);
+  const relleno = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.01, 8), M({ color: '#4a2618' })); relleno.position.set(-0.62, 0.08, -0.22); E.scene.add(relleno);
+  const tapa = M({ color: '#d9bf8f' }), tapaBorde = M({ color: '#c4a675' });
+  for (let k = 0; k < 4; k++) {
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.008, 9), k % 2 ? tapaBorde : tapa);
+    d.position.set(0.32 + (k % 2) * 0.004, TABLA_Y_CARGA + 0.004 + k * 0.008, -0.27); E.scene.add(d);
+  }
+  E.asadera = asadera;
+  E.pinza = { u: 0, w: 1, abre: 0, alza: 0, suelta: 0 };
+  E.hechos = 0; E.prog = 0; E.fin = -1; E.mira = 0;
   return E;
 }
+const TABLA_Y_CARGA = 0.06;
 export function encuadrarCarga(E, aspect) {
   const base = 44, ref = 16 / 9;
   E.camera.fov = aspect < ref ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(base / 2)) * ref / aspect)) : base;
   E.camera.aspect = aspect;
-  E.camera.position.set(0, 0.8, 0.46); E.camera.lookAt(0, 0.02, -0.3);
+  E.camera.position.set(E.mira || 0, 0.8, 0.46); E.camera.lookAt(E.mira || 0, 0.02, -0.3);
   E.camera.updateProjectionMatrix();
 }
 // un paso: el progreso mostrado alcanza al real de a poco, y cada pliegue nuevo lo aprieta la mano de su lado
+const suave = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 export function pasoCarga(E, objetivo, t, dt) {
   E.prog += (objetivo - E.prog) * Math.min(1, dt * 3);
   if (objetivo >= 1 && 1 - E.prog < 0.02) E.prog = 1;
   const n = Math.min(N, Math.floor(E.prog * N + 1e-6));
   while (E.hechos < n) {
     const p = E.pliegues[E.hechos++]; p.userData.hecho = true; p.userData.t = 0;
-    const m = E.manos[p.userData.x < 0 ? 0 : 1];
-    m.userData.gesto = 1; m.userData.hacia.set(p.userData.x - m.position.x, 0, p.userData.z - (m.position.z - E.emp.position.z)).normalize();
+    E.manos.forEach((m) => { m.userData.gesto = 1; m.userData.hacia.set(0, 0, 0); });   // las dos aprietan juntas
+  }
+  const P = E.pinza;
+  if (E.fin < 0) {
+    // las manos van recorriendo el borde, siempre sobre el pliegue que se está haciendo
+    const destino = Math.min(N - 1, E.hechos === 0 ? 0 : E.hechos - 1 + Math.min(1, (E.prog * N - E.hechos + 1)) * 0.35);
+    P.u += (destino - P.u) * Math.min(1, dt * 5);
+    if (n >= N && E.pliegues[N - 1].userData.t >= 1) E.fin = 0;
+  } else {
+    // terminada: la agarran de las puntas, la levantan, la llevan a la asadera y se van
+    E.fin += dt;
+    const f = E.fin;
+    P.u += (4.5 - P.u) * Math.min(1, dt * 6);
+    P.abre = suave(f / 0.35);
+    const lev = suave((f - 0.3) / 0.35), lleva = suave((f - 0.6) / 0.7), baja = suave((f - 1.25) / 0.3);
+    E.emp.position.set(0.66 * lleva, TABLA_Y_CARGA + 0.09 * lev * (1 - baja) - (TABLA_Y_CARGA - 0.012) * baja, 0.02 + 0.08 * lleva);
+    E.emp.scale.setScalar(1 - 0.08 * baja);
+    P.suelta = suave((f - 1.6) / 0.45);
+    E.mira = 0.34 * suave((f - 0.55) / 0.9);
   }
   animarPliegues(E, dt);
   animarManos(E, t, dt);
@@ -40,11 +84,13 @@ export function pasoCarga(E, objetivo, t, dt) {
   }));
   return n;
 }
+export const FIN_CARGA = 2.3;   // segundos de la última escena (levantar y dejar en la asadera)
 
 // la arma en el contenedor; progreso(hechos, total) la mueve, terminar() completa los pliegues que falten
 export function mostrarCarga(el, { texturas = {}, barra = null } = {}) {
   const E = crearCarga(texturas);
   const R = createRenderer(el);
+  const aviso = el.parentElement?.querySelector('.t3');
   let objetivo = 0, vivo = true, ultimo = performance.now(), avisar = null;
   const paso = (ahora) => {
     if (!vivo) return;
@@ -53,13 +99,14 @@ export function mostrarCarga(el, { texturas = {}, barra = null } = {}) {
     const n = pasoCarga(E, objetivo, ahora / 1000, dt);
     if (barra) barra.style.width = Math.max(3, Math.round(E.prog * 100)) + '%';
     R.renderer.render(E.scene, E.camera);
-    if (avisar && n >= N && E.pliegues[N - 1].userData.t >= 1) { const a = avisar; avisar = null; setTimeout(a, 250); }
+    if (E.fin >= 0 && aviso && !aviso.dataset.listo) { aviso.dataset.listo = 1; aviso.textContent = '¡Listo!'; }
+    if (avisar && E.fin >= FIN_CARGA) { const a = avisar; avisar = null; a(); }
     requestAnimationFrame(paso);
   };
   requestAnimationFrame(paso);
   return {
     progreso(h, t) { if (t) objetivo = Math.max(objetivo, Math.min(0.95, h / t)); },   // el último pliegue queda para cuando termina de verdad
-    terminar() { objetivo = 1; return new Promise((res) => { avisar = res; setTimeout(() => { if (avisar) { avisar = null; res(); } }, 1800); }); },
+    terminar() { objetivo = 1; return new Promise((res) => { avisar = res; setTimeout(() => { if (avisar) { avisar = null; res(); } }, 4500); }); },
     parar() { vivo = false; R.renderer.dispose(); R.renderer.forceContextLoss?.(); },
   };
 }
