@@ -243,6 +243,7 @@ export function ponerManos(E) {
 //   { u: dónde están sobre el borde (en pliegues, puede ser fraccionario), w: 0 = en reposo en las puntas, 1 = pellizcando,
 //     abre: cuánto se separan del pliegue (0 = juntas, 1 = agarrando las dos puntas) }
 function poseBorde(E, u, i, abre) {
+  if (E.poseBorde) return E.poseBorde(E, u, i, abre);   // la carga con la empanada parada trae su propia pose (carga_escena.js)
   const N = E.pliegues.length || 10, r = REPOSO[i], ld = i === 0 ? -1 : 1, o = E.emp.position;
   // la mano del otro lado no cruza más allá del medio: sostiene el borde cerca del centro
   const uu = i === 0 ? Math.min(u, N / 2 + 0.6) : Math.max(u, N / 2 - 1.6);
