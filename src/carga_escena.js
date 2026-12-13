@@ -6,9 +6,22 @@
 import * as THREE from 'three';
 import { createRenderer } from './ps1.js';
 import { ps1Material } from './ps1.js';
+import { cargarGuante, guanteListo, manoLobo } from './guante_lobo.js';
 import { crearEscenaRepulgue, ponerManos, armarPliegues, ponerPliegues, animarPliegues, animarManos } from './repulgue3d.js';
 
 const N = 10;
+// Rama prueba-carga-guante: las manos son el guante de lobo del disfraz (guante_lobo.js). Con false vuelven las manos de antes.
+export const GUANTE_LOBO = true;
+// cambia las dos manos por guantes, en el mismo lugar y con el mismo gesto
+export function ponerGuantes(E) {
+  E.manos = E.manos.map((m, i) => {
+    const n = manoLobo(i === 0 ? -1 : 1);
+    n.position.copy(m.position); n.rotation.copy(m.rotation);
+    n.userData.gesto = m.userData.gesto; n.userData.hacia = m.userData.hacia;
+    E.scene.remove(m); E.scene.add(n); return n;
+  });
+  E.conGuantes = true;
+}
 
 // la escena y la cámara: la empanada abajo al centro, y arriba queda lugar para el cartel
 export function crearCarga(texturas = {}) {
@@ -82,6 +95,7 @@ export function pasoCarga(E, objetivo, t, dt) {
     d.base.rotation.x += Math.sin(t * 2.3 + k * 0.9 + i * 1.7) * 0.06;
     d.art.rotation.x += Math.sin(t * 2.3 + k * 0.9 + i * 1.7 + 0.6) * 0.05;
   }));
+  E.manos.forEach((m) => m.userData.piel?.());   // el guante deforma su piel con los huesos ya puestos
   return n;
 }
 export const FIN_CARGA = 2.3;   // segundos de la última escena (levantar y dejar en la asadera)
@@ -90,6 +104,11 @@ export const FIN_CARGA = 2.3;   // segundos de la última escena (levantar y dej
 export function mostrarCarga(el, { texturas = {}, barra = null } = {}) {
   const E = crearCarga(texturas);
   const R = createRenderer(el);
+  if (GUANTE_LOBO) {
+    // mientras llega el guante (es chico, tarda un instante) no se ven las manos de piel; si falla, quedan esas
+    E.manos.forEach((m) => { m.visible = false; });
+    cargarGuante().then(() => { if (guanteListo()) ponerGuantes(E); }).catch(() => {}).finally(() => E.manos.forEach((m) => { m.visible = true; }));
+  }
   const aviso = el.parentElement?.querySelector('.t3');
   let objetivo = 0, vivo = true, ultimo = performance.now(), avisar = null;
   const paso = (ahora) => {

@@ -168,10 +168,10 @@
   #cargando.convideo .vid { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
   #cargando.convideo .escena { display: none; }
 </style>
-<div id="cargando" class="escena3d convideo" style="position:fixed;inset:0;z-index:99999;background:#0a0807;color:#e8d4b0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:monospace;letter-spacing:.1em"><div class="caja"><video class="vid" src="ui/carga_repulgue.mp4" muted playsinline autoplay preload="auto"></video><div class="escena"></div><div class="velo"></div><div class="cartel"><div class="t1">NOCHE 1</div><div id="cargandoTxt" class="t2">Cargando…</div><div class="marco"><i id="cargandoBarra" style="display:block;height:100%;width:3%;background:#c8a060"></i></div><div class="t3">Preparando empanadas…</div></div></div></div>
+<div id="cargando" class="escena3d" style="position:fixed;inset:0;z-index:99999;background:#0a0807;color:#e8d4b0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:monospace;letter-spacing:.1em"><div class="caja"><video class="vid" data-src="ui/carga_repulgue.mp4" muted playsinline preload="none"></video><div class="escena"></div><div class="velo"></div><div class="cartel"><div class="t1">NOCHE 1</div><div id="cargandoTxt" class="t2">Cargando…</div><div class="marco"><i id="cargandoBarra" style="display:block;height:100%;width:3%;background:#c8a060"></i></div><div class="t3">Preparando empanadas…</div></div></div></div>
 <script>
 // video de carga: 0 a 3,2 s es el repulgue en bucle (la cola ya está fundida con el principio); de 3,2 al final levanta la empanada y la deja en la asadera
-(() => { const cg = document.getElementById('cargando'), v = cg && cg.querySelector('.vid'); if (!v) return;
+(() => { const cg = document.getElementById('cargando'), v = cg && cg.querySelector('.vid'); if (!v || !cg.classList.contains('convideo')) return;   // rama prueba-carga-guante: sin video, no se descarga
   const BUCLE = 3.2; let fin = false, vivo = true, alTerminar = null;
   const sinVideo = () => { cg.classList.remove('convideo'); window.cargaVideo = null; };
   v.addEventListener('error', sinVideo); v.querySelector?.('source')?.addEventListener('error', sinVideo);

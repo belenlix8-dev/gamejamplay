@@ -279,6 +279,7 @@ export function animarManos(E, t, dt) {
       m.position.set(r.x + u.hacia.x * g * 0.03, TABLA_Y + r.y + resp - g * 0.008, EMP_Z + r.z + u.hacia.z * g * 0.03);
       m.rotation.set(r.rx - g * 0.08, r.ry - u.lado * g * 0.12, r.rz);
     }
+    if (u.animar) { u.animar(g); return; }   // el guante de lobo (guante_lobo.js) mueve sus propios huesos
     u.dedos.forEach((d, k) => { d.base.rotation.x = d.b0 - g * (0.35 + k * 0.05); d.art.rotation.x = d.a0 - g * 0.45; });
     u.pArt.rotation.y = (-0.35 - g * 0.5) * u.lado;
     u.pulgar.rotation.z = (0.6 - g * 0.3) * u.lado;

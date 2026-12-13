@@ -1949,7 +1949,7 @@ const CARGA1 = true;   // rama prueba-carga (false = arranca de una, como antes)
 // rama prueba-carga-repulgue: mientras carga, unas manos le hacen el repulgue a una empanada; cada décimo de la carga es un pliegue (false = la barra sola)
 const CARGA_ESCENA = true;
 // rama prueba-carga-video: atrás de la barra va el video de Belén editado (ui/carga_repulgue.mp4); si no carga, o con false, vuelve la escena 3D
-const CARGA_VIDEO = true;
+const CARGA_VIDEO = false;   // rama prueba-carga-guante: en vez del video, la escena 3D con el guante de lobo (el video sigue en prueba-carga-video)
 { const cg = document.getElementById('cargando');
   let escena = null;
   if (!CARGA_VIDEO) cg?.classList.remove('convideo');
