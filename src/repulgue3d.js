@@ -14,6 +14,9 @@ const ALA = 0.022;         // espesor del borde pegado (dos capas de masa apreta
 const S_PL = 0.93;         // por dónde pasa el repulgue y la línea que hay que cruzar con el dedo (radio normalizado)
 const TABLA_Y = 0.06;      // arriba de la tabla
 const EMP_Z = 0.02;        // dónde está el doblez de la empanada en la tabla
+// Rama prueba-repulgue-lobo: la empanada de tamaño real (unos 15 cm de punta a punta, al lado de manos de 18 cm).
+// La geometría sigue en las medidas de antes y el grupo se achica; ESC_EMP = 1 vuelve a la empanada grande.
+export const ESC_EMP = 0.37;
 
 // ---------- utilidades ----------
 function hash(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
@@ -153,9 +156,11 @@ export function crearEscenaRepulgue({ madera = null, azulejos = null } = {}) {
   // mesada de madera oscura y la tabla gastada, con harina espolvoreada
   const mesada = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.1, 1.8), M({ color: '#3a281c', map: texDe(madera, 3, 1.7) }));
   mesada.position.set(0, -0.05, 0); scene.add(mesada);
-  const tabla = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.05, 0.66), M({ color: '#8a6848', map: texDe(madera, 1.4, 1) }));
+  // la tabla, chica como una tabla de cocina, bien en el medio
+  const tw = ESC_EMP < 1 ? 0.42 : 0.96, td = ESC_EMP < 1 ? 0.3 : 0.66;
+  const tabla = new THREE.Mesh(new THREE.BoxGeometry(tw, 0.05, td), M({ color: '#8a6848', map: texDe(madera, tw * 1.45, td * 1.5) }));
   tabla.position.set(0, 0.035, 0.0); scene.add(tabla);
-  const harina = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.6), new THREE.MeshBasicMaterial({
+  const harina = new THREE.Mesh(new THREE.PlaneGeometry(tw * 0.94, td * 0.92), new THREE.MeshBasicMaterial({
     transparent: true, depthWrite: false,
     map: texDatos(144, 96, (x, y, w, h) => {
       const r = hash(x * 57 + y * 131), d = Math.hypot((x - w / 2) / w, (y - h * 0.55) / h);
@@ -178,11 +183,33 @@ export function crearEscenaRepulgue({ madera = null, azulejos = null } = {}) {
   });
 
   // la empanada y su sombra
-  const emp = new THREE.Group(); emp.position.set(0, TABLA_Y, EMP_Z); scene.add(emp);
+  const emp = new THREE.Group(); emp.position.set(0, TABLA_Y, ESC_EMP < 1 ? B * ESC_EMP * 0.5 : EMP_Z); emp.scale.setScalar(ESC_EMP); scene.add(emp);
   const sombra = new THREE.Mesh(new THREE.PlaneGeometry(A * 2.5, B * 1.9), new THREE.MeshBasicMaterial({ map: texSombra(), transparent: true, depthWrite: false }));
   sombra.rotation.x = -Math.PI / 2; sombra.position.set(0, 0.002, -B * 0.42); emp.add(sombra);
   emp.add(new THREE.Mesh(geoEmpanada(), M({ vertexColors: true })));
-  return { scene, camera, emp, geoP: geoPliegue(), matPliegue: M({ vertexColors: true }), pliegues: [], manos: null, brillo: null };
+  return { scene, camera, emp, escBase: ESC_EMP, geoP: geoPliegue(), matPliegue: M({ vertexColors: true }), pliegues: [], manos: null, brillo: null };
+}
+// a la derecha de la tabla, una sola asadera; a la izquierda, el bol del relleno y la pila de tapas (la carga y el minijuego)
+export function ponerMesa(E) {
+  const chica = ESC_EMP < 1, k = chica ? 0.5 : 1;
+  const lata = M({ color: '#3e3a36' }), lataOsc = M({ color: '#25221f' });
+  const asadera = new THREE.Group(); asadera.position.set(chica ? 0.36 : 0.66, 0, chica ? -0.02 : -0.1); E.scene.add(asadera);
+  const aw = 0.5 * k, ad = 0.46 * k;
+  const fondo = new THREE.Mesh(new THREE.BoxGeometry(aw, 0.012, ad), lataOsc); fondo.position.y = 0.006; asadera.add(fondo);
+  [[0, -ad / 2, aw, 0.012], [0, ad / 2, aw, 0.012], [-aw / 2, 0, 0.012, ad], [aw / 2, 0, 0.012, ad]].forEach(([x, z, w, d]) => {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03 * (chica ? 0.7 : 1), d), lata); b.position.set(x, 0.015 * (chica ? 0.7 : 1), z); asadera.add(b);
+  });
+  const bx = chica ? -0.34 : -0.62, bz = chica ? -0.08 : -0.22;
+  const bol = new THREE.Mesh(new THREE.LatheGeometry([[0.0, 0], [0.09, 0.005], [0.13, 0.05], [0.14, 0.09], [0.13, 0.092]].map(([x, y]) => new THREE.Vector2(x * k * 1.1, y * k * 1.1)), 8), M({ color: '#5a4a3c' }));
+  bol.position.set(bx, 0, bz); E.scene.add(bol);
+  const relleno = new THREE.Mesh(new THREE.CylinderGeometry(0.125 * k * 1.1, 0.125 * k * 1.1, 0.01, 8), M({ color: '#4a2618' })); relleno.position.set(bx, 0.08 * k * 1.1, bz); E.scene.add(relleno);
+  const tapa = M({ color: '#d9bf8f' }), tapaBorde = M({ color: '#c4a675' }), tx = chica ? -0.3 : 0.32, tz = chica ? -0.25 : -0.27, ty = chica ? 0 : TABLA_Y;
+  for (let j = 0; j < 4; j++) {
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(0.085 * (chica ? 0.75 : 1), 0.085 * (chica ? 0.75 : 1), 0.008, 9), j % 2 ? tapaBorde : tapa);
+    d.position.set(tx + (j % 2) * 0.004, ty + 0.004 + j * 0.008, tz); E.scene.add(d);
+  }
+  E.asadera = asadera;
+  return asadera;
 }
 
 // dónde va el pliegue i (de la punta izquierda a la derecha) y hacia dónde mira
@@ -244,22 +271,22 @@ export function ponerManos(E) {
 //     abre: cuánto se separan del pliegue (0 = juntas, 1 = agarrando las dos puntas) }
 function poseBorde(E, u, i, abre) {
   if (E.poseBorde) return E.poseBorde(E, u, i, abre);   // la carga con la empanada parada trae su propia pose (carga_escena.js)
-  const N = E.pliegues.length || 10, r = REPOSO[i], ld = i === 0 ? -1 : 1, o = E.emp.position;
-  // la mano del otro lado no cruza más allá del medio: sostiene el borde cerca del centro
-  const uu = i === 0 ? Math.min(u, N / 2 + 0.6) : Math.max(u, N / 2 - 1.6);
+  const N = E.pliegues.length || 10, r = REPOSO[i], ld = i === 0 ? -1 : 1, o = E.emp.position, es = Math.abs(E.emp.scale.x);
+  // la mano del otro lado no cruza más allá del medio: sostiene el borde cerca del centro (con E.juntas van las dos al mismo pliegue)
+  const uu = E.juntas ? u : i === 0 ? Math.min(u, N / 2 + 0.6) : Math.max(u, N / 2 - 1.6);
   const L = { ...lugarPliegue(Math.max(0, Math.min(N - 1, uu)), N) };
   if (E.espejo) L.z = -L.z;   // la carga con guantes da vuelta la empanada: el borde curvo mira a la cámara
   let tx = A * Math.sin(L.t), tz = (E.espejo ? -1 : 1) * B * Math.cos(L.t); const lt = Math.hypot(tx, tz); tx /= lt; tz /= lt;   // a lo largo del borde
   // entran desde las esquinas de abajo (como en reposo) y llegan con la punta de los dedos al pliegue, una de cada lado
   // cada mano viene de su esquina (abajo a su lado): los dedos apuntan de la esquina al pliegue
-  const sep = E.pinza?.sep ?? 0.016;   // cuánto se separa cada mano del pliegue, a lo largo del borde
-  const qx = L.x + tx * ld * sep, qz = L.z + tz * ld * sep;
+  const sep = (i === 0 ? E.pinza?.sepI : E.pinza?.sepD) ?? E.pinza?.sep ?? 0.016;   // cuánto se separa cada mano del pliegue, a lo largo del borde
+  const qx = L.x * es + tx * ld * sep, qz = L.z * es + tz * ld * sep;
   const ex = E.pinza?.ex ?? 0.42, ez = E.pinza?.ez ?? 0.5;   // la carga las trae de abajo; el minijuego, más de los costados
   let dx = qx - ld * ex, dz = qz - ez; const ln = Math.hypot(dx, dz); dx /= ln; dz /= ln;
   const ry = Math.atan2(-dx, -dz), llega = 0.072;
   const px = o.x + qx - dx * llega, pz = o.z + qz - dz * llega;
   // abre = 1: agarran las dos puntas, como en reposo pero siguiendo a la empanada (para levantarla)
-  return { x: mezcla(px, o.x + r.x, abre), y: o.y + mezcla(E.pinza?.alto ?? 0.088, r.y, abre), z: mezcla(pz, o.z + r.z, abre),
+  return { x: mezcla(px, o.x + r.x * es, abre), y: o.y + mezcla(E.pinza?.alto ?? 0.088, r.y, abre), z: mezcla(pz, o.z + r.z * es, abre),
     ry: mezcla(ry, r.ry, abre), rx: mezcla(0.06, r.rx, abre), rz: r.rz };
 }
 const mezcla = (a, b, w) => a + (b - a) * w;
@@ -327,7 +354,8 @@ const CSS = `
   body:has(#rep2.r3d[style*="block"]) #hud { z-index: 5; }
   #rep2.r3d .atras { position: absolute; left: 1.5%; bottom: 3%; font-size: 1em; padding: .02em .5em; }`;
 
-export function mostrarRepulgue3D(el, { N = 10, texturas = {}, onFin }) {
+// motor: en la rama prueba-repulgue-lobo, juego.js pasa el de carga_escena.js (guantes de lobo, tu empanada, la misma mesa que la carga)
+export function mostrarRepulgue3D(el, { N = 10, texturas = {}, onFin, motor = null }) {
   if (!estilo) { const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); estilo = true; }
   if (!E) {
     E = crearEscenaRepulgue(texturas);
@@ -336,9 +364,12 @@ export function mostrarRepulgue3D(el, { N = 10, texturas = {}, onFin }) {
     const bt = texDatos(8, 8, (x, y) => { const c = x === 3 || x === 4, f = y === 3 || y === 4; return (c && y > 0 && y < 7) || (f && x > 0 && x < 7) ? [242, 197, 106, c && f ? 255 : 170] : [0, 0, 0, 0]; });
     E.brillo = new THREE.Sprite(new THREE.SpriteMaterial({ map: bt, transparent: true, depthTest: false }));
     E.brillo.scale.setScalar(0.03); E.emp.add(E.brillo);
+    if (motor) { E.brillo.scale.setScalar(0.012); E.scene.add(E.brillo); }
   }
   armarPliegues(E, N);
-  E.pinza = { u: 0, w: 0, f: 1, abre: 0, ex: 0.6, ez: 0.32 };
+  if (motor) motor.preparar(E);
+  else E.pinza = { u: 0, w: 0, f: 1, abre: 0, ex: 0.6, ez: 0.32 };
+  let ganados = 0, hechos = 0;   // con el motor: pliegues que ganó el dedo y los que ya hicieron las manos
   el.className = 'r3d';
   el.innerHTML = `<div class="lienzo"></div><div class="vin"></div><div class="prog">REPULGUE <span class="n">0/${N}</span><span class="marcas">${'<i></i>'.repeat(N)}</span></div>`
     + `<div class="ayuda">Pasá el dedo en zigzag por el borde</div><button class="atras" aria-label="Volver">←</button>`;
@@ -349,11 +380,18 @@ export function mostrarRepulgue3D(el, { N = 10, texturas = {}, onFin }) {
   const cv = R3.renderer.domElement;
   const marcas = [...el.querySelectorAll('.prog .marcas i')], nTxt = el.querySelector('.prog .n');
   const done = new Set();
-  const pintar = () => { nTxt.textContent = `${done.size}/${N}`; marcas.forEach((m, i) => m.classList.toggle('si', i < done.size)); };
+  const cuenta = () => (motor ? hechos : done.size);
+  const pintar = () => { nTxt.textContent = `${cuenta()}/${N}`; marcas.forEach((m, i) => m.classList.toggle('si', i < cuenta())); };
   pintar();
 
   let terminado = false;
   const marca = (i) => {
+    if (motor) {   // cada cruce del borde es un pliegue más; el dedo puede ir apenas adelantado a las manos
+      if (terminado || ganados >= hechos + 2) return;
+      ganados++; navigator.vibrate?.(8);
+      if (ganados >= N - 1) { ganados = N; terminado = true; }   // como antes: el último se cierra solo
+      return;
+    }
     if (terminado || done.has(i)) return;
     done.add(i); const p = E.pliegues[i]; p.userData.hecho = true; p.userData.t = 0;
     // las dos manos van juntas al pliegue, lo pellizcan y vuelven a las puntas (para no quedarse tapando el borde)
@@ -375,8 +413,10 @@ export function mostrarRepulgue3D(el, { N = 10, texturas = {}, onFin }) {
   const mover = (e) => {
     const r = cv.getBoundingClientRect();
     v2.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    if (motor && !motor.listo(E)) return;
+    if (motor) plano.constant = -motor.pliegue(E, 0).c.y;
     ray.setFromCamera(v2, E.camera); if (!ray.ray.intersectPlane(plano, p3)) return;
-    const q = tramoDelDedo(p3.x - E.emp.position.x, p3.z - E.emp.position.z, N);
+    const q = motor ? motor.tramo(E, p3) : tramoDelDedo(p3.x - E.emp.position.x, p3.z - E.emp.position.z, N);
     if (!q) { lado = null; return; }
     if (lado !== null && q.lado !== lado) marca(q.tramo);
     lado = q.lado;
@@ -391,6 +431,18 @@ export function mostrarRepulgue3D(el, { N = 10, texturas = {}, onFin }) {
     if (mio !== gen) return;   // ya arrancó otro repulgue
     if (el.style.display === 'none') { el.classList.remove('r3d'); cv.onpointerdown = cv.onpointermove = cv.onpointerup = null; return; }
     const dt = Math.min(0.05, (ahora - ultimo) / 1000), t = (ahora - t0) / 1000; ultimo = ahora;
+    if (motor) {
+      const h = motor.paso(E, ganados, t, dt);
+      if (h !== hechos) { hechos = h; pintar(); }
+      const k = Math.min(N - 1, Math.max(hechos, ganados));
+      E.brillo.visible = motor.listo(E) && ganados < N && E.fin < 0;
+      if (E.brillo.visible) { const { c, n } = motor.pliegue(E, k); E.brillo.position.copy(c).addScaledVector(n, 0.016); E.brillo.position.y += 0.012; E.brillo.material.opacity = Math.sin(t * 5) > 0 ? 0.9 : 0.45; }
+      if (E.fin >= motor.FIN && !E.avisado) { E.avisado = true; onFin?.(); }
+      motor.encuadrar(E, R3.resize());
+      R3.renderer.render(E.scene, E.camera);
+      requestAnimationFrame(paso);
+      return;
+    }
     animarPliegues(E, dt);
     const sig = E.pliegues.find((p) => !p.userData.hecho);
     E.brillo.visible = !!sig;

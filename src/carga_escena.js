@@ -8,7 +8,7 @@ import { createRenderer } from './ps1.js';
 import { ps1Material } from './ps1.js';
 import { cargarGuante, guanteListo, manoLobo } from './guante_lobo.js';
 import { cargarEmpanada, empanadaLista, crearEmpanadaTripo } from './empanada_tripo.js';
-import { crearEscenaRepulgue, ponerManos, armarPliegues, ponerPliegues, animarPliegues, animarManos } from './repulgue3d.js';
+import { crearEscenaRepulgue, ponerMesa, ponerManos, armarPliegues, ponerPliegues, animarPliegues, animarManos } from './repulgue3d.js';
 
 const N = 10;
 // Rama prueba-carga-guante: las manos son el guante de lobo del disfraz (guante_lobo.js). Con false vuelven las manos de antes.
@@ -31,55 +31,51 @@ export function ponerGuantes(E) {
 // Rama prueba-carga-guante: la empanada es la de Belén (Tripo, empanada_tripo.js), en primer plano, y el repulgue es la barra:
 // arranca lisa y cada pliegue se dobla cuando las manos lo pellizcan. Con false vuelve la empanada hecha en código.
 export const EMPANADA_TRIPO = true;
+// Rama prueba-repulgue-lobo: cada tramo del borde pasa de liso a repulgado de golpe, en el pellizco.
+// Con true, la empanada queda lisa toda la carga y se repulguea entera al final.
+export const REPULGUE_AL_FINAL = false;
+const ALTO_EMP = 0.12;   // tamaño de la empanada de Belén: unos 15 cm de punta a punta
+// el guante y la empanada se piden apenas carga el juego, así ya están cuando aparece la pantalla de carga
+if (GUANTE_LOBO) cargarGuante().catch(() => {});
+if (EMPANADA_TRIPO) cargarEmpanada().catch(() => {});
 export function ponerEmpanadaTripo(E) {
-  const T = crearEmpanadaTripo({ escala: 0.35 });
+  const T = crearEmpanadaTripo({ escala: ALTO_EMP / E.escBase });
   E.emp.children.forEach((o) => { if (o.isMesh && !o.material.transparent) o.visible = false; });   // la masa y los pliegues de código no se ven
+  // acostada sobre la tabla, como se repulguea de verdad: el borde curvo (el repulgue) mira a la cámara
+  T.grupo.rotation.x = Math.PI / 2; T.grupo.updateMatrix();
+  const caja = new THREE.Box3().setFromObject(T.grupo);
+  T.grupo.position.set(-(caja.min.x + caja.max.x) / 2, -caja.min.y, -(caja.min.z + caja.max.z) / 2); T.grupo.updateMatrix();
   E.emp.add(T.grupo); E.tripo = T;
-  // parada y de frente: nada de espejar, y las manos van al borde de arriba con su propia pose
+  // nada de espejar, y las manos van al borde con su propia pose
   E.vertical = true; E.espejo = false; E.emp.scale.z = Math.abs(E.emp.scale.z);
-  E.poseBorde = poseVertical; E.pinza.sep = 0.032;
+  E.poseBorde = poseVertical; E.juntas = true;
   if (E.conGuantes) acortarMangas(E);
   // en la asadera, la misma empanada terminada
   E.asadera.children.filter((o) => o.isGroup).forEach((o) => E.asadera.remove(o));
   const lista = T.terminada(); T.poner(10, 10); lista.children[0].geometry.copy(T.grupo.children[0].geometry); T.poner(0, 10);
-  lista.position.set(0, 0.012, -0.03); lista.scale.setScalar(0.92); E.asadera.add(lista);
+  lista.position.set(0, 0.012, -0.05); lista.scale.setScalar(0.92 * E.escBase); E.asadera.add(lista);
 }
 
 // la escena y la cámara: la empanada abajo al centro, y arriba queda lugar para el cartel
 export function crearCarga(texturas = {}) {
   const E = crearEscenaRepulgue(texturas);
   ponerManos(E); armarPliegues(E, N);
-  const M = (o) => ps1Material(o);
-  // a la derecha, la asadera con dos empanadas ya repulgadas (copias de la nuestra, terminada)
+  // la mesa de siempre: tabla en el medio, una asadera a la derecha y el relleno a la izquierda; en la asadera, una empanada ya repulgada
   ponerPliegues(E, N);
-  const asadera = new THREE.Group(); asadera.position.set(0.66, 0, -0.1); E.scene.add(asadera);
-  const lata = M({ color: '#3e3a36' }), lataOsc = M({ color: '#25221f' });
-  const fondo = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.012, 0.46), lataOsc); fondo.position.y = 0.006; asadera.add(fondo);
-  [[0, -0.23, 0.5, 0.012], [0, 0.23, 0.5, 0.012], [-0.25, 0, 0.012, 0.46], [0.25, 0, 0.012, 0.46]].forEach(([x, z, w, d]) => {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, d), lata); b.position.set(x, 0.015, z); asadera.add(b);
-  });
-  for (const x of [0]) { const c = E.emp.clone(true); c.position.set(x, 0.012, -0.03); c.scale.setScalar(0.92); asadera.add(c); }
+  const asadera = ponerMesa(E);
+  const c = E.emp.clone(true); c.position.set(0, 0.012, -0.05); c.scale.multiplyScalar(0.92); asadera.add(c);
   ponerPliegues(E, 0);
-  // a la izquierda, el bol del relleno; atrás a la derecha, la pila de tapas
-  const bol = new THREE.Mesh(new THREE.LatheGeometry([[0.0, 0], [0.09, 0.005], [0.13, 0.05], [0.14, 0.09], [0.13, 0.092]].map(([x, y]) => new THREE.Vector2(x, y)), 8), M({ color: '#5a4a3c' }));
-  bol.position.set(-0.62, 0, -0.22); E.scene.add(bol);
-  const relleno = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.01, 8), M({ color: '#4a2618' })); relleno.position.set(-0.62, 0.08, -0.22); E.scene.add(relleno);
-  const tapa = M({ color: '#d9bf8f' }), tapaBorde = M({ color: '#c4a675' });
-  for (let k = 0; k < 4; k++) {
-    const d = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.008, 9), k % 2 ? tapaBorde : tapa);
-    d.position.set(0.32 + (k % 2) * 0.004, TABLA_Y_CARGA + 0.004 + k * 0.008, -0.27); E.scene.add(d);
-  }
-  E.asadera = asadera;
   E.pinza = { u: 0, w: 1, abre: 0, alza: 0, suelta: 0 };
   E.hechos = 0; E.prog = 0; E.fin = -1; E.mira = 0; E.repP = 0;
   return E;
 }
 const TABLA_Y_CARGA = 0.06;
+const CAM = [0.36, 0.34, 0.03, -0.04];
 export function encuadrarCarga(E, aspect) {
   const base = 44, ref = 16 / 9;
   E.camera.fov = aspect < ref ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(base / 2)) * ref / aspect)) : base;
   E.camera.aspect = aspect;
-  if (E.vertical) { E.camera.position.set(E.mira || 0, 0.52, 0.5); E.camera.lookAt(E.mira || 0, 0.17, 0.0); }   // la empanada parada en primer plano, de frente
+  if (E.vertical) { E.camera.position.set(E.mira || 0, CAM[0], CAM[1]); E.camera.lookAt(E.mira || 0, CAM[2], CAM[3]); }   // la empanada parada en primer plano, de frente
   else if (E.conGuantes) { E.camera.position.set(E.mira || 0, 0.86, 0.62); E.camera.lookAt(E.mira || 0, 0.02, -0.1); }   // más lejos: la empanada más chica y las manos enteras
   else { E.camera.position.set(E.mira || 0, 0.8, 0.46); E.camera.lookAt(E.mira || 0, 0.02, -0.3); }
   E.camera.updateProjectionMatrix();
@@ -101,18 +97,25 @@ export function pasoCarga(E, objetivo, t, dt) {
     const destino = Math.min(N - 1, E.hechos === 0 ? 0 : E.hechos - 1 + Math.min(1, (E.prog * N - E.hechos + 1)) * 0.35);
     P.u += (destino - P.u) * Math.min(1, dt * 5);
     if (n >= N && E.pliegues[N - 1].userData.t >= 1) E.fin = 0;
-  } else {
-    // terminada: la agarran de las puntas, la levantan, la llevan a la asadera y se van
-    E.fin += dt;
-    const f = E.fin;
-    P.u += (4.5 - P.u) * Math.min(1, dt * 6);
-    P.abre = suave(f / 0.35);
-    const lev = suave((f - 0.3) / 0.35), lleva = suave((f - 0.6) / 0.7), baja = suave((f - 1.25) / 0.3);
-    E.emp.position.set(0.66 * lleva, TABLA_Y_CARGA + 0.09 * lev * (1 - baja) - (TABLA_Y_CARGA - 0.012) * baja, 0.02 + 0.08 * lleva);
-    E.emp.scale.setScalar(1 - 0.08 * baja); if (E.espejo) E.emp.scale.z *= -1;
-    P.suelta = suave((f - 1.6) / 0.45);
-    E.mira = 0.34 * suave((f - 0.55) / 0.9);
-  }
+  } else terminar(E, dt);
+  return moverTodo(E, n, t, dt);
+}
+// terminada: la agarran, la levantan, la llevan a la asadera y se van
+function terminar(E, dt) {
+  const P = E.pinza;
+  E.fin += dt;
+  const f = E.fin;
+  if (!E.vertical) P.u += (4.5 - P.u) * Math.min(1, dt * 6);
+  P.abre = suave(f / 0.35);
+  const lev = suave((f - 0.3) / 0.35), lleva = suave((f - 0.6) / 0.7), baja = suave((f - 1.25) / 0.3);
+  const de = E.empDesde || (E.empDesde = E.emp.position.clone()), a = E.asadera.position;
+  E.emp.position.set(de.x + (a.x - de.x) * lleva, TABLA_Y_CARGA + 0.035 * lev * (1 - baja) - (TABLA_Y_CARGA - 0.012) * baja, de.z + (a.z + 0.05 - de.z) * lleva);   // al lado de la que ya estaba
+  E.emp.scale.setScalar(E.escBase * (1 - 0.08 * baja)); if (E.espejo) E.emp.scale.z *= -1;
+  P.suelta = suave((f - 1.6) / 0.45);
+  E.mira = E.asadera.position.x * 0.55 * suave((f - 0.55) / 0.9);
+}
+// lo que se mueve en cada cuadro, en la carga y en el minijuego
+function moverTodo(E, n, t, dt) {
   if (E.tripo) {   // cuánto repulgue tiene la empanada de Belén: los hechos más el que se está doblando
     const p = E.fin >= 0 ? N : E.conGuantes ? E.repP : E.pliegues.reduce((a, q) => a + (q.userData.hecho ? q.userData.t : 0), 0);
     if (p !== E.ultP) { E.tripo.poner(p, N); E.ultP = p; }
@@ -159,11 +162,11 @@ function repulgar(E, n, dt) {
     gira = lomo(0.3, 0.8, f);                                         // la muñeca vuelca el pliegue
     aprieta = lomo(0.62, 0.95, f);                                    // y lo aprietan
     plegar(E.pliegues[C.k], (f - 0.22) / 0.7);
-    E.repP = C.k + Math.max(0, Math.min(1, (f - 0.22) / 0.7));
+    E.repP = REPULGUE_AL_FINAL ? 0 : C.k + (f >= 0.42 ? 1 : 0);   // el tramo se repulguea de golpe, cuando lo pellizcan
     if (f >= 1) {
       const p = E.pliegues[C.k], u = p.userData;
       u.hecho = true; u.t = 1; p.rotation.copy(u.base); p.scale.set(u.largo, 1, 1);
-      C.k++; E.hechos = C.k; C.activo = false; E.repP = C.k;
+      C.k++; E.hechos = C.k; C.activo = false; E.repP = REPULGUE_AL_FINAL ? 0 : C.k;
       if (C.k >= N) E.fin = 0;
     }
   }
@@ -181,20 +184,34 @@ function posarGuantes(E) {
 }
 // con la cámara tan cerca, las mangas del disfraz tapan la empanada: se ven solo los guantes (que ya traen su puño de pelo)
 function acortarMangas(E) {
-  E.manos.forEach((m) => m.traverse((o) => { if (o.isMesh && o.geometry.type === 'CylinderGeometry') o.visible = false; }));
+  if (!MANGAS_FUERA) return;
+  // la manga entera llegaba hasta la cámara y tapaba media pantalla: queda sólo un puño corto que tapa la boca del guante
+  E.manos.forEach((m) => m.traverse((o) => {
+    if (!o.isMesh || o.geometry.type !== 'CylinderGeometry' || o.userData.corta) return;
+    o.userData.corta = true; o.scale.y = 0.08; o.position.z -= 0.2 * 0.92;
+  }));
 }
 // Las manos sobre el repulgue de arriba de la empanada parada: llegan desde adelante y desde afuera del borde,
 // la punta de los dedos sobre el lomo, una a cada lado del pliegue. Con abre = 1 la agarran de las dos puntas.
-const LLEGA = 0.072, AJUSTE = new THREE.Vector3(0, 0.01, -0.052);
+const LLEGA = 0.072, AJUSTE = [0, 0.009, -0.046];   // medido: lo que le falta a la punta del índice para llegar al borde (x espejado por mano)
+// las dos manos juntas en el mismo pliegue: la izquierda sostiene lo ya repulgado, apenas atrás; la derecha pellizca el tramo nuevo.
+// Entran desde abajo de la pantalla (los brazos vienen de la cámara, como en primera persona) y apenas desde los costados.
+const SEP = { i: -0.014, d: 0.008 };
+const BAJA = -0.3;
+const MANGAS_FUERA = true;   // las mangas largas tapaban media pantalla: se acortan a un puño
+const _q = new THREE.Vector3(), _t = new THREE.Vector3(), _n = new THREE.Vector3();
 function poseVertical(E, u, i, abre) {
-  const N = E.pliegues.length || 10, ld = i === 0 ? -1 : 1, o = E.emp.position, T = E.tripo;
-  const uu = i === 0 ? Math.min(u, N / 2 + 0.6) : Math.max(u, N / 2 - 1.6);
-  const ut = uu + ((i === 0 ? -0.9 : N - 0.1) - uu) * abre;
+  const N = E.pliegues.length || 10, o = E.emp.position, T = E.tripo, es = Math.abs(E.emp.scale.x), G = T.grupo.matrix;
+  const ut = u;   // juntas siempre en el mismo pliegue; abre sólo las aleja un poco
   const t = Math.PI - ((Math.max(-0.9, Math.min(N - 0.1, ut)) + 0.5) / N) * Math.PI;
-  const q = T.borde(t).add(T.tangente(t).multiplyScalar(ld * (E.pinza.sep ?? 0.032))), n = T.normal(t);
-  const d = new THREE.Vector3(-ld * 0.6 - n.x * 0.35, -0.1 - n.y * 0.12, -0.6).normalize();   // desde las esquinas de adelante   // hacia dónde apuntan los dedos
-  const p = q.clone().addScaledVector(d, -LLEGA).add(o).add(AJUSTE);   // con los dedos doblados la punta queda más adelante: se corrige
-  return { x: p.x, y: p.y, z: p.z, ry: Math.atan2(-d.x, -d.z), rx: Math.asin(d.y), rz: (t - Math.PI / 2) * 0.8 };
+  _t.copy(T.tangente(t)).transformDirection(G); _n.copy(T.normal(t)).transformDirection(G);
+  _q.copy(T.borde(t)).applyMatrix4(G).multiplyScalar(es).addScaledVector(_t, (i === 0 ? SEP.i : SEP.d) + (i === 0 ? -0.025 : 0.025) * abre);
+  const lat = i === 0 ? 0.9 : -0.9;   // la izquierda llega desde la izquierda y la derecha desde la derecha
+  const d = new THREE.Vector3(lat, BAJA, -0.35).normalize();   // desde los costados, como en tu video: así no se ve la boca del guante
+  const ld = i === 0 ? -1 : 1;
+  const p = _q.clone().addScaledVector(d, -LLEGA - 0.03 * abre).add(o).add(_t.set(ld * AJUSTE[0], AJUSTE[1], AJUSTE[2]));   // con los dedos doblados la punta queda corrida: se corrige
+  (E.blanco || (E.blanco = []))[i] = _q.clone().add(o);
+  return { x: p.x, y: p.y, z: p.z, ry: Math.atan2(-d.x, -d.z), rx: Math.asin(d.y), rz: 0 };
 }
 export const FIN_CARGA = 2.3;   // segundos de la última escena (levantar y dejar en la asadera)
 
@@ -202,12 +219,14 @@ export const FIN_CARGA = 2.3;   // segundos de la última escena (levantar y dej
 export function mostrarCarga(el, { texturas = {}, barra = null } = {}) {
   const E = crearCarga(texturas);
   const R = createRenderer(el);
-  if (GUANTE_LOBO) {
-    // mientras llega el guante (es chico, tarda un instante) no se ven las manos de piel; si falla, quedan esas
-    E.manos.forEach((m) => { m.visible = false; });
-    cargarGuante().then(() => { if (guanteListo()) ponerGuantes(E); }).catch(() => {}).finally(() => E.manos.forEach((m) => { m.visible = true; }));
-  }
-  if (EMPANADA_TRIPO) cargarEmpanada().then(() => { if (empanadaLista()) ponerEmpanadaTripo(E); }).catch(() => {});   // si falla, queda la de código
+  // el guante y la empanada ya vienen pedidos desde que cargó el juego: hasta que estén los dos no se ve ni la empanada ni las manos
+  // (así no aparece una empanada y después cambia por otra). Si alguno falla, quedan las manos o la empanada de código.
+  E.emp.visible = false; E.manos.forEach((m) => { m.visible = false; });
+  Promise.allSettled([GUANTE_LOBO ? cargarGuante() : 0, EMPANADA_TRIPO ? cargarEmpanada() : 0]).then(() => {
+    if (GUANTE_LOBO && guanteListo()) ponerGuantes(E);
+    if (EMPANADA_TRIPO && empanadaLista()) ponerEmpanadaTripo(E);
+    E.emp.visible = true; E.manos.forEach((m) => { m.visible = true; });
+  });
   const aviso = el.parentElement?.querySelector('.t3');
   let objetivo = 0, vivo = true, ultimo = performance.now(), avisar = null;
   const paso = (ahora) => {
@@ -228,3 +247,60 @@ export function mostrarCarga(el, { texturas = {}, barra = null } = {}) {
     parar() { vivo = false; R.renderer.dispose(); R.renderer.forceContextLoss?.(); },
   };
 }
+
+// ---------- el minijuego del repulgue, con lo mismo que la carga ----------
+// Rama prueba-repulgue-lobo: la misma mesa (tabla al medio, una asadera a la derecha), los guantes de lobo y tu empanada
+// del tamaño de la carga. Cada zigzag del dedo cruzando el borde es un pliegue: las manos lo hacen en orden, de una
+// punta a la otra, y el tramo pasa de liso a repulgado en el pellizco. Al terminar la llevan a la asadera.
+// juego.js le pasa este motor a mostrarRepulgue3D (así repulgue3d.js no necesita importar este archivo).
+export const MINIJUEGO_LOBO = true;
+function reiniciar(E) {
+  E.pinza = { u: 0, w: 1, abre: 0, alza: 0, suelta: 0 };
+  E.hechos = 0; E.fin = -1; E.repP = 0; E.ciclo = null; E.ultP = -1; E.mira = 0; E.gestoGuante = null; E.avisado = false;
+  if (E.empDesde) { E.emp.position.copy(E.empDesde); E.emp.scale.setScalar(E.escBase); E.empDesde = null; }
+  if (E.tripo) E.pliegues.forEach((p) => { p.visible = false; });   // los pliegues de código no se ven: el repulgue es el de tu empanada
+}
+export const motorLobo = {
+  // una sola vez por escena: la mesa, y los guantes y la empanada cuando estén (hasta entonces no se ven)
+  preparar(E) {
+    if (!E.lobo) {
+      ponerMesa(E);
+      E.emp.visible = false; E.manos.forEach((m) => { m.visible = false; });
+      E.lobo = Promise.allSettled([GUANTE_LOBO ? cargarGuante() : 0, EMPANADA_TRIPO ? cargarEmpanada() : 0]).then(() => {
+        if (GUANTE_LOBO && guanteListo()) ponerGuantes(E);
+        if (EMPANADA_TRIPO && empanadaLista()) ponerEmpanadaTripo(E);
+        reiniciar(E);
+        E.emp.visible = true; E.manos.forEach((m) => { m.visible = true; });
+      });
+    }
+    reiniciar(E);
+    return E.lobo;
+  },
+  listo: (E) => !!E.tripo && !!E.conGuantes,
+  encuadrar: encuadrarCarga,
+  // dónde está el pliegue k del borde, en el mundo, y hacia dónde mira (para el dedo y la chispita)
+  pliegue(E, k) {
+    const T = E.tripo, G = T.grupo.matrix, es = Math.abs(E.emp.scale.x);
+    const t = Math.PI - ((k + 0.5) / N) * Math.PI;
+    const c = T.borde(t).applyMatrix4(G).multiplyScalar(es).add(E.emp.position);
+    const n = T.normal(t).transformDirection(G);
+    return { c, n };
+  },
+  // el dedo en el plano del borde: cuál pliegue tiene cerca y de qué lado del borde está
+  tramo(E, p) {
+    let mejor = null, dm = 0.045;
+    for (let k = 0; k < N; k++) {
+      const { c, n } = motorLobo.pliegue(E, k), dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz);
+      if (d < dm) { dm = d; mejor = { tramo: k, lado: dx * n.x + dz * n.z > 0 ? 1 : -1 }; }
+    }
+    return mejor;
+  },
+  // un cuadro: n es cuántos pliegues ganó el dedo; las manos los van haciendo de a uno
+  paso(E, n, t, dt) {
+    if (E.fin < 0) repulgar(E, Math.min(N, n), dt); else terminar(E, dt);
+    moverTodo(E, n, t, dt);
+    return E.hechos;
+  },
+  N,
+  FIN: FIN_CARGA,
+};

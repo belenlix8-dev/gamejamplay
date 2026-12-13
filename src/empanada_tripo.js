@@ -1,9 +1,9 @@
 // La empanada de Belén para la pantalla de carga (rama prueba-carga-guante).
 // La malla viene de models/props/empanada_repulgue.glb.js: Belén la hizo con Tripo (empanada con el repulgue entero);
-// acá se achicó a 1500 triángulos y la textura a 256 px con 32 colores.
+// acá se achicó a 1000 triángulos y la textura a 128 px con 24 colores.
 // Viene parada (el repulgue arriba, como una salteña) y así queda, de frente a la cámara: es como se ve en la imagen de las etapas.
-// El borde sin repulgue sale de la misma malla: se alisa el borde (los vértices del repulgue se promedian con sus vecinos)
-// y cada pliegue pasa de liso a repulgado cuando le toca. Así la empanada es una sola y no cambia de forma.
+// El borde sin repulgue sale de la misma malla: el repulgue se vuelve un cordón liso (sin los bultos de cada pliegue)
+// y cada tramo pasa de liso a repulgado de golpe, cuando las manos lo pellizcan. Así la empanada es una sola y no cambia de forma.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ps1Material } from './ps1.js';
@@ -54,14 +54,38 @@ export function crearEmpanadaTripo({ escala = 0.32 } = {}) {
     mask[u] = smooth(0.74, 0.86, rho) * (1 - smooth(0.11, 0.2, Math.abs(z - ZC)));
     arco[u] = (Math.PI - Math.atan2(Math.max(0, y - CY), x)) / Math.PI;   // 0 en la punta izquierda, 1 en la derecha
   }
-  // el borde liso: se promedia cada punto del repulgue con sus vecinos, muchas veces (el resto queda quieto)
+  // el borde liso: el repulgue se vuelve un cordón parejo (sin los bultos de cada pliegue), en el mismo lugar.
+  // Por tramos a lo largo del borde se mide dónde está el cordón y qué tan grueso es; cada punto se corre para que
+  // todos los tramos queden como el promedio de sus vecinos. Así el borde ya está ahí, liso, y el repulgue lo dobla.
+  const NB = 48, rho = new Float32Array(nu), ang = new Float32Array(nu);
+  for (let u = 0; u < nu; u++) { const x = P[u * 3], y = P[u * 3 + 1] - CY; rho[u] = Math.hypot(x / EA, y / EB); ang[u] = Math.atan2(y / EB, x / EA); }
+  const bin = (u) => Math.max(0, Math.min(NB - 1, Math.floor(((Math.PI - Math.max(-0.35, Math.min(Math.PI + 0.35, ang[u])) + 0.35) / (Math.PI + 0.7)) * NB)));
+  const S = Array.from({ length: NB }, () => ({ w: 0, r: 0, z: 0, rr: 0, zz: 0 }));
+  for (let u = 0; u < nu; u++) {
+    if (mask[u] < 0.5) continue;
+    const b = S[bin(u)], z = P[u * 3 + 2] - ZC; b.w++; b.r += rho[u]; b.z += z; b.rr += rho[u] * rho[u]; b.zz += z * z;
+  }
+  S.forEach((b) => { if (b.w) { b.r /= b.w; b.z /= b.w; b.sr = Math.sqrt(Math.max(1e-6, b.rr / b.w - b.r * b.r)); b.sz = Math.sqrt(Math.max(1e-6, b.zz / b.w - b.z * b.z)); } });
+  const ancho = (k, campo) => { let a = 0, n = 0; for (let j = -6; j <= 6; j++) { const b = S[k + j]; if (b && b.w) { a += b[campo]; n++; } } return n ? a / n : 0; };
+  const W = S.map((b, k) => ({ r: ancho(k, 'r'), z: ancho(k, 'z'), sr: ancho(k, 'sr'), sz: ancho(k, 'sz') }));
   const L = Float32Array.from(P);
-  for (let it = 0; it < 45; it++) {
+  for (let u = 0; u < nu; u++) {
+    if (mask[u] <= 0) continue;
+    const k = bin(u), b = S[k], w = W[k]; if (!b.w) continue;
+    const fr = Math.min(1.6, Math.max(0.5, w.sr / b.sr)), fz = Math.min(1.6, Math.max(0.5, w.sz / b.sz));
+    const r2 = w.r + (rho[u] - b.r) * fr, z2 = w.z + (P[u * 3 + 2] - ZC - b.z) * fz;
+    const m = mask[u];
+    L[u * 3] += (EA * r2 * Math.cos(ang[u]) - P[u * 3]) * m;
+    L[u * 3 + 1] += (CY + EB * r2 * Math.sin(ang[u]) - P[u * 3 + 1]) * m;
+    L[u * 3 + 2] += (ZC + z2 - P[u * 3 + 2]) * m;
+  }
+  // y unas pasadas suaves para que no queden escalones entre tramos
+  for (let it = 0; it < 6; it++) {
     const nx = Float32Array.from(L);
     for (let u = 0; u < nu; u++) {
       if (mask[u] <= 0 || !vec[u].size) continue;
       let ax = 0, ay = 0, az = 0; for (const v of vec[u]) { ax += L[v * 3]; ay += L[v * 3 + 1]; az += L[v * 3 + 2]; }
-      const n = vec[u].size, w = 0.6 * mask[u];
+      const n = vec[u].size, w = 0.5 * mask[u];
       nx[u * 3] += (ax / n - L[u * 3]) * w; nx[u * 3 + 1] += (ay / n - L[u * 3 + 1]) * w; nx[u * 3 + 2] += (az / n - L[u * 3 + 2]) * w;
     }
     L.set(nx);
@@ -79,7 +103,7 @@ export function crearEmpanadaTripo({ escala = 0.32 } = {}) {
   // p: cuántos pliegues van hechos (puede ser fraccionario: el que se está doblando), de n
   function poner(p, n) {
     for (let u = 0; u < nu; u++) {
-      const w = mask[u] * (1 - smooth(0, 1, (p - arco[u] * n) * 1.5 + 0.75));   // 1 = todavía liso
+      const w = mask[u] * (1 - smooth(0, 1, (p - arco[u] * n) * 6 + 0.5));   // 1 = todavía liso; cada tramo cambia de golpe
       for (let k = 0; k < 3; k++) act[u * 3 + k] = hecha[u * 3 + k] + (lisa[u * 3 + k] - hecha[u * 3 + k]) * w;
     }
     un.fill(0);
