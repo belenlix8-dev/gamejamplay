@@ -1948,13 +1948,18 @@ $('hud').firstChild.textContent = 'NOCHE ' + NOCHE;
 const CARGA1 = true;   // rama prueba-carga (false = arranca de una, como antes)
 // rama prueba-carga-repulgue: mientras carga, unas manos le hacen el repulgue a una empanada; cada décimo de la carga es un pliegue (false = la barra sola)
 const CARGA_ESCENA = true;
+// rama prueba-carga-video: atrás de la barra va el video de Belén editado (ui/carga_repulgue.mp4); si no carga, o con false, vuelve la escena 3D
+const CARGA_VIDEO = true;
 { const cg = document.getElementById('cargando');
   let escena = null;
-  try { if (CARGA_ESCENA && cg) { cg.classList.add('escena3d'); escena = mostrarCarga(cg.querySelector('.escena'), { texturas: { madera: PSX.madera_oscura, azulejos: PSX.azulejos_sucios }, barra: document.getElementById('cargandoBarra') }); } }
+  if (!CARGA_VIDEO) cg?.classList.remove('convideo');
+  const vid = CARGA_VIDEO && cg?.classList.contains('convideo') ? window.cargaVideo : null;
+  if (!vid) window.cargaVideo?.parar(), cg?.classList.remove('convideo');
+  try { if (!vid && CARGA_ESCENA && cg) { cg.classList.add('escena3d'); escena = mostrarCarga(cg.querySelector('.escena'), { texturas: { madera: PSX.madera_oscura, azulejos: PSX.azulejos_sucios }, barra: document.getElementById('cargandoBarra') }); } }
   catch (e) { console.warn('pantalla de carga sin escena', e); cg?.classList.remove('escena3d'); escena = null; }
-  const arrancar = () => { if (cg) { cg.style.transition = 'opacity .5s'; cg.style.opacity = 0; setTimeout(() => { escena?.parar(); cg.remove(); }, 600); } if (DATOS) inicioNoche(); else tutorial(); };
+  const arrancar = () => { if (cg) { cg.style.transition = 'opacity .5s'; cg.style.opacity = 0; setTimeout(() => { escena?.parar(); vid?.parar(); cg.remove(); }, 600); } if (DATOS) inicioNoche(); else tutorial(); };
   if (CARGA1 && cg) esperarCarga((h, t) => { if (escena) escena.progreso(h, t); else { const b = document.getElementById('cargandoBarra'); if (b && t) b.style.width = Math.max(3, Math.round(h / t * 100)) + '%'; } })
-    .then(() => escena ? escena.terminar() : null).then(() => requestAnimationFrame(() => requestAnimationFrame(arrancar)));
+    .then(() => escena ? escena.terminar() : vid ? vid.terminar() : null).then(() => requestAnimationFrame(() => requestAnimationFrame(arrancar)));
   else arrancar(); }
 // modo editor (se prende en Opciones del menú): cada vista guarda sus propios ajustes
 let editorLocal = null;
