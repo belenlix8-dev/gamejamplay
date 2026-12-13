@@ -10,6 +10,7 @@ import { prop } from './props.js';
 import * as PSX from './texturas_psx.js';
 import { crearEditor } from './editor.js';
 import { mostrarRepulgue3D } from './repulgue3d.js';
+import { mostrarCarga } from './carga_escena.js';
 import { noche2, noche3, noche4, noche5 } from './noches.js';
 // qué noche se juega (local.html?noche=2) y lo que quedó de la anterior (se guarda al cerrar bien cada turno)
 const NOCHE = Math.max(1, Math.min(5, +new URLSearchParams(location.search).get('noche') || 1));
@@ -1945,9 +1946,15 @@ $('hud').style.display = 'block'; $('plata').style.display = 'none';
 $('hud').firstChild.textContent = 'NOCHE ' + NOCHE;
 // CARGA1: la pantalla de carga tapa todo hasta que terminen de cargar los modelos y objetos (antes el juego arrancaba con la escena a medio armar)
 const CARGA1 = true;   // rama prueba-carga (false = arranca de una, como antes)
+// rama prueba-carga-repulgue: mientras carga, unas manos le hacen el repulgue a una empanada; cada décimo de la carga es un pliegue (false = la barra sola)
+const CARGA_ESCENA = true;
 { const cg = document.getElementById('cargando');
-  const arrancar = () => { if (cg) { cg.style.transition = 'opacity .5s'; cg.style.opacity = 0; setTimeout(() => cg.remove(), 600); } if (DATOS) inicioNoche(); else tutorial(); };
-  if (CARGA1 && cg) esperarCarga((h, t) => { const b = document.getElementById('cargandoBarra'); if (b && t) b.style.width = Math.max(3, Math.round(h / t * 100)) + '%'; }).then(() => requestAnimationFrame(() => requestAnimationFrame(arrancar)));
+  let escena = null;
+  try { if (CARGA_ESCENA && cg) { cg.classList.add('escena3d'); escena = mostrarCarga(cg.querySelector('.escena'), { texturas: { madera: PSX.madera_oscura, azulejos: PSX.azulejos_sucios }, barra: document.getElementById('cargandoBarra') }); } }
+  catch (e) { console.warn('pantalla de carga sin escena', e); cg?.classList.remove('escena3d'); escena = null; }
+  const arrancar = () => { if (cg) { cg.style.transition = 'opacity .5s'; cg.style.opacity = 0; setTimeout(() => { escena?.parar(); cg.remove(); }, 600); } if (DATOS) inicioNoche(); else tutorial(); };
+  if (CARGA1 && cg) esperarCarga((h, t) => { if (escena) escena.progreso(h, t); else { const b = document.getElementById('cargandoBarra'); if (b && t) b.style.width = Math.max(3, Math.round(h / t * 100)) + '%'; } })
+    .then(() => escena ? escena.terminar() : null).then(() => requestAnimationFrame(() => requestAnimationFrame(arrancar)));
   else arrancar(); }
 // modo editor (se prende en Opciones del menú): cada vista guarda sus propios ajustes
 let editorLocal = null;

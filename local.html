@@ -147,7 +147,24 @@
 </script>
 </head>
 <body>
-<div id="cargando" style="position:fixed;inset:0;z-index:99999;background:#0a0807;color:#e8d4b0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:monospace;letter-spacing:.1em"><div style="font-size:1.3em">NOCHE 1</div><div id="cargandoTxt" style="margin-top:.8em;font-size:.9em;opacity:.8">Cargando…</div><div style="margin-top:1em;width:40%;max-width:260px;height:6px;border:1px solid #6a5040"><i id="cargandoBarra" style="display:block;height:100%;width:3%;background:#c8a060"></i></div></div>
+<style>
+  /* rama prueba-carga-repulgue: la pantalla de carga es una escena (CARGA_ESCENA en juego.js); sin la escena se ve como antes */
+  #cargando .caja { display: contents; }
+  #cargando .escena, #cargando .velo, #cargando .t3 { display: none; }
+  #cargando .t1 { font-size: 1.3em; } #cargando .t2 { margin-top: .8em; font-size: .9em; opacity: .8; }
+  #cargando .marco { margin-top: 1em; width: 40%; max-width: 260px; height: 6px; border: 1px solid #6a5040; }
+  #cargando.escena3d .caja { display: block; position: relative; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; container-type: size; overflow: hidden; }
+  #cargando.escena3d .escena { display: block; position: absolute; inset: 0; }
+  #cargando.escena3d .velo { display: block; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(6,4,3,.72), rgba(6,4,3,.35) 38%, rgba(6,4,3,0) 55%); }
+  #cargando.escena3d .cartel { position: absolute; left: 0; right: 0; top: 9cqh; display: flex; flex-direction: column; align-items: center; font-family: "VT323", monospace; }
+  #cargando.escena3d .t1 { display: none; }
+  #cargando.escena3d .t2 { margin: 0; font-size: 11cqh; letter-spacing: .14em; color: #efe4cc; opacity: 1; text-transform: uppercase; text-shadow: 0 .07em 0 #120a06; }
+  #cargando.escena3d .marco { margin-top: 2.6cqh; width: 42%; max-width: none; height: 4.4cqh; padding: .5cqh; border: 2px solid #b39a70; border-radius: 2px;
+    background: #120a06; box-shadow: inset 0 0 0 1px #2b1a10, 0 .4cqh 1.6cqh rgba(0,0,0,.6); }
+  #cargando.escena3d .marco i { background: linear-gradient(#f2c56a, #d9a53a 60%, #b07a22) !important; }
+  #cargando.escena3d .t3 { display: block; margin-top: 2cqh; font-size: 4.6cqh; color: #e4d5b0; letter-spacing: .06em; text-shadow: 0 .07em 0 #120a06; }
+</style>
+<div id="cargando" style="position:fixed;inset:0;z-index:99999;background:#0a0807;color:#e8d4b0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:monospace;letter-spacing:.1em"><div class="caja"><div class="escena"></div><div class="velo"></div><div class="cartel"><div class="t1">NOCHE 1</div><div id="cargandoTxt" class="t2">Cargando…</div><div class="marco"><i id="cargandoBarra" style="display:block;height:100%;width:3%;background:#c8a060"></i></div><div class="t3">Preparando empanadas…</div></div></div></div>
 <div id="stage">
   <div id="hot"></div>
   <button id="toKitchen" class="arrow" title="Darse vuelta a la cocina">↻ Cocina</button>
