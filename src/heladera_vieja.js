@@ -147,4 +147,4 @@ export function dibujarHeladeraVieja(grupo, { X, S, sabores, rellenoC, empanada 
     if (j < 2) { const sb = new THREE.Mesh(new THREE.CircleGeometry(0.2, 12), sombraT); sb.rotation.x = -Math.PI / 2; sb.position.set(X + px, Y0 + 0.003, Z0 + 0.3); grupo.add(sb); }
     add2(g, px, Y0 + 0.008 + Math.floor(j / 2) * 0.11, Z0 + 0.3, { tipo: 'tapas' }); }
 }
-export const VISTA_HELADERA_VIEJA = (X, ZK, v3) => ({ pos: v3(X + 0.14, 1.34, ZK - 1.9), look: v3(X + 0.14, 1.12, ZK + 0.1), vel: 3.5 });   // la cámara de siempre (rama prueba-heladera-ref2: no se mueve)
+export const VISTA_HELADERA_VIEJA = (X, ZK, v3) => ({ pos: v3(X + 0.14, 1.40, ZK - 1.9), look: v3(X + 0.14, 1.20, ZK + 0.1), fov: 52, vel: 3.5 });   // solo esta vista: 6 cm más alta, mira un poco más arriba y abre un poco (48 a 52) para que entren el techo y la lámpara, como la referencia. Antes: y 1.34, mira a 1.12, fov 48
