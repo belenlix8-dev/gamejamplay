@@ -34,9 +34,12 @@ function pared(w, h, semilla, base, sombra) {
 const bajoEstantes = (yv) => Math.max(...ESTANTES.map((ye) => { const d = ye - 0.03 - yv; return d >= 0 && d < 0.16 ? (1 - d / 0.16) ** 1.6 * 0.55 : 0; }));
 
 let recursos = null;
+// rama prueba-heladera-ref2: rellenos apagados como la referencia nueva (rojo, crema, amarillo, verde); sólo en la heladera
+const RELL_HEL = { carne: ['#8a3224', '#a84a30'], jyq: ['#d6bd6c', '#e8d690'], cebolla: ['#d8c8a8', '#c4b08a'], verdura: ['#4a6a2c', '#6c8c3c'] };
 function armarRecursos(rellenoC) {
+  rellenoC = Object.fromEntries(Object.keys(rellenoC).map((k) => [k, RELL_HEL[k] || rellenoC[k]]));
   const H = Y1 - Y0;
-  const crema = [196, 178, 140];
+  const crema = [204, 186, 146];
   const texFondo = pared(32, 48, 3, crema, (u, v) => { const yv = Y0 + v * H;
     return 0.42 * (1 - sat(Math.min(u, 1 - u) / 0.16)) + 0.35 * (1 - sat(v / 0.12)) + 0.3 * (1 - sat((1 - v) / 0.1)) + bajoEstantes(yv) + 0.12; });
   // costados: más oscuros hacia el fondo y abajo; u = 0 en la puerta, 1 en el fondo
@@ -51,7 +54,7 @@ function armarRecursos(rellenoC) {
   const geoBowl = new THREE.LatheGeometry(perfil.map(([x, y]) => new THREE.Vector2(x, y)), 12);
   { const n = geoBowl.attributes.position.count, cols = new Float32Array(n * 3), filas = perfil.length;
     const tono = [[0.16, 0.13, 0.11], [0.2, 0.17, 0.14], [0.25, 0.21, 0.17], [0.3, 0.25, 0.2], [0.52, 0.45, 0.36], [0.44, 0.38, 0.3], [0.12, 0.1, 0.08], [0.1, 0.08, 0.07]];
-    for (let i = 0; i < n; i++) { const t = tono[i % filas], k = 0.9 + hash(i) * 0.2; cols.set([t[0] * k, t[1] * k, t[2] * k], i * 3); }
+    for (let i = 0; i < n; i++) { const t = tono[i % filas], k = (0.9 + hash(i) * 0.2) * (i % filas === 4 ? 0.8 : 0.62); cols.set([t[0] * k, t[1] * k, t[2] * k], i * 3); }
     geoBowl.setAttribute('color', new THREE.BufferAttribute(cols, 3)); }
   // montañita de relleno: media esfera con bultos (no una bola lisa)
   const geoRell = new THREE.SphereGeometry(0.112, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -64,14 +67,14 @@ function armarRecursos(rellenoC) {
     matRell[k] = M({ map: texDatos(16, 16, (x, y) => { const r = hash(x * 17 + y * 5 + k.length * 99); const c = r > 0.62 ? cb : ca, l = r < 0.12 ? 0.6 : 0.95 + r * 0.1; return [c.r * 255 * l, c.g * 255 * l, c.b * 255 * l, 255]; }) });
     matPedazo[k] = M({ color: cb });
   }
-  matRell.jyq2 = M({ color: '#e6c25a' });   // el queso, aparte del jamón
+  matRell.jyq2 = M({ color: '#ecd890' });   // el queso, aparte del jamón
   const geoPedazo = new THREE.IcosahedronGeometry(0.022, 0);
   // tapa de empanada fina: el canto más oscuro que la cara, con un granito de harina
   const geoTapa = new THREE.CylinderGeometry(0.13, 0.13, 0.012, 14);
   const matTapaCara = M({ map: texDatos(16, 16, (x, y) => { const r = hash(x * 11 + y * 23); const l = r > 0.9 ? 1.06 : r < 0.08 ? 0.9 : 1; return [222 * l, 196 * l, 150 * l, 255]; }) });
   const matTapaCanto = M({ color: '#b39668' });
   // tápers: plástico viejo opaco a medias y la tapa con reborde
-  const matTaper = new THREE.MeshLambertMaterial({ color: '#d6cfbe', transparent: true, opacity: 0.62, depthWrite: false });
+  const matTaper = new THREE.MeshLambertMaterial({ color: '#d6cfbe', transparent: true, opacity: 0.45, depthWrite: false });
   return { texFondo, texCostado, texTecho, texPiso, texEstante, geoBowl, geoRell, matRell, matPedazo, geoPedazo, geoTapa, matTapaCara, matTapaCanto, matTaper,
     matFondo: M({ map: texFondo }), matCostado: M({ map: texCostado }), matCostadoI: M({ map: texCostadoI }), matTecho: M({ map: texTecho }), matPiso: M({ map: texPiso }),
     matEstante: M({ map: texEstante, emissive: '#3a3024', emissiveIntensity: 0.35 }), matCanto: M({ color: '#b4a07c', emissive: '#3a3024', emissiveIntensity: 0.3 }), matUnion: M({ color: '#6e5c44' }), matMarco: M({ color: '#5a4a38' }),
@@ -104,15 +107,26 @@ export function dibujarHeladeraVieja(grupo, { X, S, sabores, rellenoC, empanada 
   const luz = new THREE.PointLight('#ffd49a', 1.7, 1.55, 1.8); luz.position.set(X, Y1 - 0.08, Z0 + 0.3); grupo.add(luz);
 
   const cols = [0.36, 0.12, -0.12, -0.36];   // mirando la heladera: carne a la izquierda y verdura a la derecha
-  // arriba: congeladas en tápers, con las empanadas adentro y la tapa del color del sabor (igual cantidad que antes)
-  Object.keys(sabores).forEach((k, i) => { for (let j = 0; j < Math.min(3, S.congeladas[k]); j++) {
-    const c = new THREE.Group(); c.add(new THREE.Mesh(new THREE.BoxGeometry(0.215, 0.1, 0.22), R.matTaper));
-    [-0.05, 0.05].forEach((dx) => { const e = empanada(k); e.scale.setScalar(0.55); e.position.set(dx, -0.035, 0); e.rotation.y = 0.3 + dx * 4; c.add(e); });
-    const col = new THREE.Color(rellenoC[k][0]).multiplyScalar(0.85), mt = M({ color: col }), mt2 = M({ color: col.clone().multiplyScalar(0.7) });
-    const tp = new THREE.Mesh(new THREE.BoxGeometry(0.228, 0.016, 0.232), mt); tp.position.y = 0.054; c.add(tp);
-    const tp2 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.01, 0.2), mt2); tp2.position.y = 0.066; c.add(tp2);
-    add2(c, cols[i], 1.495 + j * 0.105, Z0 + 0.22, { tipo: 'cong', sabor: k }); } });
-  // medio: un bowl de loza por sabor; la montañita crece con las bolsitas (cada toque saca una)
+  // arriba: las congeladas en tápers apilados, juntos al centro del estante como la referencia (dos niveles al empezar la noche),
+  // con la tapa de reborde rojizo y una etiquetita del color del sabor adelante. Cada táper sigue siendo un toque de su sabor.
+  const conCong = Object.keys(sabores).filter((k) => S.congeladas[k] > 0);
+  const tapaR = M({ color: '#7c3a24' }), tapaR2 = M({ color: '#5c2918' }), sombraT = M({ color: '#2a1e14', transparent: true, opacity: 0.45, depthWrite: false });
+  conCong.forEach((k, i) => {
+    const paso = Math.min(0.3, 0.92 / conCong.length), esc = Math.min(1, paso / 0.29);   // con muchos sabores se achican para entrar
+    const x = (i - (conCong.length - 1) / 2) * paso;
+    const sb = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.3), sombraT); sb.rotation.x = -Math.PI / 2; sb.position.set(X + x, ESTANTES[1] + 0.003, Z0 + 0.24); grupo.add(sb);
+    for (let j = 0; j < Math.min(3, S.congeladas[k]); j++) {
+      const c = new THREE.Group(); c.add(new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.105, 0.24), R.matTaper));
+      [-0.062, 0.062].forEach((dx) => { const e = empanada(k); e.scale.setScalar(0.62); e.position.set(dx, -0.036, 0.01); e.rotation.y = Math.PI / 2 + (dx > 0 ? 0.25 : -0.25); c.add(e); });
+      const tp = new THREE.Mesh(new THREE.BoxGeometry(0.272, 0.018, 0.252), tapaR); tp.position.y = 0.06; c.add(tp);
+      const tp2 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.01, 0.22), tapaR2); tp2.position.y = 0.073; c.add(tp2);
+      const et = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.024, 0.004), M({ color: new THREE.Color(rellenoC[k][0]).multiplyScalar(0.9) })); et.position.set(0.085, 0.025, -0.122); c.add(et);
+      c.scale.setScalar(esc); add2(c, x, ESTANTES[1] + 0.06 * esc + j * 0.112 * esc, Z0 + 0.24, { tipo: 'cong', sabor: k });
+    }
+  });
+  // medio: un bowl de loza por sabor; la montañita crece con las bolsitas (cada toque saca una).
+  // De izquierda a derecha como la referencia: rojo (carne), crema (cebolla), amarillo (jamón y queso), verde (verdura)
+  const colBowl = { carne: 0.36, cebolla: 0.12, jyq: -0.12, verdura: -0.36 };
   Object.keys(sabores).forEach((k, i) => { const n = S.bolsas[k]; if (!n) return;
     const g = new THREE.Group(); g.add(new THREE.Mesh(R.geoBowl, R.matBowl));
     const r = new THREE.Mesh(R.geoRell, R.matRell[k]); r.position.y = 0.045 + Math.min(n, 3) * 0.008; r.scale.y = 0.6 + Math.min(n, 3) * 0.25; r.rotation.y = i; g.add(r);
@@ -122,14 +136,15 @@ export function dibujarHeladeraVieja(grupo, { X, S, sabores, rellenoC, empanada 
       const m = new THREE.Mesh(R.geoPedazo, k === 'jyq' && p % 2 ? R.matRell.jyq2 : R.matPedazo[k]);
       m.position.set(Math.cos(a) * rr, alto - rr * 0.6, Math.sin(a) * rr); m.rotation.set(p, a, 0);
       if (k === 'verdura') m.scale.set(1.4, 0.35, 1.1); else if (k === 'cebolla') m.scale.set(1.3, 0.4, 0.6); else if (k === 'jyq') m.scale.set(1, 0.5, 1); g.add(m); }
-    g.scale.set(0.88, 1.15, 0.88); add2(g, cols[i], 0.96, Z0 + 0.3, { tipo: 'bolsa', sabor: k }); });
+    const sb = new THREE.Mesh(new THREE.CircleGeometry(0.15, 10), sombraT); sb.rotation.x = -Math.PI / 2; sb.position.set(X + colBowl[k], ESTANTES[0] + 0.003, Z0 + 0.3); grupo.add(sb);
+    g.scale.set(0.98, 1.12, 0.98); add2(g, colBowl[k], 0.96, Z0 + 0.3, { tipo: 'bolsa', sabor: k }); });
   // abajo: la bandeja de chapa y una pila de tapas por paquete (6 cada uno), finas, con el canto a la vista y un poco desparejas
-  caja(0.98, 0.02, 0.42, M({ color: '#7a7064' }), 0, Y0 + 0.01, Z0 + 0.32);
   for (let j = 0; j < Math.min(4, S.paqTapas); j++) { const g = new THREE.Group();
     for (let d = 0; d < 6; d++) { const t = new THREE.Mesh(R.geoTapa, [R.matTapaCanto, R.matTapaCara, R.matTapaCara]);
-      const q = j * 6 + d; t.scale.set(1.2 * (0.97 + hash(q) * 0.06), 1.6, 1.2 * (0.97 + hash(q + 50) * 0.06));
+      const q = j * 6 + d; t.scale.set(1.32 * (0.97 + hash(q) * 0.06), 1.5, 1.32 * (0.97 + hash(q + 50) * 0.06));
       t.position.set(Math.sin(d * 2.1 + j) * 0.01, 0.01 + d * 0.019, Math.cos(d * 1.7 + j) * 0.01); t.rotation.set((hash(q + 9) - 0.5) * 0.04, d, (hash(q + 19) - 0.5) * 0.04); g.add(t); }
-    add2(g, j % 2 ? -0.25 : 0.19, Y0 + 0.02 + Math.floor(j / 2) * 0.118, Z0 + 0.3, { tipo: 'tapas' }); }
+    const px = j % 2 ? -0.2 : 0.2;
+    if (j < 2) { const sb = new THREE.Mesh(new THREE.CircleGeometry(0.2, 12), sombraT); sb.rotation.x = -Math.PI / 2; sb.position.set(X + px, Y0 + 0.003, Z0 + 0.3); grupo.add(sb); }
+    add2(g, px, Y0 + 0.008 + Math.floor(j / 2) * 0.11, Z0 + 0.3, { tipo: 'tapas' }); }
 }
-// la cámara de la heladera, más cerca, como la referencia: se ve el hueco entero, del techo con la lamparita al estante de abajo
-export const VISTA_HELADERA_VIEJA = (X, ZK, v3) => ({ pos: v3(X, 1.2, ZK - 1.85), look: v3(X, 1.18, ZK + 0.3), fov: 54, vel: 3.5 });
+export const VISTA_HELADERA_VIEJA = (X, ZK, v3) => ({ pos: v3(X + 0.14, 1.34, ZK - 1.9), look: v3(X + 0.14, 1.12, ZK + 0.1), vel: 3.5 });   // la cámara de siempre (rama prueba-heladera-ref2: no se mueve)
