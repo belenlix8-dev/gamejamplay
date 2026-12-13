@@ -1,6 +1,7 @@
 // Repulgue — el turno en la casa de empanadas (Noche 1 con tutorial de Sergio).
 // Vistas: ventanilla (clientes + vitrina), Sergio (jefe) y cocina (heladera, horno, mesada, compu, freezer).
 import { esperarCarga } from './carga.js';
+import { armarMesadaBoceto } from './mesada_boceto.js';
 import * as THREE from 'three';
 import { ps1Material } from './ps1.js';
 import { CHARACTERS } from './characters.js';
@@ -103,6 +104,7 @@ if (UI10) { const st = document.createElement('style'); st.textContent = `
   #barraAbajo .bandeja { min-width: 6.5em; } #barraAbajo .bandeja .dots { display: flex; gap: .15em; margin-bottom: .15em; } #barraAbajo .bandeja .dots i { width: .8em; height: .6em; border-radius: 50% 50% 40% 40%; display: block; }
   #cocBars { position: absolute; top: 4%; left: 50%; transform: translateX(-50%); display: none; gap: 1.2em; z-index: 4; pointer-events: none; }
   #cocBars .cb { width: 7em; height: .55em; background: rgba(20,12,8,.8); border: 1px solid rgba(179,154,112,.6); border-radius: 3px; overflow: hidden; } #cocBars .cb i { display: block; height: 100%; width: 0; }`; document.head.appendChild(st); }
+const MESADA_BOCETO = true;   // rama prueba-mesada-boceto: la mesada acomodada como el boceto (bowls a la izquierda, tapas abajo, tabla al centro, bandejas a la derecha), misma cámara (false = como estaba)
 const VIS9F = true;   // tanda 6: luz de la lámpara más baja, piso más oscuro, mesada vacía salvo en la vista de trabajo (false = tanda 5)
 const VIS9E = true;   // tanda 5: mesada 5 cm más baja (MY), lámpara 12 cm más baja, heladera 7 % más ancha. false = tanda 4
 const VIS9D = true;   // tanda 4: proporciones medidas contra la referencia (horno 1,04, mesada −8 % de ancho, repisa +17 % de largo). false = tanda 3
@@ -801,7 +803,8 @@ function llenarPlaca(items, sabor, n, coccion = 0) {   // coccion 0 → cruda, 1
 }
 const placa3d = hacerPlaca(); placa3d.position.set(-0.55, MY + 0.01, ZK + 0.0); scene.add(placa3d);
 const placaItems = new THREE.Group(); placa3d.add(placaItems);
-function drawPlaca() { llenarPlaca(placaItems, S.placa.sabor, S.placa.n, 0); }
+let mesaTerminadas = null;   /* MESADA_BOCETO: la placa con las empanadas armadas que se ve en la mesada */
+function drawPlaca() { llenarPlaca(placaItems, S.placa.sabor, S.placa.n, 0); if (mesaTerminadas) mesaTerminadas(S.placa.sabor, S.placa.n); }
 
 // ================= estaciones 3D (mesada, heladera, horno) =================
 let est = null;   // estación abierta
@@ -909,6 +912,7 @@ Object.keys(SABORES).forEach((k, i) => {
   bowls[k] = { g, rl };
 });
 function drawBowls() { for (const [k, b] of Object.entries(bowls)) { b.rl.visible = S.relleno[k] > 0; b.rl.scale.y = 0.4 + Math.min(1, S.relleno[k] / 4) * 0.6; } }
+if (MESADA_BOCETO) { mesaTerminadas = armarMesadaBoceto({ mesa3d, tabla, pila, bowls, MY, ZK, tapaGeo, tapaMat }).terminadas; mesaTerminadas(S.placa.sabor, S.placa.n); }
 const enTabla = new THREE.Group(); tabla.add(enTabla); enTabla.position.y = 0.02;
 let armado = null;   // { paso: 'relleno' | 'repulgue', sabor, cerrada }
 function drawTabla() {
