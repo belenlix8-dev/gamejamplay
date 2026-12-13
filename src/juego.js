@@ -9,6 +9,7 @@ import { TEX, texMat } from './materiales.js';
 import { prop } from './props.js';
 import * as PSX from './texturas_psx.js';
 import { crearEditor } from './editor.js';
+import { mostrarRepulgue3D } from './repulgue3d.js';
 import { noche2, noche3, noche4, noche5 } from './noches.js';
 // qué noche se juega (local.html?noche=2) y lo que quedó de la anterior (se guarda al cerrar bien cada turno)
 const NOCHE = Math.max(1, Math.min(5, +new URLSearchParams(location.search).get('noche') || 1));
@@ -931,7 +932,10 @@ function ponerRelleno(k) {
   S.relleno[k]--; armado = { paso: 'repulgue', sabor: k }; drawBowls(); drawTabla(); dibujarEstacion(); emit('relleno:' + k); mostrarRepulgue();
 }
 // repulgue en zigzag: hay que cruzar el borde de la empanada de un lado al otro, a lo largo de toda la curva
+// rama prueba-repulgue-3d: el repulgue se hace sobre una empanada 3D en la tabla, con las manos (false = el recuadro de antes)
+const REPULGUE_3D = true;
 function mostrarRepulgue() {
+  if (REPULGUE_3D) return mostrarRepulgue3D($('rep2'), { N: 10, texturas: { madera: PSX.madera_oscura, azulejos: PSX.azulejos_sucios }, onFin: terminarRepulgue });
   const N = 10, el = $('rep2');
   el.innerHTML = `<svg viewBox="0 0 300 170" id="repsvg"><path d="M40 150 A110 110 0 0 1 260 150 Z" fill="#ecdcb4" stroke="#b8945a" stroke-width="3"/><circle cx="150" cy="118" r="30" fill="${SABORES[armado.sabor].c}" opacity=".8"/>
     ${[...Array(N)].map((_, i) => { const a = Math.PI - (i + 0.5) / N * Math.PI; return `<path class="seg" data-i="${i}" d="M${150 + Math.cos(a) * 92} ${150 - Math.sin(a) * 92} L${150 + Math.cos(a) * 122} ${150 - Math.sin(a) * 122}" stroke="#d8c8a0" stroke-width="7" stroke-linecap="round"/>`; }).join('')}
