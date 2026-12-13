@@ -246,17 +246,19 @@ function poseBorde(E, u, i, abre) {
   const N = E.pliegues.length || 10, r = REPOSO[i], ld = i === 0 ? -1 : 1, o = E.emp.position;
   // la mano del otro lado no cruza más allá del medio: sostiene el borde cerca del centro
   const uu = i === 0 ? Math.min(u, N / 2 + 0.6) : Math.max(u, N / 2 - 1.6);
-  const L = lugarPliegue(Math.max(0, Math.min(N - 1, uu)), N);
-  let tx = A * Math.sin(L.t), tz = B * Math.cos(L.t); const lt = Math.hypot(tx, tz); tx /= lt; tz /= lt;   // a lo largo del borde
+  const L = { ...lugarPliegue(Math.max(0, Math.min(N - 1, uu)), N) };
+  if (E.espejo) L.z = -L.z;   // la carga con guantes da vuelta la empanada: el borde curvo mira a la cámara
+  let tx = A * Math.sin(L.t), tz = (E.espejo ? -1 : 1) * B * Math.cos(L.t); const lt = Math.hypot(tx, tz); tx /= lt; tz /= lt;   // a lo largo del borde
   // entran desde las esquinas de abajo (como en reposo) y llegan con la punta de los dedos al pliegue, una de cada lado
   // cada mano viene de su esquina (abajo a su lado): los dedos apuntan de la esquina al pliegue
-  const qx = L.x + tx * ld * 0.016, qz = L.z + tz * ld * 0.016;
+  const sep = E.pinza?.sep ?? 0.016;   // cuánto se separa cada mano del pliegue, a lo largo del borde
+  const qx = L.x + tx * ld * sep, qz = L.z + tz * ld * sep;
   const ex = E.pinza?.ex ?? 0.42, ez = E.pinza?.ez ?? 0.5;   // la carga las trae de abajo; el minijuego, más de los costados
   let dx = qx - ld * ex, dz = qz - ez; const ln = Math.hypot(dx, dz); dx /= ln; dz /= ln;
   const ry = Math.atan2(-dx, -dz), llega = 0.072;
   const px = o.x + qx - dx * llega, pz = o.z + qz - dz * llega;
   // abre = 1: agarran las dos puntas, como en reposo pero siguiendo a la empanada (para levantarla)
-  return { x: mezcla(px, o.x + r.x, abre), y: o.y + mezcla(0.088, r.y, abre), z: mezcla(pz, o.z + r.z, abre),
+  return { x: mezcla(px, o.x + r.x, abre), y: o.y + mezcla(E.pinza?.alto ?? 0.088, r.y, abre), z: mezcla(pz, o.z + r.z, abre),
     ry: mezcla(ry, r.ry, abre), rx: mezcla(0.06, r.rx, abre), rz: r.rz };
 }
 const mezcla = (a, b, w) => a + (b - a) * w;

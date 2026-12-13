@@ -20,8 +20,8 @@ const DEDOS = [
 const PULGAR = { raiz: [-0.3, 0.6], punta: [-0.66, 1.02] };
 const MUNECA = [0.08, 0.42];
 const CORTES = [0, 0.45, 0.75, 1];
-const ESCALA = 0.125;             // de unidades del guante a la escena del repulgue
-const CENTRO = [0.1, 0.95];       // el centro de la palma queda en el origen de la mano
+const ESCALA = 0.13;              // de unidades del guante a la escena del repulgue
+const CENTRO = [0.1, 1.05];       // el centro de la palma queda en el origen de la mano
 
 let geoBase = null, texBase = null, cargando = null;
 // carga la malla una sola vez (es chica: ~58 KB con la textura)
@@ -161,6 +161,14 @@ export function manoLobo(lado) {
       pul.huesos[0].rotation.x = -0.3 - gesto * 0.35;
       pul.huesos[1].rotation.x = -0.25 - gesto * 0.35;
       pul.huesos[2].rotation.x = -0.15 - gesto * 0.2;
+    },
+    // el repulgue: pinza (0 abierta, 1 índice y pulgar cerrados sobre el borde) y aprieta (0 a 1, dedos que empujan hacia abajo)
+    pose(pinza, aprieta) {
+      const [ind, may, anu, men] = dedos;
+      ind.base.rotation.x = -0.2 - pinza * 0.6 + aprieta * 0.25; ind.art.rotation.x = -0.3 - pinza * 0.7 + aprieta * 0.3; ind.punta.rotation.x = -0.2 - pinza * 0.45;
+      may.base.rotation.x = -0.3 - pinza * 0.35 + aprieta * 0.15; may.art.rotation.x = -0.45 - pinza * 0.35; may.punta.rotation.x = -0.3;
+      [anu, men].forEach((d, k) => { d.base.rotation.x = -0.55 - k * 0.08; d.art.rotation.x = -0.6; d.punta.rotation.x = -0.35; });
+      pul.huesos[0].rotation.x = -0.2 - pinza * 0.55; pul.huesos[1].rotation.x = -0.2 - pinza * 0.6 + aprieta * 0.2; pul.huesos[2].rotation.x = -0.1 - pinza * 0.35;
     },
   };
   g.userData.animar(0); piel();

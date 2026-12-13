@@ -21,6 +21,10 @@ export function ponerGuantes(E) {
     E.scene.remove(m); E.scene.add(n); return n;
   });
   E.conGuantes = true;
+  // la empanada se da vuelta (espejada en z, es simétrica): el borde curvo queda del lado de la cámara y se ve cada pliegue
+  E.espejo = true; E.emp.scale.z = -Math.abs(E.emp.scale.z);
+  // los guantes entran más de frente (desde la cámara), más bajos y un poco abiertos: el pliegue queda a la vista entre los dos índices
+  Object.assign(E.pinza, { ex: 0.2, ez: 0.95, alto: 0.05, sep: 0.034 });
 }
 
 // la escena y la cámara: la empanada abajo al centro, y arriba queda lugar para el cartel
@@ -57,7 +61,8 @@ export function encuadrarCarga(E, aspect) {
   const base = 44, ref = 16 / 9;
   E.camera.fov = aspect < ref ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(base / 2)) * ref / aspect)) : base;
   E.camera.aspect = aspect;
-  E.camera.position.set(E.mira || 0, 0.8, 0.46); E.camera.lookAt(E.mira || 0, 0.02, -0.3);
+  if (E.conGuantes) { E.camera.position.set(E.mira || 0, 0.86, 0.62); E.camera.lookAt(E.mira || 0, 0.02, -0.1); }   // más lejos: la empanada más chica y las manos enteras
+  else { E.camera.position.set(E.mira || 0, 0.8, 0.46); E.camera.lookAt(E.mira || 0, 0.02, -0.3); }
   E.camera.updateProjectionMatrix();
 }
 // un paso: el progreso mostrado alcanza al real de a poco, y cada pliegue nuevo lo aprieta la mano de su lado
@@ -66,12 +71,13 @@ export function pasoCarga(E, objetivo, t, dt) {
   E.prog += (objetivo - E.prog) * Math.min(1, dt * 3);
   if (objetivo >= 1 && 1 - E.prog < 0.02) E.prog = 1;
   const n = Math.min(N, Math.floor(E.prog * N + 1e-6));
-  while (E.hechos < n) {
+  if (!E.conGuantes) while (E.hechos < n) {
     const p = E.pliegues[E.hechos++]; p.userData.hecho = true; p.userData.t = 0;
     E.manos.forEach((m) => { m.userData.gesto = 1; m.userData.hacia.set(0, 0, 0); });   // las dos aprietan juntas
   }
   const P = E.pinza;
-  if (E.fin < 0) {
+  if (E.conGuantes && E.fin < 0) repulgar(E, n, dt);
+  else if (E.fin < 0) {
     // las manos van recorriendo el borde, siempre sobre el pliegue que se está haciendo
     const destino = Math.min(N - 1, E.hechos === 0 ? 0 : E.hechos - 1 + Math.min(1, (E.prog * N - E.hechos + 1)) * 0.35);
     P.u += (destino - P.u) * Math.min(1, dt * 5);
@@ -84,19 +90,70 @@ export function pasoCarga(E, objetivo, t, dt) {
     P.abre = suave(f / 0.35);
     const lev = suave((f - 0.3) / 0.35), lleva = suave((f - 0.6) / 0.7), baja = suave((f - 1.25) / 0.3);
     E.emp.position.set(0.66 * lleva, TABLA_Y_CARGA + 0.09 * lev * (1 - baja) - (TABLA_Y_CARGA - 0.012) * baja, 0.02 + 0.08 * lleva);
-    E.emp.scale.setScalar(1 - 0.08 * baja);
+    E.emp.scale.setScalar(1 - 0.08 * baja); if (E.espejo) E.emp.scale.z *= -1;
     P.suelta = suave((f - 1.6) / 0.45);
     E.mira = 0.34 * suave((f - 0.55) / 0.9);
   }
   animarPliegues(E, dt);
   animarManos(E, t, dt);
+  if (E.conGuantes) posarGuantes(E);
   // y los dedos no quedan quietos: se acomodan apenas, cada uno a su ritmo
+  const vaiven = E.conGuantes ? 0.3 : 1;   // con el repulgue de verdad, los dedos casi no se mueven solos
   E.manos.forEach((m, i) => m.userData.dedos.forEach((d, k) => {
-    d.base.rotation.x += Math.sin(t * 2.3 + k * 0.9 + i * 1.7) * 0.06;
-    d.art.rotation.x += Math.sin(t * 2.3 + k * 0.9 + i * 1.7 + 0.6) * 0.05;
+    d.base.rotation.x += Math.sin(t * 2.3 + k * 0.9 + i * 1.7) * 0.06 * vaiven;
+    d.art.rotation.x += Math.sin(t * 2.3 + k * 0.9 + i * 1.7 + 0.6) * 0.05 * vaiven;
   }));
   E.manos.forEach((m) => m.userData.piel?.());   // el guante deforma su piel con los huesos ya puestos
   return n;
+}
+// ---------- el repulgue de verdad (con los guantes), como en el video de referencia ----------
+// Cada pliegue es un ciclo: las manos llegan al lugar, el índice y el pulgar pellizcan un poquito del borde,
+// lo doblan hacia arriba y por encima, lo aprietan contra la masa y sueltan para ir al siguiente.
+// El pliegue se dobla en el momento del pellizco, no aparece solo. Si la carga va adelantada, el ritmo se apura.
+const CICLO = 0.85;   // segundos por pliegue, el ritmo del video
+const rampa = (a, b, f) => suave((f - a) / (b - a));
+const lomo = (a, b, f) => Math.sin(Math.PI * Math.max(0, Math.min(1, (f - a) / (b - a))));
+function plegar(p, f) {   // f: 0 todavía liso, 1 doblado y apretado
+  const u = p.userData;
+  const crece = rampa(0, 0.25, f), dobla = rampa(0.25, 0.75, f), aplasta = 1 - 0.3 * lomo(0.72, 0.98, f);
+  const s = Math.max(0.001, crece);
+  p.scale.set(s * u.largo, s * aplasta, s);
+  p.rotation.x = u.base.x - (1 - dobla) * 1.35;          // primero parado (pellizcado), después volcado sobre la panza
+  p.rotation.z = u.base.z * (0.2 + 0.8 * dobla);          // y girado hacia su lado: el zigzag
+  p.rotation.y = u.base.y;
+}
+function repulgar(E, n, dt) {
+  const P = E.pinza, C = E.ciclo || (E.ciclo = { k: 0, f: 0, activo: false, desde: 0 });
+  if (!C.activo && C.k < n) { C.activo = true; C.f = 0; C.desde = P.u; }
+  let pinza = 0.15, aprieta = 0, alza = 0.02, gira = 0, f = 0;
+  if (C.activo) {
+    const debe = n - C.k;
+    C.f += dt / CICLO * (1 + 0.45 * Math.max(0, debe - 1));
+    f = Math.min(1, C.f);
+    P.u = C.desde + (C.k - C.desde) * rampa(0, 0.2, f);             // van al lugar del pliegue
+    alza = 0.024 * (1 - rampa(0.05, 0.25, f)) + 0.012 * lomo(0.3, 0.6, f) - 0.012 * lomo(0.62, 0.92, f) + 0.02 * rampa(0.9, 1, f);
+    pinza = 0.15 + 0.85 * rampa(0.18, 0.32, f) * (1 - rampa(0.86, 0.98, f));   // pellizcan
+    gira = lomo(0.3, 0.8, f);                                         // la muñeca vuelca el pliegue
+    aprieta = lomo(0.62, 0.95, f);                                    // y lo aprietan
+    plegar(E.pliegues[C.k], (f - 0.22) / 0.7);
+    if (f >= 1) {
+      const p = E.pliegues[C.k], u = p.userData;
+      u.hecho = true; u.t = 1; p.rotation.copy(u.base); p.scale.set(u.largo, 1, 1);
+      C.k++; E.hechos = C.k; C.activo = false;
+      if (C.k >= N) E.fin = 0;
+    }
+  }
+  E.gestoGuante = { pinza, aprieta, alza, gira };
+}
+function posarGuantes(E) {
+  const G = E.fin >= 0 ? { pinza: 0.1, aprieta: 0, alza: 0, gira: 0 } : (E.gestoGuante || { pinza: 0.15, aprieta: 0, alza: 0.02, gira: 0 });
+  E.manos.forEach((m, i) => {
+    const ld = i === 0 ? -1 : 1, fuerza = i === 1 ? 1 : 0.6;   // la derecha hace el pliegue; la izquierda sostiene el borde
+    m.position.y += G.alza * fuerza;
+    m.rotation.z += ld * 0.45 * G.gira * fuerza;
+    m.rotation.x -= 0.12 * G.aprieta * fuerza;
+    m.userData.pose?.(G.pinza * fuerza + 0.1 * (1 - fuerza), G.aprieta * fuerza);
+  });
 }
 export const FIN_CARGA = 2.3;   // segundos de la última escena (levantar y dejar en la asadera)
 
@@ -125,7 +182,7 @@ export function mostrarCarga(el, { texturas = {}, barra = null } = {}) {
   requestAnimationFrame(paso);
   return {
     progreso(h, t) { if (t) objetivo = Math.max(objetivo, Math.min(0.95, h / t)); },   // el último pliegue queda para cuando termina de verdad
-    terminar() { objetivo = 1; return new Promise((res) => { avisar = res; setTimeout(() => { if (avisar) { avisar = null; res(); } }, 4500); }); },
+    terminar() { objetivo = 1; return new Promise((res) => { avisar = res; setTimeout(() => { if (avisar) { avisar = null; res(); } }, E.conGuantes ? 8000 : 4500); }); },
     parar() { vivo = false; R.renderer.dispose(); R.renderer.forceContextLoss?.(); },
   };
 }
