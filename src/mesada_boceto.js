@@ -100,6 +100,24 @@ function bandeja(w, d, mat, alto = 0.022) {
 }
 
 export function armarMesadaBoceto({ mesa3d, tabla, pila, bowls, MY, ZK, tapaGeo, tapaMat }) {
+  // --- de cerca la tapa de la mesada se ve medio de madera: tablas oscuras gastadas, con el gris asomando donde está más usada.
+  //     Va en mesa3d, que solo se ve en la vista de trabajo, así el modelo de la mesada sigue gris en el resto de la cocina.
+  const texTapa = texDatos(64, 32, (x, y) => {
+    const tabla = Math.floor(y / 6), veta = Math.sin(x * 0.35 + tabla * 2.1 + Math.sin(y * 1.3) * 0.8) * 0.06;
+    let l = 0.8 + veta + (hash(x * 7 + y * 53) - 0.5) * 0.1 + (hash(tabla * 17) - 0.5) * 0.14;
+    if (y % 6 === 0) l -= 0.3;                                                                             // juntas entre tablas
+    if (hash(Math.floor(x / 9) * 31 + tabla * 7) > 0.8 && x % 9 === 0) l -= 0.22;                          // cortes de tabla
+    // desgaste: más gastada adelante (y alto = adelante) y en manchones; ahí deja ver el gris de abajo
+    const u = (x + 0.5) / 64, v = (y + 0.5) / 32, manchon = hash(Math.floor(x / 5) * 13 + Math.floor(y / 4) * 29);
+    const gasto = 0.25 * v + 0.35 * manchon + 0.25 * (1 - Math.min(1, Math.min(u, 1 - u) / 0.08)) + (hash(x * 3 + y * 11) - 0.5) * 0.2;
+    const a = gasto > 0.6 ? 0 : gasto > 0.48 ? 0.45 : 0.9;
+    return [92 * l, 64 * l, 42 * l, 255 * a];
+  });
+  const matTapa = M({ map: texTapa, color: '#c8b8a4', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+  const tapaMesa = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.78), matTapa);
+  tapaMesa.rotation.x = -Math.PI / 2; tapaMesa.position.set(0.05, MY + 0.0015, ZK + 0.04); tapaMesa.renderOrder = -1; mesa3d.add(tapaMesa);
+  const canto = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.035), matTapa); canto.rotation.y = Math.PI; canto.position.set(0.05, MY - 0.017, ZK - 0.3515); canto.renderOrder = -1; mesa3d.add(canto);
+
   // --- tabla de madera gastada con harina, en el mismo lugar (el soltar se mide contra su posición) ---
   const texTabla = texDatos(32, 32, (x, y) => {
     const veta = Math.sin(y * 0.9 + Math.sin(x * 0.21) * 1.6) * 0.05, r = hash(x * 5 + y * 41);
