@@ -25,6 +25,25 @@
   #title { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 4%; background: #000; }
   #title h1 { margin: 0; font-weight: normal; font-size: clamp(30px, 12vmin, 110px); letter-spacing: .15em; color: #d8a24a; }
   #title a { font-size: clamp(16px, 5vmin, 40px); color: #e8dcc4; border: 2px solid #8a7a6a; border-radius: 6px; padding: .1em .8em; text-decoration: none; }
+  /* rama prueba-portada-noche1: la cocina de noche de fondo, título más chico, letras crema y botón de madera gastada */
+  #title .fondo3d, #title .velo, #title .linea, #title .pie { display: none; }
+  #title.nueva { container-type: size; gap: 0; justify-content: flex-start; }
+  #title.nueva .fondo3d { display: block; position: absolute; inset: 0; z-index: 0; }
+  #title.nueva .velo { display: block; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: radial-gradient(ellipse 46% 38% at 50% 50%, rgba(5,4,6,.55), rgba(5,4,6,0) 100%), linear-gradient(rgba(0,0,0,.25), rgba(0,0,0,0) 25%, rgba(0,0,0,0) 75%, rgba(0,0,0,.45)); }
+  #title.nueva > :not(.fondo3d):not(.velo) { position: relative; z-index: 2; }
+  #title.nueva .linea { display: flex; align-items: center; gap: .8em; margin: 0; color: #e4d5b0; font-size: 4.6cqh; letter-spacing: .28em; text-transform: uppercase;
+    text-shadow: 0 .08em 0 #120a06; }
+  #title.nueva .linea::before, #title.nueva .linea::after { content: ""; width: 3.2em; height: 1px; background: rgba(205,185,138,.55); }
+  #title.nueva .linea.arriba { margin-top: 27cqh; }
+  #title.nueva h1 { font-size: 16cqh; line-height: .9; letter-spacing: .1em; margin: .5cqh 0 1cqh; color: #e0a547;
+    text-shadow: 0 .05em 0 #4a2a0e, 0 .09em 0 #120a06, 0 0 .5em rgba(240,150,60,.25); }
+  #title.nueva a { margin-top: 7cqh; font-size: 5.4cqh; color: #efe4cc; letter-spacing: .04em; padding: .18em 1.1em .22em; border-radius: 3px;
+    border: 2px solid #8a6a44; text-shadow: 0 .08em 0 #120a06;
+    background: repeating-linear-gradient(90deg, rgba(255,220,170,.035) 0 3px, rgba(0,0,0,.05) 3px 7px), linear-gradient(#4b3423, #33231a 55%, #271a12);
+    box-shadow: inset 0 0 0 2px #1a110b, inset 0 3px 0 rgba(255,210,150,.12), 0 .25em .7em rgba(0,0,0,.65); }
+  #title.nueva a:hover, #title.nueva a:focus-visible { color: #f2c56a; border-color: #b39a70; outline: none; }
+  #title.nueva .pie { display: flex; position: absolute; left: 0; right: 0; bottom: 4.5cqh; justify-content: center; font-size: 3.6cqh; }
   #polaroid { position: absolute; inset: 0; width: 100%; height: 100%; display: none; image-rendering: pixelated; pointer-events: none; animation: sube .9s ease-out; }
   @keyframes sube { from { transform: translateY(30%) rotate(-6deg); opacity: 0; } }
   /* ---------- pantalla de inicio (marcos de FREE PSX UI de rohhsa, letra Analog Mono de Andrew Gleeson) ---------- */
@@ -68,7 +87,7 @@
   <button id="skip">Saltar ▸▸</button>
   <canvas id="polaroid" style="display:none"></canvas>
   <div id="dialog" class="box"><div id="who"></div><div id="line"></div><div class="arrow">▾</div></div>
-  <div id="title"><h1>NOCHE 1</h1><a href="./local.html">Empezar turno</a></div>
+  <div id="title"><div class="fondo3d"></div><div class="velo"></div><p class="linea arriba">Casa de empanadas</p><h1>NOCHE 1</h1><p class="linea">El primer turno</p><a href="./local.html">Empezar turno</a><p class="linea pie">Villa Madriguera · 21:00</p></div>
   <div id="negroFin">Gracias por jugar. Ya podés cerrar la pestaña.</div>
   <div id="menu">
     <div class="fondo"></div><div class="foco"></div>
@@ -90,7 +109,8 @@
 
 <script type="module">
 import * as THREE from 'three';
-import { ps1Material } from './src/ps1.js';
+import { ps1Material, createRenderer } from './src/ps1.js';
+import { mostrarPortada } from './src/portada_noche.js';
 import { makeTexture, rng } from './src/textures.js';
 import { CHARACTERS } from './src/characters.js';
 import { esperarCarga, cargaEstado } from './src/carga.js';
@@ -1108,9 +1128,16 @@ function go(i) {
   }
   s.enter?.();
 }
+// rama prueba-portada-noche1: la pantalla NOCHE 1 con la cocina de fondo (false = la pantalla negra de antes)
+const PORTADA_NOCHE = true;
+let portada = null;
+function armarPortada() {
+  $('title').classList.add('nueva');
+  if (!portada) portada = mostrarPortada($('title').querySelector('.fondo3d'), { createRenderer, texturas: { madera: PSX.madera_oscura, azulejos: PSX.azulejos_sucios } });
+}
 function finish() {
   fadeTarget = 1;
-  setTimeout(() => { $('title').style.display = 'flex'; $('dialog').style.display = 'none'; $('skip').style.display = 'none'; }, 600);
+  setTimeout(() => { if (PORTADA_NOCHE) armarPortada(); $('title').style.display = 'flex'; $('dialog').style.display = 'none'; $('skip').style.display = 'none'; }, 600);
 }
 stage.addEventListener('click', (e) => {
   if (e.target.id === 'skip' || e.target.tagName === 'A' || enMenu) return;
