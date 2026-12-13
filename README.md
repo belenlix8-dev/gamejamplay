@@ -34,6 +34,7 @@ y abrir `http://localhost:3000/personajes.html`.
 
 ## Créditos de objetos 3D (packs gratis)
 
+- **Sergio (oso Pomelo)** — esqueleto y animación de reposo: Rigged and animated with Marrow by bxzex (marrowrig.com) (`models/oso_pomelo_rig.glb`).
 - **House** de Elbolilloduro — https://elbolilloduro.itch.io — cama, mesita de luz, velador, ropero, foco y caja de la pieza del hotel (`models/props/ho_*`).
 - **PSX Forest Asset Collection** de StarkCrafts — https://starkcrafts.itch.io/psx-forest-asset-collection-by-starkcrafts — pinos de la ruta y de la portada (`models/props/pino*`). El autor confirmó en los comentarios que se puede usar en juegos comerciales y en jams.
 - Fotos de fachada del pack Pizzeria PSX (Elbolilloduro, CC0) para los pisos de arriba del local (`textures/fachada_pisos.png`, `textures/ladrillo.png`).
