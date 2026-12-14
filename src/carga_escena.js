@@ -18,11 +18,11 @@ const N = 10;
 export const ACOSTADA = true;
 const ORDEN = Array.from({ length: N }, (_, k) => (k % 2 === 0 ? k / 2 : N - 1 - (k - 1) / 2));   // 0, 9, 1, 8, 2, 7…
 const MANO_DE = (j) => (j < N / 2 ? 0 : 1);
-const ESC_GUANTE = 0.85;
+const ESC_GUANTE = Number(globalThis.ESCG || 1.1);   // 14/12: guantes más grandes y brazos que entran desde abajo, como su referencia
 const ESC_ACOST = Number(globalThis.ESCA || 1.8);
-const MANGA = (globalThis.MANGA || '0.6,1.2,0').split(',').map(Number);   // grosor, largo, corrimiento
+const MANGA = (globalThis.MANGA || '0.75,1.0,0').split(',').map(Number);   // grosor, largo, corrimiento
 const R_BORDE = Number(globalThis.RBORDE || 0.8);   // el repulgue de tu malla está a 0.74–0.86 del radio de la elipse
-const [ALTO_ACOST, PROF_EMP] = (globalThis.FORMA || '0.45,0.95').split(',').map(Number);   // grosor y fondo de la empanada acostada   // los guantes un poco más chicos, para que la empanada se vea
+const [ALTO_ACOST, PROF_EMP] = (globalThis.FORMA || '0.6,0.95').split(',').map(Number);   // grosor y fondo de la empanada acostada   // los guantes un poco más chicos, para que la empanada se vea
 // Rama prueba-carga-guante: las manos son el guante de lobo del disfraz (guante_lobo.js). Con false vuelven las manos de antes.
 export const GUANTE_LOBO = true;
 // cambia las dos manos por guantes, en el mismo lugar y con el mismo gesto
@@ -47,7 +47,8 @@ export const EMPANADA_TRIPO = true;
 // Rama prueba-repulgue-lobo: cada tramo del borde pasa de liso a repulgado de golpe, en el pellizco.
 // Con true, la empanada queda lisa toda la carga y se repulguea entera al final.
 export const REPULGUE_AL_FINAL = false;
-const ALTO_EMP = 0.12;   // tamaño de la empanada de Belén: unos 15 cm de punta a punta
+const ALTO_EMP = 0.12;
+const ENDEREZA = Number(globalThis.ENDEREZA ?? 0.32), ALZA_EMP = Number(globalThis.ALZA ?? 0.25);   // tamaño de la empanada de Belén: unos 15 cm de punta a punta
 // el guante y la empanada se piden apenas carga el juego, así ya están cuando aparece la pantalla de carga
 if (GUANTE_LOBO) cargarGuante().catch(() => {});
 if (EMPANADA_TRIPO) cargarEmpanada().catch(() => {});
@@ -55,9 +56,11 @@ export function ponerEmpanadaTripo(E) {
   const T = crearEmpanadaTripo({ escala: ALTO_EMP / E.escBase });
   E.emp.children.forEach((o) => { if (o.isMesh && !o.material.transparent) o.visible = false; });   // la masa y los pliegues de código no se ven
   // acostada sobre la tabla, como se repulguea de verdad: el borde curvo (el repulgue) mira a la cámara
-  T.grupo.rotation.x = ACOSTADA ? -Math.PI / 2 : Math.PI / 2;   // acostada: el repulgue del lado de atrás, la panza arriba
+  T.grupo.rotation.x = ACOSTADA ? -Math.PI / 2 + ALZA_EMP : Math.PI / 2;   // 14/12: un poco levantada del lado del repulgue, así se ve la media luna de frente   // acostada: el repulgue del lado de atrás, la panza arriba
   // tu malla de Tripo es una empanada muy gorda (casi tan alta como larga): acostada se aplana, como una de verdad
   if (ACOSTADA) T.grupo.scale.set(1, PROF_EMP, ALTO_ACOST);
+  // 14/12: la malla venía girada unos 18° y la empanada se veía de costado: se endereza para que el lado recto quede paralelo a la cámara
+  if (ACOSTADA) { T.grupo.rotation.order = 'YXZ'; T.grupo.rotation.y = ENDEREZA; }
   T.grupo.updateMatrix();
   const caja = new THREE.Box3().setFromObject(T.grupo);
   T.grupo.position.set(-(caja.min.x + caja.max.x) / 2, -caja.min.y, -(caja.min.z + caja.max.z) / 2); T.grupo.updateMatrix();
@@ -89,7 +92,7 @@ export function crearCarga(texturas = {}) {
 }
 const TABLA_Y_CARGA = 0.06;
 const CAM = [0.36, 0.34, 0.03, -0.04];
-const CAMA = (globalThis.CAMA || '0.40,0.56,0.02,-0.14').split(',').map(Number);   // altura, distancia, a dónde mira (y, z)
+const CAMA = (globalThis.CAMA || '0.50,0.50,0.0,-0.10').split(',').map(Number);   // altura, distancia, a dónde mira (y, z)
 export function encuadrarCarga(E, aspect) {
   const base = 44, ref = 16 / 9;
   E.camera.fov = aspect < ref ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(base / 2)) * ref / aspect)) : base;
@@ -255,6 +258,8 @@ export function mostrarCarga(el, { texturas = {}, barra = null } = {}) {
   // el guante y la empanada ya vienen pedidos desde que cargó el juego: hasta que estén los dos no se ve ni la empanada ni las manos
   // (así no aparece una empanada y después cambia por otra). Si alguno falla, quedan las manos o la empanada de código.
   E.emp.visible = false; E.manos.forEach((m) => { m.visible = false; });
+  // 14/12: mientras tanto se ve la foto de la escena (fondo de .escena), así no arranca con la mesa vacía ni con el texto solo
+  R.renderer.domElement.style.opacity = 0;
   // rama prueba-carga-rapida: si en 8 s todavía no llegaron, se muestran las de código (nunca queda la tabla vacía)
   // 14/12: nunca se ven las manos humanas de código. Si a los 8 s el guante no llegó, la empanada se muestra sola
   // y los guantes entran apenas estén (sin manos de reemplazo en el medio).
@@ -262,6 +267,7 @@ export function mostrarCarga(el, { texturas = {}, barra = null } = {}) {
     if (GUANTE_LOBO && guanteListo() && !E.conGuantes) ponerGuantes(E);
     if (EMPANADA_TRIPO && empanadaLista() && !E.tripo) ponerEmpanadaTripo(E);
     E.emp.visible = true; E.manos.forEach((m) => { m.visible = !!E.conGuantes; });
+    R.renderer.domElement.style.opacity = 1;
   };
   Promise.allSettled([GUANTE_LOBO ? cargarGuante() : 0, EMPANADA_TRIPO ? cargarEmpanada() : 0]).then(poner);
   setTimeout(() => { if (!E.emp.visible) poner(); }, 8000);
@@ -387,7 +393,7 @@ function repulgarAcostada(E, n, dt) {
 // del borde hacia el medio, y la pinza (índice y pulgar) justo sobre el borde. abre = 1: vuelve a su punta (para levantarla).
 const _ta = new THREE.Vector3(), _na = new THREE.Vector3(), _qa = new THREE.Vector3(), _da = new THREE.Vector3();
 const REPOSO_A = [0.2, N - 1.2];   // en reposo cada guante sostiene su punta (no más allá: ahí el borde ya es el lado recto)
-const DIR = (globalThis.DIRA || '0.45,0.3,1.8,0.2').split(',').map(Number);   // a lo largo, desde afuera, desde la cámara, hacia abajo
+const DIR = (globalThis.DIRA || '0.25,0.1,3,0.1').split(',').map(Number);   // a lo largo, desde afuera, desde la cámara, hacia abajo
 function poseAcostada(E, _u, i, abre) {
   const o = E.emp.position, T = E.tripo, es = Math.abs(E.emp.scale.x), G = T.grupo.matrix;
   const u0 = E.pinza.ui ? E.pinza.ui[i] : (i === 0 ? REPOSO_A[0] : REPOSO_A[1]);

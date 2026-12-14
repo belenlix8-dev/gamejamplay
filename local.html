@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<link rel="preload" as="image" href="ui/carga_poster.jpg">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Repulgue — Noche 1</title>
@@ -161,11 +162,11 @@
   #cargando .t1 { font-size: 1.3em; } #cargando .t2 { margin-top: .8em; font-size: .9em; opacity: .8; }
   #cargando .marco { margin-top: 1em; width: 40%; max-width: 260px; height: 6px; border: 1px solid #6a5040; }
   #cargando.escena3d .caja { display: block; position: relative; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; container-type: size; overflow: hidden; }
-  #cargando.escena3d .escena { display: block; position: absolute; inset: 0; }
+  #cargando.escena3d .escena { display: block; position: absolute; inset: 0; background: #0a0807 url(ui/carga_poster.jpg) center / cover no-repeat; image-rendering: pixelated; }   /* 14/12: la foto de la escena del repulgue se ve desde el primer instante; el 3D la tapa cuando arranca */
   #cargando.escena3d .velo { display: block; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(6,4,3,.72), rgba(6,4,3,.35) 38%, rgba(6,4,3,0) 55%); }
   #cargando.escena3d .cartel { position: absolute; left: 0; right: 0; top: 9cqh; display: flex; flex-direction: column; align-items: center; font-family: "VT323", monospace; }
   #cargando.escena3d .t1 { display: none; }
-  #cargando.escena3d .t2 { margin: 0; font-size: 11cqh; letter-spacing: .14em; color: #efe4cc; opacity: 1; text-transform: uppercase; text-shadow: 0 .07em 0 #120a06; }
+  #cargando.escena3d .t2 { margin: 0; font-size: 6.5cqh; letter-spacing: .14em; color: #efe4cc; opacity: 1; text-transform: uppercase; text-shadow: 0 .07em 0 #120a06; }
   #cargando.escena3d .marco { margin-top: 2.6cqh; width: 42%; max-width: none; height: 4.4cqh; padding: .5cqh; border: 2px solid #b39a70; border-radius: 2px;
     background: #120a06; box-shadow: inset 0 0 0 1px #2b1a10, 0 .4cqh 1.6cqh rgba(0,0,0,.6); }
   #cargando.escena3d .marco i { background: linear-gradient(#f2c56a, #d9a53a 60%, #b07a22) !important; }

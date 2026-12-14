@@ -101,6 +101,45 @@ function geometriaConPesos() {
 }
 
 let matGuante = null, matManga = null;
+// 14/12: los brazos eran tubos lisos. Ahora la manga del disfraz es de pelo, como el guante: la silueta despareja,
+// la textura con mechones a lo largo del brazo. Con false vuelve el tubo liso.
+const MANGA_PELUDA = true;
+const hashM = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+let mangaRec = null;
+function mangaPeluda() {
+  if (!mangaRec) {
+    const d = new Uint8Array(16 * 64 * 4);
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 16; x++) {
+      const mechon = hashM(x * 7 + Math.floor(y / 6) * 13), fino = hashM(x * 31 + y * 17);
+      let l = 0.7 + mechon * 0.16 + (fino - 0.5) * 0.14; if (fino > 0.93) l -= 0.12;   // mechones claros y rayas oscuras entre pelos
+      const i = (y * 16 + x) * 4; d[i] = 76 * l; d[i + 1] = 66 * l; d[i + 2] = 60 * l; d[i + 3] = 255;
+    }
+    const tex = new THREE.DataTexture(d, 16, 64, THREE.RGBAFormat); tex.colorSpace = THREE.SRGBColorSpace;
+    tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(3, 1); tex.needsUpdate = true;
+    const mat = ps1Material({ map: tex, color: '#ffffff' });
+    // mechones: conos chiquitos que salen del brazo inclinados hacia el codo
+    const piezas = [];
+    for (let k = 0; k < 34; k++) {
+      const a = hashM(k * 3 + 1) * Math.PI * 2, y = (hashM(k * 5 + 2) - 0.5) * 0.36, r = 0.05 + (y + 0.2) / 0.4 * 0.008, h = 0.014 + hashM(k * 7) * 0.01;
+      const c = new THREE.ConeGeometry(0.014 + hashM(k * 11) * 0.006, h, 4);
+      c.rotateZ(-Math.PI / 2 + 0.75); c.translate(r * 0.92, 0, 0); c.rotateY(-a); c.translate(0, y, 0); piezas.push(c.toNonIndexed());
+    }
+    let n = 0; piezas.forEach((g) => { n += g.attributes.position.count; });
+    const pos = new Float32Array(n * 3); let o = 0; piezas.forEach((g) => { pos.set(g.attributes.position.array, o); o += g.attributes.position.array.length; });
+    const mech = new THREE.BufferGeometry(); mech.setAttribute('position', new THREE.BufferAttribute(pos, 3)); mech.computeVertexNormals();
+    mangaRec = { mat, mech, matMech: ps1Material({ color: '#584a40' }) };
+  }
+  const geo = new THREE.CylinderGeometry(0.046, 0.058, 0.4, 12, 8);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = Math.hypot(x, z); if (r < 1e-4) continue;
+    const a = Math.atan2(z, x), k = 1 + (hashM(Math.round(a * 1.9) * 17 + Math.round(y * 20) * 29) - 0.5) * 0.32;
+    p.setX(i, x * k); p.setZ(i, z * k);
+  }
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, mangaRec.mat);
+  return m;
+}
 export function manoLobo(lado) {
   const geo = geometriaConPesos();
   if (!matGuante) {
@@ -153,7 +192,7 @@ export function manoLobo(lado) {
     return v.copy(_a).lerp(_b, 0.4);   // más cerca del índice, que es el que dobla
   };
   // la manga del disfraz sigue desde el puño hacia el codo
-  const manga = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.05, 0.4, 7), matManga);
+  const manga = MANGA_PELUDA ? mangaPeluda() : new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.05, 0.4, 7), matManga);
   manga.rotation.x = Math.PI / 2; manga.position.set(0, 0.002, (CENTRO[1] - 0.25) * ESCALA + 0.2); g.add(manga);
 
   // dedos: un poco cerrados en reposo, como sosteniendo el borde

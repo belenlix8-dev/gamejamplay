@@ -310,7 +310,7 @@ CHARACTERS.push({
   especie: 'Oso — modelo de Tripo con textura',
   descripcion: 'Dueño de la casa de empanadas. Modelo de Tripo reducido; el color sale de su textura.',
   build: () => OSO_RIG
-    ? buildRigged({ url: '../models/oso_pomelo_rig.glb.js', height: 2.3 })   // con el esqueleto y la animación de reposo que armó Belen (Marrow)
+    ? buildRigged({ url: '../models/oso_pomelo_rig.glb.js', height: 2.3, eyes: [-1, 1].map((sx) => ({ x: sx * 0.08, y: 1.635, z: 0.178, r: 0.026 })) })   // 14/12: le faltaban los ojos   // con el esqueleto y la animación de reposo que armó Belen (Marrow)
     : buildModel({ url: '../models/oso_pomelo.glb.js', height: 2.3, rig: { armU: 0.2 }, eyes: [] }),
 });
 

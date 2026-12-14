@@ -84,12 +84,16 @@ const UI13 = true;   // rama prueba-cocina-ui-4: sector lateral (flecha ‹ desd
 const UI12 = true;   // rama prueba-cocina-ui-3: rellenos solo al agarrarlos, horno con bandeja abajo y barras de cocción, botón volver = flecha, sin bandeja naranja ni cuadro en el mostrador (false = como ui-2)
 const VIS9G = true;   // tanda 7: mostrador más cerca, heladera hasta el borde derecho, mesada más corta y gris, lámpara más baja y ancha (false = tanda 6)
 const UI11 = true;   // rama prueba-cocina-ui-2: sin cuadro de texto de las estaciones (lo explica Sergio), textos más chicos, chat del cliente que se cierra solo, relleno de a uno y con aviso (false = como la rama ui-1)
+const FONDO_LIMPIO = true;   // 14/12: sin mesa, silla ni pizarrón en el salón (false = como antes)
+const SIN_ROTULOS = true;   // 14/12: los objetos nunca muestran su nombre; el tutorial marca el objeto con un aro que late, sin texto
 const UI10 = true;   // rama prueba-cocina-ui-1: flechas a los costados, sin rótulos sobre los objetos, sin cuadro de pedido (se repite tocando al cliente), chat de Sergio abajo (false = interfaz de antes)
 if (UI10) { const st = document.createElement('style'); st.textContent = `
   #emp { display: none !important; }
   #ticket { display: none !important; }
   .hot:not(.hl) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; color: transparent !important; text-shadow: none !important; }
   .hot:not(.hl)::before { display: none !important; }
+  ${SIN_ROTULOS ? `.hot.hl { color: transparent !important; text-shadow: none !important; background: transparent !important; width: 2.4em; height: 2.4em; padding: 0 !important; border-radius: 50% !important; border: 3px solid #ffd36a !important; box-shadow: 0 0 .8em rgba(255,200,100,.6), inset 0 0 .6em rgba(255,200,100,.4) !important; overflow: hidden; }
+  .hot.hl::before { display: none !important; }` : ''}
   .arrow { top: 50% !important; bottom: auto !important; transform: translateY(-50%); font-size: 2.2em !important; padding: .05em .4em .15em !important; line-height: 1; background: rgba(20,12,8,.55) !important; }
   #toKitchen { right: 1% !important; left: auto !important; } #toWindow { left: 1% !important; right: auto !important; }
   #sergio { left: 15.5% !important; right: 15.5% !important; top: auto !important; bottom: 3% !important; min-height: 13%; padding: .42em 1.1em .5em !important; font-size: 1.26em !important; line-height: 1.06 !important; }
@@ -250,16 +254,18 @@ zocalo(6, -3.88, 3, Math.PI / 2); zocalo(6, 4.38, 3, -Math.PI / 2);     // costa
     ['Carne', 'J. y queso', 'Cebolla', 'Verdura'].forEach((t, i) => g.fillText('· ' + t, 9, 37 + i * 8));
     g.fillRect(12, 69, 40, 1);
     ['Gaseosa $1500', 'Agua    $1000', 'Cerveza $2500'].forEach((t, i) => g.fillText(t, 8, 78 + i * 7)); });
-  plane(1.0, 1.5, M({ map: piz }), der - 0.01, 2.2, 1.5, 0, -Math.PI / 2);
+  if (!FONDO_LIMPIO) plane(1.0, 1.5, M({ map: piz }), der - 0.01, 2.2, 1.5, 0, -Math.PI / 2);
   // mesa con mantel a cuadros rojos y una silla, en el rincón
   const mantel = tt(16, 16, (g) => { for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = (x + y) % 2 ? '#e8dcc8' : '#9a2a22'; g.fillRect(x * 4, y * 4, 4, 4); }
     g.fillStyle = 'rgba(160,60,50,.5)'; for (let i = 0; i < 4; i++) { g.fillRect(i * 4, 0, 4, 16); } });
   mantel.wrapS = mantel.wrapT = THREE.RepeatWrapping; mantel.repeat.set(3, 3);
   const mx = -3.25, mz = UI13 ? 1.2 : 4.15;   /* UI13: la mesa se corre para dejar libre el costado izquierdo (heladera de gaseosas y compu) */
+  if (!FONDO_LIMPIO) {   // 14/12: la mesa con la silla y el pizarrón se veían al fondo del mostrador; Belén pidió sacarlos
   box(1.0, 0.04, 0.9, M({ map: mantel }), mx, 0.78, mz);
   [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([a, b]) => { const c = box(a ? 0.02 : 1.0, 0.28, b ? 0.02 : 0.9, M({ map: mantel }), mx + a * 0.5, 0.64, mz + b * 0.45); });
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => box(0.05, 0.76, 0.05, psx(PSX.madera_oscura, 0.2, 1, '#5a4030'), mx + a * 0.42, 0.38, mz + b * 0.38));
   prop(scene, "silla", { x: mx + 0.05, z: mz - 0.72, h: 1.0, ry: 0 });
+  }
   // luz cálida tenue que baña las paredes del salón (la principal sigue siendo la lámpara de la ventanilla)
   const relleno = new THREE.PointLight('#ffb070', 0.7, 7, 1.6); relleno.position.set(0, 3.2, 3.0); scene.add(relleno);
 }
@@ -676,7 +682,7 @@ const VIEWS = {
   afuera: { pos: v3(0, 2.7, -9.5), look: v3(0, 1.7, 0), vel: 0.6 },
   calle: { pos: v3(0, 2.0, -2.5), look: v3(0, 3.5, -16), vel: 3 },   // (solo para probar)
   frente: { pos: v3(1, 2.2, -12), look: v3(1, 4.5, 0), vel: 3 },   // (solo para probar)
-  ventana: RECON ? { pos: v3(UI12 ? 0.3 : 0, UI12 ? 1.85 : 1.95, VIS9G ? (UI12 ? 3.2 : 3.65) : 4.15), look: v3(UI12 ? 0.35 : 0.05, UI12 ? 1.38 : 1.5, -0.6), fov: VIS9G ? 50 : 52 } : { pos: v3(0, 2.25, 3.55), look: v3(0, 1.5, -0.6), fov: 53 },   // con RECON: más atrás y más baja, se ve la mesada entera        // de cerca: la ventanilla, la lámpara y la vitrina llenan la pantalla
+  ventana: RECON ? { pos: v3(UI12 ? 0.3 : 0, UI12 ? 1.85 : 1.95, VIS9G ? (UI12 ? 3.55 : 3.65) : 4.15), look: v3(UI12 ? 0.35 : 0.05, UI12 ? 1.38 : 1.5, -0.6), fov: VIS9G ? 50 : 52 } : { pos: v3(0, 2.25, 3.55), look: v3(0, 1.5, -0.6), fov: 53 },   // con RECON: más atrás y más baja, se ve la mesada entera        // de cerca: la ventanilla, la lámpara y la vitrina llenan la pantalla
   lateral: { pos: v3(-1.3, 1.8, 2.3), look: v3(-3.7, 0.95, 4.5), fov: 56, vel: 3 },
   jefe: { pos: v3(-0.4, 2.2, 4.6), look: v3(-3.0, 1.9, 2.5), vel: 1.2 },
   cocina: RECON2 ? { pos: v3(0.05, 1.45, 1.75), look: v3(0.05, 1.08, 5.5), fov: 50 } : RECON ? { pos: v3(0.3, 1.6, 1.75), look: v3(0.3, 1.3, 6.0), fov: 54 } : { pos: v3(0.4, 2.45, 0.45), look: v3(0.4, 1.2, 6.0) },   // con RECON: de frente y más cerca, como la referencia
@@ -854,7 +860,8 @@ function barrasCoccion() {
 }
 function fantasmaBowl(k) { const g = new THREE.Group(); const bw = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.055, 0.07, 10), M({ color: '#d8d8d8' })); const rl = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.02, 10), M({ color: SABORES[k].c })); rl.position.y = 0.03; g.add(bw, rl); return g; }
 function actualizarBarraAbajo() {
-  const rel = est === 'mesadaV' && !(armado && armado.paso === 'repulgue'), ban = (est === 'mesadaV' || est === 'hornoV') && S.placa.n > 0;
+  // con la mesada del boceto los rellenos y la bandeja están sobre la mesa: no va la fila de abajo (14/12, pedido de Belén)
+  const rel = !MESADA_BOCETO && est === 'mesadaV' && !(armado && armado.paso === 'repulgue'), ban = (est === 'hornoV' || (est === 'mesadaV' && !MESADA_BOCETO)) && S.placa.n > 0;
   const sig = [est, JSON.stringify(S.relleno), S.placa.n, S.placa.sabor, armado && armado.paso].join('|'); if (sig === barraSig) return; barraSig = sig;
   barraAbajo.innerHTML = ''; barraAbajo.style.display = rel || ban ? 'flex' : 'none';
   if (rel) Object.keys(SABORES).forEach((k) => {

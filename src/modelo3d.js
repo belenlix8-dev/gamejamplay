@@ -251,7 +251,7 @@ const RIG_MAP = {
   armL: ['LeftUpperArm', 1], foreL: ['LeftHand', 0.5], armR: ['RightUpperArm', 1], foreR: ['RightHand', 0.5],
   legL: ['LeftUpperLeg', 1], shinL: ['LeftLowerLeg', 1], legR: ['RightUpperLeg', 1], shinR: ['RightLowerLeg', 1],
 };
-export function buildRigged({ url, height = 2.3, clip = 'Idle' }) {
+export function buildRigged({ url, height = 2.3, clip = 'Idle', eyes = [] }) {
   const group = new THREE.Group();
   const holder = new THREE.Group();
   group.add(holder);
@@ -268,6 +268,17 @@ export function buildRigged({ url, height = 2.3, clip = 'Idle' }) {
       if (o.isSkinnedMesh) { o.material = mat; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; }
       if (o.isBone) bones[o.name] = o;
     });
+    // ojos (en las medidas del modelo, de frente): se pegan al hueso de la cabeza, así acompañan la animación
+    if (eyes.length && bones.Head) {
+      root.updateMatrixWorld(true);
+      const black = ps1Material({ color: '#140c0a' }), white = ps1Material({ color: '#ffffff', emissive: '#ffffff' });
+      for (const e of eyes) {
+        const eyeG = new THREE.Group(); eyeG.position.set(e.x, e.y, e.z); root.add(eyeG); eyeG.updateMatrixWorld(true); bones.Head.attach(eyeG);
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(e.r, 8, 6), black); eye.scale.z = 0.55; eyeG.add(eye);
+        const shine = new THREE.Mesh(new THREE.SphereGeometry(e.r * 0.33, 6, 4), white);
+        shine.position.set(e.r * 0.3 * Math.sign(e.x), e.r * 0.35, e.r * 0.45); eyeG.add(shine);
+      }
+    }
     const box = new THREE.Box3().setFromObject(root);
     const H = box.max.y - box.min.y || 1.8, s = height / H;
     holder.scale.setScalar(s);

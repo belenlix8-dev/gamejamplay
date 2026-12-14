@@ -25,7 +25,7 @@ const RELL = { carne: ['#7a2216', '#b23e26'], jyq: ['#d49484', '#e6c264'], cebol
 let texSombra = null;
 function sombra(w, d, fuerza = 0.7) {
   texSombra ??= texDatos(16, 16, (x, y) => { const dx = (x + 0.5) / 8 - 1, dy = (y + 0.5) / 8 - 1, r = Math.hypot(dx, dy); return [0, 0, 0, 255 * Math.max(0, 1 - r) ** 1.3]; });
-  const m = new THREE.MeshBasicMaterial({ map: texSombra, transparent: true, depthWrite: false, opacity: fuerza });
+  const m = new THREE.MeshBasicMaterial({ map: texSombra, transparent: true, depthWrite: false, opacity: fuerza, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });   // sin esto titila contra la mesa
   const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); p.rotation.x = -Math.PI / 2; p.position.y = 0.002; p.renderOrder = 1; return p;
 }
 // harina: puntitos y manchones claros con transparencia
@@ -34,7 +34,7 @@ function harina(w, d, semilla, fuerza = 0.85) {
     const n = hash(x * 17 + y * 31 + semilla * 7), n2 = hash(Math.floor(x / 3) * 11 + Math.floor(y / 3) * 23 + semilla);
     const a = Math.max(0, 1 - r) * (0.35 + n2 * 0.65) * (n > 0.35 ? 1 : 0.4);
     return [232, 224, 204, 255 * Math.min(1, a * 1.3)]; });
-  const m = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: fuerza, color: '#b8ad98' });
+  const m = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: fuerza, color: '#b8ad98', polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); p.rotation.x = -Math.PI / 2; p.rotation.z = hash(semilla) * 6; p.position.y = 0.003; p.renderOrder = 2; return p;
 }
 
@@ -105,7 +105,7 @@ function bandeja(w, d, mat, alto = 0.022) {
   return g;
 }
 
-const PLACA_GIRO = 0.2;   // la placa de las empanadas va en diagonal, como en el boceto
+const PLACA_GIRO = 0.12;   // la placa de las empanadas va en diagonal, como en el boceto
 export function armarMesadaBoceto({ mesa3d, tabla, pila, bowls, MY, ZK, tapaGeo, tapaMat }) {
   // --- de cerca la tapa de la mesada se ve medio de madera: tablas oscuras gastadas, con el gris asomando donde está más usada.
   //     Va en mesa3d, que solo se ve en la vista de trabajo, así el modelo de la mesada sigue gris en el resto de la cocina.
@@ -131,7 +131,7 @@ export function armarMesadaBoceto({ mesa3d, tabla, pila, bowls, MY, ZK, tapaGeo,
     const a = nube > 0.45 ? (pt > 0.86 ? 0.75 : pt > 0.78 && pt2 > 0.5 ? 0.4 : 0) : (pt > 0.97 ? 0.5 : 0);
     return [226, 218, 200, 255 * a];
   });
-  const harSuelta = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.72), new THREE.MeshBasicMaterial({ map: texHarina, transparent: true, depthWrite: false, opacity: 0.55, color: '#b4aa96' }));
+  const harSuelta = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.72), new THREE.MeshBasicMaterial({ map: texHarina, transparent: true, depthWrite: false, opacity: 0.55, color: '#b4aa96', polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
   harSuelta.rotation.x = -Math.PI / 2; harSuelta.position.set(0.05, MY + 0.0025, ZK + 0.04); harSuelta.renderOrder = 0; mesa3d.add(harSuelta);
 
   // --- tabla clara de una sola pieza, en el mismo lugar (el soltar se mide contra su posición) ---
@@ -172,21 +172,19 @@ export function armarMesadaBoceto({ mesa3d, tabla, pila, bowls, MY, ZK, tapaGeo,
     const bowl = new THREE.Mesh(gB, mB); bowl.scale.set(0.8, 0.9, 0.8); bowl.rotation.y = i * 1.3;
     const rl = new THREE.Mesh(geoRelleno(k), mR); rl.position.y = 0.062; rl.scale.set(0.8, 1, 0.8);
     [bowl, rl].forEach((o) => { o.userData.tipo = 'bowl'; o.userData.sabor = k; g.add(o); });
-    const s = sombra(0.36, 0.34, 0.8); s.position.set(0.01, 0, 0.015); g.add(s);
+    const s = sombra(0.36, 0.34, 0.8); s.position.set(0.01, 0.003, 0.015); g.add(s);
     b.rl = rl;   // drawBowls sigue mostrando u ocultando el relleno y su altura según lo que queda
   });
-  const harBowls = harina(0.34, 0.28, 9, 0.55); harBowls.position.set(0.5, MY, ZK - 0.05); mesa3d.add(harBowls);
+  // 14/12: esta harina estaba a la misma altura que la mesa y titilaba como una neblina gris a la izquierda; ahora va apenas arriba y más suave
+  const harBowls = harina(0.34, 0.28, 9, 0.3); harBowls.position.set(0.5, MY + 0.004, ZK - 0.05); mesa3d.add(harBowls);
 
-  // --- bandeja de metal vacía arriba a la derecha (no se toca) ---
-  const vacia = bandeja(0.46, 0.26, M({ map: texMetal([150, 146, 138], 7), color: '#cfcac2', metalness: 0.15, roughness: 0.8 }), 0.055);
-  vacia.position.set(-0.5, MY, ZK + 0.3); vacia.rotation.y = 0.05; mesa3d.add(vacia);
-  const sV = sombra(0.58, 0.4, 0.8); sV.position.set(-0.5, MY, ZK + 0.3); mesa3d.add(sV);
+  // 14/12: sacamos la bandeja vacía de atrás; queda una sola bandeja, a la derecha
 
   // --- placa oscura con las empanadas armadas, a la derecha; muestra las que hay en la bandeja ---
   const placa = bandeja(0.4, 0.44, M({ map: texMetal([58, 54, 50], 13), color: '#bcb2a6', roughness: 0.85 }), 0.022);
-  placa.position.set(-0.55, MY, ZK - 0.13); placa.rotation.y = PLACA_GIRO; mesa3d.add(placa);
-  const sP = sombra(0.52, 0.56, 0.8); sP.position.set(-0.55, MY, ZK - 0.12); sP.rotation.z = PLACA_GIRO; mesa3d.add(sP);
-  const harPlaca = harina(0.26, 0.2, 21, 0.5); harPlaca.position.set(-0.3, MY, ZK - 0.25); mesa3d.add(harPlaca);
+  placa.position.set(-0.56, MY, ZK + 0.04); placa.rotation.y = PLACA_GIRO; mesa3d.add(placa);
+  const sP = sombra(0.52, 0.56, 0.8); sP.position.set(-0.56, MY + 0.002, ZK + 0.05); sP.rotation.z = PLACA_GIRO; mesa3d.add(sP);
+  const harPlaca = harina(0.26, 0.2, 21, 0.35); harPlaca.position.set(-0.3, MY + 0.004, ZK - 0.25); mesa3d.add(harPlaca);
   const items = new THREE.Group(); items.position.y = 0.009; placa.add(items);
   const lugaresE = [[0.09, 0.14], [-0.09, 0.14], [0.09, 0.0], [-0.09, 0.0], [0.09, -0.14], [-0.09, -0.14]];
   function terminadas(sabor, n) {

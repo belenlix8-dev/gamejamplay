@@ -1372,15 +1372,16 @@ px.renderer.setAnimationLoop(() => {
 // (antes se veía la escena de afuera hasta que el celular abría el juego) y se deja de dibujar la escena para no frenar al celular
 function irAlLocal() {
   const c = document.createElement('div');
-  c.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#0a0807;color:#e8d4b0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:VT323,monospace;letter-spacing:.14em;opacity:0;transition:opacity .25s';
-  c.innerHTML = '<div style="font-size:9vh;text-transform:uppercase">Cargando…</div><div style="margin-top:2vh;width:42%;height:3.6vh;border:2px solid #b39a70;padding:.4vh"><i style="display:block;height:100%;width:3%;background:#d9a53a"></i></div>';
+  // 14/12: en vez del "Cargando…" grande sobre negro, ya se ve la escena del repulgue (la misma foto que abre el juego), con el cartel chico arriba
+  c.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#0a0807 url(./ui/carga_poster.jpg) center / cover no-repeat;image-rendering:pixelated;color:#efe4cc;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:9vh;font-family:VT323,monospace;letter-spacing:.14em;opacity:0;transition:opacity .25s';
+  c.innerHTML = '<div style="position:absolute;inset:0;background:linear-gradient(rgba(6,4,3,.72),rgba(6,4,3,.35) 38%,rgba(6,4,3,0) 55%)"></div><div style="position:relative;font-size:6.5vh;text-transform:uppercase;text-shadow:0 .07em 0 #120a06">Cargando…</div><div style="position:relative;margin-top:2.6vh;width:42%;height:4.4vh;border:2px solid #b39a70;padding:.5vh;background:#120a06"><i style="display:block;height:100%;width:3%;background:#d9a53a"></i></div>';
   document.body.appendChild(c);
   requestAnimationFrame(() => { c.style.opacity = 1; });
   setTimeout(() => { try { px.renderer.setAnimationLoop(null); } catch (e) {} location.href = './local.html'; }, 300);
 }
 // mientras estás en el menú, el celular ya va bajando lo primero que usa el juego (así Continuar abre más rápido)
 setTimeout(() => {
-  ['./local.html', './src/juego.js', './src/carga.js', './src/carga_escena.js', './src/repulgue3d.js', './src/empanada_tripo.js', './src/guante_lobo.js',
+  ['./local.html', './ui/carga_poster.jpg', './src/juego.js', './src/carga.js', './src/carga_escena.js', './src/repulgue3d.js', './src/empanada_tripo.js', './src/guante_lobo.js',
    './models/props/empanada_repulgue.glb.js', './models/props/guante_lobo.glb.js'].forEach((href) => {
     const l = document.createElement('link'); l.rel = 'prefetch'; l.href = href; document.head.appendChild(l);
   });
