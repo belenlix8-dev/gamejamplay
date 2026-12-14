@@ -144,7 +144,7 @@ export function mano(lado) {   // lado: -1 izquierda, 1 derecha; los dedos apunt
 }
 
 // 14/12: luz como la referencia (false = como estaba). Los números se pueden probar con globalThis.LUZREP = 'hemi,foco,fondo'.
-const LUZ_REF = (() => { const [hemi, foco, fondo, suave] = String(globalThis.LUZREP || '0.24,12,0.5,4').split(',').map(Number); return { hemi, foco, fondo, suave }; })();
+const LUZ_REF = (() => { const [hemi, foco, fondo, suave] = String(globalThis.LUZREP || '0.18,16,0.6,3').split(',').map(Number); return { hemi, foco, fondo, suave }; })();
 // sombras de verdad: todo lo que no es un plano pintado (harina, sombras horneadas) proyecta y recibe; se llama antes de cada cuadro
 export function sombrasRepulgue(E, renderer) {
   if (!LUZ_REF) return;
@@ -164,7 +164,7 @@ export function crearEscenaRepulgue({ madera = null, azulejos = null } = {}) {
   const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.05, 10);
   if (LUZ_REF) {   // 14/12: como su referencia: penumbra cálida, un foco que cae sobre la tabla y sombras de verdad bajo manos y empanada
     scene.add(new THREE.HemisphereLight('#f0c890', '#140c07', LUZ_REF.hemi));
-    const foco = new THREE.SpotLight('#ffc888', LUZ_REF.foco, 3.5, 0.5, 1, 1.3);
+    const foco = new THREE.SpotLight('#ffb874', LUZ_REF.foco, 3.5, 0.55, 1, 1.3);
     foco.position.set(0.04, 1.6, 0.14); foco.target.position.set(0, 0, 0.02);   // casi encima de la tabla: las sombras caen derecho abajo
     foco.castShadow = true; foco.shadow.mapSize.set(512, 512); foco.shadow.bias = -0.0006; foco.shadow.normalBias = 0.006; foco.shadow.radius = 5;
     foco.shadow.camera.near = 0.6; foco.shadow.camera.far = 2.4;
@@ -178,11 +178,11 @@ export function crearEscenaRepulgue({ madera = null, azulejos = null } = {}) {
   }
 
   // mesada de madera oscura y la tabla gastada, con harina espolvoreada
-  const mesada = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.1, 1.8), M({ color: '#3a281c', map: texDe(madera, 3, 1.7) }));
+  const mesada = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.1, 1.8), M({ color: LUZ_REF ? (globalThis.CMESA || '#7a5638') : '#3a281c', map: texDe(madera, 3, 1.7) })   /* 14/12 b: madera más cálida, como la referencia */);
   mesada.position.set(0, -0.05, 0); scene.add(mesada);
   // la tabla, chica como una tabla de cocina, bien en el medio
   const tw = ESC_EMP < 1 ? 0.42 : 0.96, td = ESC_EMP < 1 ? 0.3 : 0.66;
-  const tabla = new THREE.Mesh(new THREE.BoxGeometry(tw, 0.05, td), M({ color: '#8a6848', map: texDe(madera, tw * 1.45, td * 1.5) }));
+  const tabla = new THREE.Mesh(new THREE.BoxGeometry(tw, 0.05, td), M({ color: LUZ_REF ? (globalThis.CTABLA || '#b08a60') : '#8a6848', map: texDe(madera, tw * 1.45, td * 1.5) }));
   tabla.position.set(0, 0.035, 0.0); scene.add(tabla);
   const harina = new THREE.Mesh(new THREE.PlaneGeometry(tw * 0.94, td * 0.92), new THREE.MeshBasicMaterial({
     transparent: true, depthWrite: false,
@@ -195,7 +195,7 @@ export function crearEscenaRepulgue({ madera = null, azulejos = null } = {}) {
   harina.rotation.x = -Math.PI / 2; harina.position.set(0, TABLA_Y + 0.001, 0); scene.add(harina);
 
   // atrás, la pared de azulejos con dos cucharones y la espumadera colgados (como en la cocina)
-  const pared = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.4), M({ color: LUZ_REF ? '#a89270' : '#bfa984', map: texDe(azulejos, 5, 2.2) }));
+  const pared = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.4), M({ color: LUZ_REF ? '#8a7658' : '#bfa984', map: texDe(azulejos, 5, 2.2) }));
   pared.position.set(0, 0.7, -0.52); scene.add(pared);
   const zocalo = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.06, 0.04), M({ color: '#2e2018' })); zocalo.position.set(0, 0.03, -0.5); scene.add(zocalo);
   const hierro = M({ color: '#2b2522' });
