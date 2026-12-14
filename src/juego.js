@@ -10,6 +10,7 @@ import { prop } from './props.js';
 import * as PSX from './texturas_psx.js';
 import { crearEditor } from './editor.js';
 import { noche2, noche3, noche4, noche5 } from './noches.js';
+import { armarMostrador, crearControl } from './mostrador_bolsas.js';
 // qué noche se juega (local.html?noche=2) y lo que quedó de la anterior (se guarda al cerrar bien cada turno)
 const NOCHE = Math.max(1, Math.min(5, +new URLSearchParams(location.search).get('noche') || 1));
 let PREVIA = null; try { PREVIA = JSON.parse(localStorage.getItem('repulgue_tras_n' + (NOCHE - 1)) || 'null'); } catch (e) {}
@@ -266,6 +267,9 @@ const lista = textTexture(80, 40, (g) => {
 // (los precios ahora están en el pizarrón del salón)
 // PRUEBA (rama prueba-mostrador): mostrador nuevo como la imagen de referencia. Con false vuelve el mostrador de siempre.
 const MOSTRADOR_NUEVO = true;
+// rama prueba-mostrador-bolsas: cartelitos por sabor, bolsas en el estante de abajo y entrega en el centro (?bolsas=0 vuelve a la bandeja)
+const BOLSAS_MOSTRADOR = (() => { try { return new URLSearchParams(location.search).get('bolsas') !== '0'; } catch (e) { return true; } })();
+let mostradorB = null, ctrlB = null;
 const Y_TAPA = 1.12;                          // altura de la tapa de madera nueva (antes 1,09)
 // Disposición (rama prueba-cocina): 'referencia' = caja a la izquierda, entrega al medio y vitrina a la derecha, como la imagen de Belen.
 // Para que la tarjeta del pedido no tape la vitrina, en la ventanilla la tarjeta sube (clase .arriba). Las otras dos quedan para comparar:
@@ -331,6 +335,7 @@ const plato = new THREE.Group(); plato.position.set(0.95, 1.44, 0.5); scene.add(
 const bandejaM = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.03, 0.45), M({ color: '#8a3a2a' })); if (!UI12) plato.add(bandejaM);
 const platoItems = new THREE.Group(); plato.add(platoItems);
 function drawPlato() {
+  if (mostradorB) { platoItems.clear(); mostradorB.llenar(S.bandeja); return; }   // la bolsa activa muestra el pedido
   platoItems.clear(); let i = 0;
   for (const [k, n] of Object.entries(S.bandeja)) for (let j = 0; j < n; j++, i++) {
     let o;
@@ -344,7 +349,7 @@ function drawPlato() {
 const vuelos = [];
 function volar(desde, sabor) {
   const e = empanada(sabor); e.position.copy(desde); scene.add(e);
-  vuelos.push({ e, a: desde.clone(), b: plato.position.clone().add(v3(-0.3 + Math.random() * 0.6, 0.05, 0)), t: 0 });
+  vuelos.push({ e, a: desde.clone(), b: mostradorB ? mostradorB.destino() : plato.position.clone().add(v3(-0.3 + Math.random() * 0.6, 0.05, 0)), t: 0 });
 }
 // caja registradora y timbre
 const _hijos1 = scene.children.length;
@@ -407,6 +412,11 @@ if (MOSTRADOR_NUEVO) {
   vLight.position.set(VIT.x, Y_TAPA + 0.5, VIT.z + 0.2);
   etiquetasVit.forEach((m, i) => { m.scale.set(0.6, 0.85, 1); m.position.set(Object.values(SAB_X)[i], Y_TAPA + 0.045, VIT.z + (RECON2 ? 0.285 : 0.3)); m.rotation.set(0, 0, 0); });
   plato.position.set(DISPO === 'espejo' ? 0.6 : DISPO === 'centrado' ? -1.05 : -0.4, Y_TAPA + 0.015, 0.75);   // zona de entrega despejada, frente a la ventanilla   // zona de entrega: entre la caja y la vitrina, frente a la ventanilla
+  if (BOLSAS_MOSTRADOR) {   // el centro queda libre: la bandeja roja no se ve, el pedido va a una bolsa del estante de abajo
+    mostradorB = armarMostrador({ scene, M, psx, PSX, Y_TAPA, VIT, SAB_X, centro: { x: plato.position.x, z: plato.position.z } });
+    plato.visible = false;
+    etiquetasVit.splice(0).forEach((m) => { m.visible = false; }); etiquetasVit.push(...mostradorB.etiquetas);   // los cartelitos nuevos (la noche 5 los apaga igual)
+  }
 }
 // luces de adentro
 const inLight = new THREE.PointLight('#ffd0a0', 0.7, 8, 1.6); inLight.position.set(0, 3.4, 2.5); scene.add(inLight);
@@ -738,19 +748,25 @@ px.renderer.domElement.addEventListener('pointerdown', (e) => {
   const h = pickVitrina(e);
   if (UI10 && !h && cliente && cliente.estado === 'ventana' && cliente.preguntado && $('talk').style.display !== 'block') { const r = px.renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); if (ray.intersectObject(cliente.inst.group, true).length) return CLI1 ? hablarCliente() : mostrarTicket(); }   /* tocar al cliente: repite el pedido (o charla) */
   if (h && apagon && !vela) return openVitrinaOscura();   // noche 5: a oscuras, por el repulgue
+  if (ctrlB) {   // mostrador con bolsas: tocar o arrastrar la empanada a una bolsa, y la bolsa al centro
+    let pick = null; if (h) { let o = h.object; while (o.parent !== vitrinaGroup) o = o.parent; pick = { obj: o, sabor: o.userData.sabor }; }
+    if (ctrlB.down(e, pick)) { px.renderer.domElement.setPointerCapture?.(e.pointerId); return; }
+  }
   if (!h) { const r = px.renderer.domElement.getBoundingClientRect(); if ((e.clientY - r.top) / r.height > 0.62) toast(Object.values(S.vitrina).some(Boolean) ? 'Tocá una empanada' : 'La vitrina está vacía: andá a la cocina'); return; }
   let obj = h.object; while (obj.parent !== vitrinaGroup) obj = obj.parent;
   agarrada = { obj, sabor: obj.userData.sabor, x0: e.clientX, y0: e.clientY };
   px.renderer.domElement.setPointerCapture?.(e.pointerId);
 });
 px.renderer.domElement.addEventListener('pointermove', (e) => {
+  if (ctrlB && ctrlB.move(e)) return;
   if (!agarrada) return;
   const r = px.renderer.domElement.getBoundingClientRect();
   ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
   const p = new THREE.Vector3(); ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.5), p);
   if (p) agarrada.obj.position.copy(p);
 });
-px.renderer.domElement.addEventListener('pointerup', () => {
+px.renderer.domElement.addEventListener('pointerup', (e) => {
+  if (ctrlB && ctrlB.up(e)) return;
   if (!agarrada) return;
   const { obj, sabor } = agarrada; agarrada = null;
   const desde = obj.getWorldPosition(new THREE.Vector3());
@@ -1321,12 +1337,23 @@ $('deliver').onclick = () => {
   if (cliente.trato) cobro = 0;   // noche 3: el pedido de Zahir se pagó con la foto
   cliente.cobro = cobro; cliente.estado = 'paga';
   const c = $('cash'); c.textContent = cliente.trato ? 'Pagado con la foto — tocá para seguir' : `${fmt(cobro)} — tocá para cobrar`; c.style.display = 'block';
+  mostradorB?.aCentro();   // la bolsa cerrada queda en el centro hasta cobrar
   emit('entregar');
 };
 $('cash').onclick = () => {
+  mostradorB?.reponer();   // la bolsa entregada se va con el cliente
   $('cash').style.display = 'none'; S.hoy += cliente.cobro; S.ventas += cliente.cobro; updateMoney(); toast(`+${fmt(cliente.cobro)} a la caja`);
   emit('cobrar'); irse(true);
 };
+if (mostradorB) ctrlB = crearControl({
+  mostrador: mostradorB, camera, canvas: px.renderer.domElement,
+  rayDe: (e) => { const r = px.renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); return ray; },
+  agregar: (obj, sabor) => { const desde = obj.getWorldPosition(new THREE.Vector3()); S.vitrina[sabor]--; drawVitrina(); volar(desde, sabor); addTray(sabor); toast(`+1 ${SABORES[sabor].n} a la bolsa`); },
+  redibujar: () => drawVitrina(),
+  entregar: () => $('deliver').onclick(),
+  hayItems: () => Object.values(S.bandeja).some((n) => n > 0),
+  toast, nombre: (k) => (SABORES[k] ? SABORES[k].n : nombre(k)),
+});
 // ---------- ambiente: zumbido de heladera y de tubo, hecho por código (nada de música) ----------
 let ambiente = null;
 function arrancarAmbiente() {
@@ -1853,7 +1880,7 @@ async function tutorial() {
     await jefe('Volvé a la ventanilla con la flecha › de la derecha.', { vista: null, hl: 'toKitchen', until: 'view:ventana', pista: 'Tocá la flecha ›.' });
   } else
   await jefe('Ahora date vuelta a la ventanilla.', { vista: null, hl: 'toWindow', until: 'view:ventana', pista: 'Tocá la flecha ‹ de la izquierda.' });
-  await jefe('Poné las dos de cebolla en la bandeja del mostrador y tocá "Entregar".', { vista: null, hl: 'vitrina', until: 'entregar', pista: 'Tocá dos veces las empanadas de cebolla de la vitrina y después "Entregar" arriba a la izquierda.' });
+  await jefe(mostradorB ? 'Poné las dos de cebolla en una bolsa de abajo y llevala al centro del mostrador.' : 'Poné las dos de cebolla en la bandeja del mostrador y tocá "Entregar".', { vista: null, hl: 'vitrina', until: 'entregar', pista: mostradorB ? 'Tocá una de cebolla y después una bolsa de abajo (o arrastrala). Repetí y llevá la bolsa al centro.' : 'Tocá dos veces las empanadas de cebolla de la vitrina y después "Entregar" arriba a la izquierda.' });
   await jefe('Ahora cobrale: tocá la plata y va a la caja.', { vista: null, until: 'cobrar', pista: 'Tocá el botón verde con la plata.' });
   await jefe('¡Muy bien! Al final de la noche se paga el alquiler del local y tu pieza del hotel con lo que hiciste. Si no te alcanza… repetís la noche.', { vista: 'jefe' });
   await jefe('Entre cliente y cliente vas a tener un rato: aprovechá para hornear y limpiar las manchas del piso (tocalas). En la compu del costado izquierdo pedís mercadería. Te dejo solo. Suerte.', { vista: 'jefe' });
@@ -1923,6 +1950,7 @@ px.renderer.setAnimationLoop(() => {
   valija.visible = !!esZahir();   // prueba fachada-tripo: la valija acompaña a Zahir
   for (let i = vuelos.length - 1; i >= 0; i--) { const f = vuelos[i]; f.t += dt * 2.4; const k = Math.min(1, f.t); f.e.position.lerpVectors(f.a, f.b, k); f.e.position.y += Math.sin(k * Math.PI) * 0.35; if (k >= 1) { scene.remove(f.e); vuelos.splice(i, 1); } }
   if (highlight === 'vitrina') vEdges.material.color.setHSL(0.12, 0.9, 0.55 + Math.sin(t * 6) * 0.2);
+  if (mostradorB) { mostradorB.update(dt); ctrlB?.update(); }
   // puntos tocables pegados a los objetos
   for (const [id, h] of Object.entries(HOTS)) {
     if (hotEls[id].style.display === 'none') continue;
