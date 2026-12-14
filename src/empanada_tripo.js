@@ -5,6 +5,7 @@
 // El borde sin repulgue sale de la misma malla: el repulgue se vuelve un cordón liso (sin los bultos de cada pliegue)
 // y cada tramo pasa de liso a repulgado de golpe, cuando las manos lo pellizcan. Así la empanada es una sola y no cambia de forma.
 import * as THREE from 'three';
+import { cargaIni, cargaFin } from './carga.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ps1Material } from './ps1.js';
 
@@ -15,6 +16,7 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 let cargando = null, geoBase = null, texBase = null;
 export function cargarEmpanada() {
   if (!cargando) {
+    cargaIni();   // rama prueba-carga-rapida: cuenta en la barra, así la carga no termina antes de que llegue
     cargando = import('../models/props/empanada_repulgue.glb.js').then(({ default: b64 }) => new Promise((ok, no) => {
       const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
       new GLTFLoader().parse(bin.buffer, '', (gltf) => {
@@ -23,6 +25,7 @@ export function cargarEmpanada() {
         ok();
       }, no);
     }));
+    cargando.then(cargaFin, cargaFin);
   }
   return cargando;
 }

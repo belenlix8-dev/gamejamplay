@@ -222,11 +222,16 @@ export function mostrarCarga(el, { texturas = {}, barra = null } = {}) {
   // el guante y la empanada ya vienen pedidos desde que cargó el juego: hasta que estén los dos no se ve ni la empanada ni las manos
   // (así no aparece una empanada y después cambia por otra). Si alguno falla, quedan las manos o la empanada de código.
   E.emp.visible = false; E.manos.forEach((m) => { m.visible = false; });
-  Promise.allSettled([GUANTE_LOBO ? cargarGuante() : 0, EMPANADA_TRIPO ? cargarEmpanada() : 0]).then(() => {
+  // rama prueba-carga-rapida: si en 8 s todavía no llegaron, se muestran las de código (nunca queda la tabla vacía)
+  let puestos = false;
+  const poner = () => {
+    if (puestos) return; puestos = true;
     if (GUANTE_LOBO && guanteListo()) ponerGuantes(E);
     if (EMPANADA_TRIPO && empanadaLista()) ponerEmpanadaTripo(E);
     E.emp.visible = true; E.manos.forEach((m) => { m.visible = true; });
-  });
+  };
+  Promise.allSettled([GUANTE_LOBO ? cargarGuante() : 0, EMPANADA_TRIPO ? cargarEmpanada() : 0]).then(poner);
+  setTimeout(poner, 8000);
   const aviso = el.parentElement?.querySelector('.t3');
   let objetivo = 0, vivo = true, ultimo = performance.now(), avisar = null;
   const paso = (ahora) => {

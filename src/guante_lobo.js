@@ -6,6 +6,7 @@
 // manoLobo(lado) devuelve lo mismo que mano(lado) de repulgue3d.js (userData.dedos, pulgar, pArt, lado),
 // así animarManos y la carga la mueven igual. lado: -1 izquierda (espejada), 1 derecha.
 import * as THREE from 'three';
+import { cargaIni, cargaFin } from './carga.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ps1Material } from './ps1.js';
 
@@ -27,6 +28,7 @@ let geoBase = null, texBase = null, cargando = null;
 // carga la malla una sola vez (es chica: ~58 KB con la textura)
 export function cargarGuante() {
   if (!cargando) {
+    cargaIni();   // rama prueba-carga-rapida: cuenta en la barra, así la carga no termina antes de que llegue
     cargando = import('../models/props/guante_lobo.glb.js').then(({ default: b64 }) => new Promise((ok, no) => {
       const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
       new GLTFLoader().parse(bin.buffer, '', (gltf) => {
@@ -35,6 +37,7 @@ export function cargarGuante() {
         ok();
       }, no);
     }));
+    cargando.then(cargaFin, cargaFin);
   }
   return cargando;
 }

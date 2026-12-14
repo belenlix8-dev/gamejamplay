@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Repulgue — Noche 1</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/vt323@5/index.css">
 <style>
   /* ===== REPULGUE — interfaz unificada (referencia: mostrador con Ernesto) =====
      Un solo lenguaje: cajas de madera muy oscura con borde crema gastado (doble filete), letra pixelada VT323,
@@ -145,6 +144,14 @@
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
 </script>
+<!-- rama prueba-carga-rapida: lo de la pantalla de carga se pide primero (antes que el resto del juego) -->
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js">
+<link rel="modulepreload" href="./src/carga_escena.js">
+<link rel="modulepreload" href="./src/empanada_tripo.js">
+<link rel="modulepreload" href="./src/guante_lobo.js">
+<link rel="modulepreload" href="./models/props/empanada_repulgue.glb.js">
+<link rel="modulepreload" href="./models/props/guante_lobo.glb.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js">
 </head>
 <body>
 <style>

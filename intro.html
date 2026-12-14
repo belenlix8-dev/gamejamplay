@@ -1144,7 +1144,7 @@ function accion(a) {
   bip(660, 0.08);
   if (a === 'nueva') { enMenu = false; cerrarSub(); bajarMusica(); $('menu').style.transition = 'opacity 1.2s'; $('menu').style.opacity = 0; setTimeout(() => { $('menu').style.display = 'none'; $('dialog').style.display = ''; $('skip').style.display = ''; go(0); }, 1200); }
   else if (a === 'salir') { bajarMusica(800); $('negroFin').style.display = 'flex'; }
-  else if (a === 'turno') { bajarMusica(800); $('menu').style.transition = 'opacity .8s'; $('menu').style.opacity = 0; setTimeout(() => { location.href = './local.html'; }, 850); }
+  else if (a === 'turno') { bajarMusica(500); irAlLocal(); }
   else if (a === 'opc') {
     $('sub').innerHTML = `<h2>OPCIONES</h2><div class="rueda">
       <div class="fila">Volumen de música <input id="volM" type="range" min="0" max="1" step="0.1" value="${CFG.musica}"></div>
@@ -1366,6 +1366,24 @@ px.renderer.setAnimationLoop(() => {
   editor?.tick();
   px.render(scene, camera);
 });
+
+// rama prueba-carga-rapida: al tocar Continuar se tapa todo enseguida con la misma pantalla oscura de la carga
+// (antes se veía la escena de afuera hasta que el celular abría el juego) y se deja de dibujar la escena para no frenar al celular
+function irAlLocal() {
+  const c = document.createElement('div');
+  c.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#0a0807;color:#e8d4b0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:VT323,monospace;letter-spacing:.14em;opacity:0;transition:opacity .25s';
+  c.innerHTML = '<div style="font-size:9vh;text-transform:uppercase">Cargando…</div><div style="margin-top:2vh;width:42%;height:3.6vh;border:2px solid #b39a70;padding:.4vh"><i style="display:block;height:100%;width:3%;background:#d9a53a"></i></div>';
+  document.body.appendChild(c);
+  requestAnimationFrame(() => { c.style.opacity = 1; });
+  setTimeout(() => { try { px.renderer.setAnimationLoop(null); } catch (e) {} location.href = './local.html'; }, 300);
+}
+// mientras estás en el menú, el celular ya va bajando lo primero que usa el juego (así Continuar abre más rápido)
+setTimeout(() => {
+  ['./local.html', './src/juego.js', './src/carga.js', './src/carga_escena.js', './src/repulgue3d.js', './src/empanada_tripo.js', './src/guante_lobo.js',
+   './models/props/empanada_repulgue.glb.js', './models/props/guante_lobo.glb.js'].forEach((href) => {
+    const l = document.createElement('link'); l.rel = 'prefetch'; l.href = href; document.head.appendChild(l);
+  });
+}, 4000);
 </script>
 </body>
 </html>
