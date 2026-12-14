@@ -10,6 +10,9 @@ import { prop } from './props.js';
 import * as PSX from './texturas_psx.js';
 import { crearEditor } from './editor.js';
 import { noche2, noche3, noche4, noche5 } from './noches.js';
+import { abrirCompu90 } from './compu_tienda.js';
+// compu de los 90 con la tienda nueva (rama prueba-compu-tienda); ?compu=0 vuelve a la compu de antes
+const COMPU_90 = new URLSearchParams(location.search).get('compu') !== '0';
 // qué noche se juega (local.html?noche=2) y lo que quedó de la anterior (se guarda al cerrar bien cada turno)
 const NOCHE = Math.max(1, Math.min(5, +new URLSearchParams(location.search).get('noche') || 1));
 let PREVIA = null; try { PREVIA = JSON.parse(localStorage.getItem('repulgue_tras_n' + (NOCHE - 1)) || 'null'); } catch (e) {}
@@ -762,7 +765,7 @@ let panelOpen = null;
 function openPanel(title, html, name) {
   panelOpen = name; $('ptitle').textContent = title; $('pbody').innerHTML = html; $('panel').style.display = 'flex'; refreshHot(); emit('open:' + name);
 }
-function closePanel() { const was = panelOpen; panelOpen = null; $('panel').style.display = 'none'; refreshHot(); emit('close:' + was); }
+function closePanel() { const was = panelOpen; panelOpen = null; $('panel').style.display = 'none'; $('panel').classList.remove('compu90'); refreshHot(); emit('close:' + was); }
 $('pclose').onclick = closePanel;
 
 function openVitrina() {
@@ -1162,11 +1165,19 @@ function limpiar(e) {
 }
 // --- compu: pedir mercadería ---
 const TIENDA = [
-  { n: '2 paquetes de tapas (x12)', p: 1800, f: () => (S.paqTapas += 2) },
-  ...Object.entries(SABORES).map(([k, s]) => ({ n: `2 bolsitas de ${s.n.toLowerCase()}`, p: 2400, f: () => (S.bolsas[k] += 2) })),
-  ...Object.entries(BEBIDAS).map(([k, b]) => ({ n: `${b.n} x6`, p: k === 'cerveza' ? 6000 : 4000, f: () => (S.bebidas[k] += 6) })),
+  { n: '2 paquetes de tapas (x12)', p: 1800, f: () => (S.paqTapas += 2), tipo: 'tapas' },
+  ...Object.entries(SABORES).map(([k, s]) => ({ n: `2 bolsitas de ${s.n.toLowerCase()}`, p: 2400, f: () => (S.bolsas[k] += 2), tipo: 'relleno', c: s.c })),
+  ...Object.entries(BEBIDAS).map(([k, b]) => ({ n: `${b.n} x6`, p: k === 'cerveza' ? 6000 : 4000, f: () => (S.bebidas[k] += 6), tipo: k === 'cerveza' ? 'lata' : 'botella', c: b.c })),
 ];
 function openCompu() {
+  if (COMPU_90) {
+    openPanel('Compu', '', 'compu');
+    // mismas reglas que antes: se paga primero con la caja del día y lo que falta con los ahorros; la mercadería llega al instante
+    abrirCompu90({ panel: $('panel'), cuerpo: $('pbody'), TIENDA, S, fmt, toast, hora: () => $('clock').textContent,
+      pagar: (total) => { if (S.hoy + S.ahorros < total) return false; const deHoy = Math.min(S.hoy, total); S.hoy -= deHoy; S.ahorros -= total - deHoy; S.compras += total; updateMoney(); return true; },
+      entregar: (t, n) => { for (let k = 0; k < n; k++) t.f(); drawLatas(); } });
+    return;
+  }
   const cards = TIENDA.map((t, i) => `<div class="card" data-i="${i}">${t.n}<br><span class="n">${fmt(t.p)}</span></div>`).join('');
   openPanel('Compu — Distribuidora "El Repulgue"', `<p class="tip">Ahorros: ${fmt(S.ahorros)} · Caja de hoy: ${fmt(S.hoy)}. Se paga primero con la caja del día.</p><div class="grid">${cards}</div>`, 'compu');
   $('pbody').querySelectorAll('.card').forEach((c) => c.onclick = () => {
