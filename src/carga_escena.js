@@ -8,7 +8,7 @@ import { createRenderer } from './ps1.js';
 import { ps1Material } from './ps1.js';
 import { cargarGuante, guanteListo, manoLobo } from './guante_lobo.js';
 import { cargarEmpanada, empanadaLista, crearEmpanadaTripo } from './empanada_tripo.js';
-import { crearEscenaRepulgue, ponerMesa, ponerManos, armarPliegues, ponerPliegues, animarPliegues, animarManos } from './repulgue3d.js';
+import { crearEscenaRepulgue, ponerMesa, ponerManos, armarPliegues, ponerPliegues, animarPliegues, animarManos, sombrasRepulgue } from './repulgue3d.js';
 
 const N = 10;
 // Rama prueba-repulgue-acostada: la empanada acostada sobre la tabla (el lado recto hacia vos, el borde curvo del otro lado),
@@ -279,7 +279,7 @@ export function mostrarCarga(el, { texturas = {}, barra = null } = {}) {
     encuadrarCarga(E, R.resize());
     const n = pasoCarga(E, objetivo, ahora / 1000, dt);
     if (barra) barra.style.width = Math.max(3, Math.round(E.prog * 100)) + '%';
-    R.renderer.render(E.scene, E.camera);
+    sombrasRepulgue(E, R.renderer); R.renderer.render(E.scene, E.camera);
     if (E.fin >= 0 && aviso && !aviso.dataset.listo) { aviso.dataset.listo = 1; aviso.textContent = '¡Listo!'; }
     if (avisar && E.fin >= FIN_CARGA) { const a = avisar; avisar = null; a(); }
     requestAnimationFrame(paso);

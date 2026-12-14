@@ -114,6 +114,7 @@ if (UI10) { const st = document.createElement('style'); st.textContent = `
   #barraAbajo .bandeja { min-width: 6.5em; } #barraAbajo .bandeja .dots { display: flex; gap: .15em; margin-bottom: .15em; } #barraAbajo .bandeja .dots i { width: .8em; height: .6em; border-radius: 50% 50% 40% 40%; display: block; }
   #cocBars { position: absolute; top: 4%; left: 50%; transform: translateX(-50%); display: none; gap: 1.2em; z-index: 4; pointer-events: none; }
   #cocBars .cb { width: 7em; height: .55em; background: rgba(20,12,8,.8); border: 1px solid rgba(179,154,112,.6); border-radius: 3px; overflow: hidden; } #cocBars .cb i { display: block; height: 100%; width: 0; }`; document.head.appendChild(st); }
+const LUZ_REF = true;   // 14/12: en la mesada, penumbra cálida con un foco sobre la tabla y sombras, como su boceto (false = como estaba)
 const MESADA_BOCETO = true;   // mesada acomodada como el boceto, misma cámara (false = como estaba)
 const VIS9F = true;   // tanda 6: luz de la lámpara más baja, piso más oscuro, mesada vacía salvo en la vista de trabajo (false = tanda 5)
 const VIS9E = true;   // tanda 5: mesada 5 cm más baja (MY), lámpara 12 cm más baja, heladera 7 % más ancha. false = tanda 4
@@ -138,7 +139,7 @@ const LAMP_NUEVA = true;
 // Mesada y repisa nuevas (rama prueba-horno-meshy-8): GLB de 780 y 790 triángulos en lugar de la mesa y el estante armados en Three.js. Con false vuelven los anteriores.
 const MESA_NUEVA = true, REPISA_NUEVA = true;
 const HELX = RECON2 ? -1.66 : -1.8;   // x de la heladera (antes estaba escrito a mano en cada lugar)
-px.setExposure(RECON2 ? 1.6 : 1.7); px.setGrade({ sepia: RETOQUE3 ? 0 : RECON2 ? 0.06 : 0.24, niveles: 24 });   // RECON2: menos sepia (la escena se veía amarilla)   // estilo PS1: poca resolución y pocos colores; sepia más suave para que vuelvan el bordó, el crema y el verde de la referencia
+const EXP_BASE = RECON2 ? 1.6 : 1.7; px.setExposure(EXP_BASE); px.setGrade({ sepia: RETOQUE3 ? 0 : RECON2 ? 0.06 : 0.24, niveles: 24 });   // RECON2: menos sepia (la escena se veía amarilla)   // estilo PS1: poca resolución y pocos colores; sepia más suave para que vuelvan el bordó, el crema y el verde de la referencia
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#0a0e1a');
 scene.fog = new THREE.Fog('#0b1422', 8, 34);   // la calle en penumbra azulada (el local queda cálido adentro)   // el barrio queda en penumbra: lo importante es el cliente
@@ -695,7 +696,7 @@ let view = 'afuera';
 const camPos = VIEWS.afuera.pos.clone();
 const dirDe = (V) => { const d = V.look.clone().sub(V.pos); return { yaw: Math.atan2(d.x, d.z), pitch: Math.atan2(d.y, Math.hypot(d.x, d.z)) }; };
 let camYaw = dirDe(VIEWS.afuera).yaw, camPitch = dirDe(VIEWS.afuera).pitch;
-function goView(v) { view = v; if (UI13 && typeof sergio !== 'undefined') sergio.group.visible = (v !== 'lateral'); if (VIS9F) { mesa3d.visible = (v === 'mesadaV'); placa3d.visible = UI12 ? false : (v === 'mesadaV'); } $('ticket').classList.toggle('mini', v !== 'ventana'); $('ticket').classList.toggle('arriba', v === 'ventana' && MOSTRADOR_NUEVO && DISPO === 'referencia');   /* la tarjeta sube: abajo a la derecha está la vitrina */ $('talk').classList.toggle('alto', v === 'cocina'); /* en la cocina el diálogo va arriba: abajo está el piso con las manchas */ if (v !== 'ventana' && !onNext && $('talk').style.display === 'block') cerrarTalk(); emit('view:' + v); refreshHot(); }
+function goView(v) { view = v; if (LUZ_REF && MESADA_BOCETO) { px.setExposure(v === 'mesadaV' ? 0.62 : EXP_BASE); px.setVignette(v === 'mesadaV' ? 1.5 : 0.55); } if (UI13 && typeof sergio !== 'undefined') sergio.group.visible = (v !== 'lateral'); if (VIS9F) { mesa3d.visible = (v === 'mesadaV'); placa3d.visible = UI12 ? false : (v === 'mesadaV'); } $('ticket').classList.toggle('mini', v !== 'ventana'); $('ticket').classList.toggle('arriba', v === 'ventana' && MOSTRADOR_NUEVO && DISPO === 'referencia');   /* la tarjeta sube: abajo a la derecha está la vitrina */ $('talk').classList.toggle('alto', v === 'cocina'); /* en la cocina el diálogo va arriba: abajo está el piso con las manchas */ if (v !== 'ventana' && !onNext && $('talk').style.display === 'block') cerrarTalk(); emit('view:' + v); refreshHot(); }
 
 // ================== interfaz ==================
 const $ = (id) => document.getElementById(id);
@@ -926,7 +927,7 @@ const tapaGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.012, 14), tapaMat = M({
 function drawPila() {
   pila.clear();
   const hit = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.3), hitMat); hit.userData.tipo = 'pila'; hit.position.y = 0.06; pila.add(hit);
-  for (let i = 0; i < Math.min(10, S.tapas); i++) { const t = new THREE.Mesh(tapaGeo, tapaMat); t.position.set((i % 2) * 0.006, 0.008 + i * 0.013, 0); t.userData.tipo = 'pila'; pila.add(t); }
+  for (let i = 0; i < Math.min(10, S.tapas); i++) { const t = new THREE.Mesh(tapaGeo, tapaMat); t.position.set((i % 2) * 0.006, 0.008 + i * 0.013, 0); t.userData.tipo = 'pila'; t.castShadow = LUZ_REF; pila.add(t); }
 }
 const bowls = {};
 Object.keys(SABORES).forEach((k, i) => {

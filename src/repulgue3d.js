@@ -143,15 +143,39 @@ export function mano(lado) {   // lado: -1 izquierda, 1 derecha; los dedos apunt
   return g;
 }
 
+// 14/12: luz como la referencia (false = como estaba). Los números se pueden probar con globalThis.LUZREP = 'hemi,foco,fondo'.
+const LUZ_REF = (() => { const [hemi, foco, fondo, suave] = String(globalThis.LUZREP || '0.24,12,0.5,4').split(',').map(Number); return { hemi, foco, fondo, suave }; })();
+// sombras de verdad: todo lo que no es un plano pintado (harina, sombras horneadas) proyecta y recibe; se llama antes de cada cuadro
+export function sombrasRepulgue(E, renderer) {
+  if (!LUZ_REF) return;
+  if (!renderer.shadowMap.enabled) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
+  E.scene.traverse((o) => {
+    if (!o.isMesh || o.userData.sombraLista) return;
+    o.userData.sombraLista = true;
+    const plano = o.material && (o.material.isMeshBasicMaterial || o.material.transparent);
+    o.castShadow = !plano; o.receiveShadow = !plano;
+  });
+}
 // ---------- la escena (se arma una sola vez) ----------
 export function crearEscenaRepulgue({ madera = null, azulejos = null } = {}) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#0f0a07');
   scene.fog = new THREE.Fog('#0f0a07', 1.6, 3.4);
   const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.05, 10);
-  scene.add(new THREE.HemisphereLight('#f6dcae', '#1c120b', 0.9));
-  const luz = new THREE.PointLight('#ffcf94', 3.2, 5, 1.6); luz.position.set(0.25, 1.15, 0.45); scene.add(luz);
-  const luzFondo = new THREE.PointLight('#ff9a50', 1.1, 3, 2); luzFondo.position.set(-0.8, 0.8, -0.9); scene.add(luzFondo);
+  if (LUZ_REF) {   // 14/12: como su referencia: penumbra cálida, un foco que cae sobre la tabla y sombras de verdad bajo manos y empanada
+    scene.add(new THREE.HemisphereLight('#f0c890', '#140c07', LUZ_REF.hemi));
+    const foco = new THREE.SpotLight('#ffc888', LUZ_REF.foco, 3.5, 0.5, 1, 1.3);
+    foco.position.set(0.04, 1.6, 0.14); foco.target.position.set(0, 0, 0.02);   // casi encima de la tabla: las sombras caen derecho abajo
+    foco.castShadow = true; foco.shadow.mapSize.set(512, 512); foco.shadow.bias = -0.0006; foco.shadow.normalBias = 0.006; foco.shadow.radius = 5;
+    foco.shadow.camera.near = 0.6; foco.shadow.camera.far = 2.4;
+    scene.add(foco, foco.target);
+    const suave = new THREE.PointLight('#ffc888', LUZ_REF.suave, 3, 1.3); suave.position.set(0.04, 1.3, 0.5); scene.add(suave);   // sin sombra: aclara lo que tapan los brazos
+    const luzFondo = new THREE.PointLight('#ff9a50', LUZ_REF.fondo, 3, 2); luzFondo.position.set(-0.8, 0.8, -0.9); scene.add(luzFondo);
+  } else {
+    scene.add(new THREE.HemisphereLight('#f6dcae', '#1c120b', 0.9));
+    const luz = new THREE.PointLight('#ffcf94', 3.2, 5, 1.6); luz.position.set(0.25, 1.15, 0.45); scene.add(luz);
+    const luzFondo = new THREE.PointLight('#ff9a50', 1.1, 3, 2); luzFondo.position.set(-0.8, 0.8, -0.9); scene.add(luzFondo);
+  }
 
   // mesada de madera oscura y la tabla gastada, con harina espolvoreada
   const mesada = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.1, 1.8), M({ color: '#3a281c', map: texDe(madera, 3, 1.7) }));
@@ -171,7 +195,7 @@ export function crearEscenaRepulgue({ madera = null, azulejos = null } = {}) {
   harina.rotation.x = -Math.PI / 2; harina.position.set(0, TABLA_Y + 0.001, 0); scene.add(harina);
 
   // atrás, la pared de azulejos con dos cucharones y la espumadera colgados (como en la cocina)
-  const pared = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.4), M({ color: '#bfa984', map: texDe(azulejos, 5, 2.2) }));
+  const pared = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.4), M({ color: LUZ_REF ? '#a89270' : '#bfa984', map: texDe(azulejos, 5, 2.2) }));
   pared.position.set(0, 0.7, -0.52); scene.add(pared);
   const zocalo = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.06, 0.04), M({ color: '#2e2018' })); zocalo.position.set(0, 0.03, -0.5); scene.add(zocalo);
   const hierro = M({ color: '#2b2522' });
@@ -443,7 +467,7 @@ export function mostrarRepulgue3D(el, { N = 10, texturas = {}, onFin, motor = nu
       if (E.brillo.visible) { const { c, n } = motor.pliegue(E, k); E.brillo.position.copy(c).addScaledVector(n, 0.016); E.brillo.position.y += 0.012; E.brillo.material.opacity = Math.sin(t * 5) > 0 ? 0.9 : 0.45; }
       if (E.fin >= motor.FIN && !E.avisado) { E.avisado = true; onFin?.(); }
       motor.encuadrar(E, R3.resize());
-      R3.renderer.render(E.scene, E.camera);
+      sombrasRepulgue(E, R3.renderer); R3.renderer.render(E.scene, E.camera);
       requestAnimationFrame(paso);
       return;
     }
@@ -459,7 +483,7 @@ export function mostrarRepulgue3D(el, { N = 10, texturas = {}, onFin, motor = nu
     } else P.w = 0;
     animarManos(E, t, dt);
     encuadrar(E, R3.resize());
-    R3.renderer.render(E.scene, E.camera);
+    sombrasRepulgue(E, R3.renderer); R3.renderer.render(E.scene, E.camera);
     requestAnimationFrame(paso);
   };
   requestAnimationFrame(paso);

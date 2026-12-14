@@ -105,7 +105,8 @@ function bandeja(w, d, mat, alto = 0.022) {
   return g;
 }
 
-const PLACA_GIRO = 0.12;   // la placa de las empanadas va en diagonal, como en el boceto
+const LUZ_MESA = Number(globalThis.LUZMESA ?? 11);   // fuerza del foco sobre la mesada (0 = sin foco)
+const PLACA_GIRO = 0;   // 14/12: la bandeja va derecha y horizontal, arriba de todo
 export function armarMesadaBoceto({ mesa3d, tabla, pila, bowls, MY, ZK, tapaGeo, tapaMat }) {
   // --- de cerca la tapa de la mesada se ve medio de madera: tablas oscuras gastadas, con el gris asomando donde está más usada.
   //     Va en mesa3d, que solo se ve en la vista de trabajo, así el modelo de la mesada sigue gris en el resto de la cocina.
@@ -117,18 +118,18 @@ export function armarMesadaBoceto({ mesa3d, tabla, pila, bowls, MY, ZK, tapaGeo,
     // desgaste: más gastada adelante (y alto = adelante) y en manchones; ahí deja ver el gris de abajo
     const u = (x + 0.5) / 64, v = (y + 0.5) / 32, manchon = hash(Math.floor(x / 5) * 13 + Math.floor(y / 4) * 29);
     const gasto = 0.25 * v + 0.35 * manchon + 0.25 * (1 - Math.min(1, Math.min(u, 1 - u) / 0.08)) + (hash(x * 3 + y * 11) - 0.5) * 0.2;
-    const a = gasto > 0.8 ? 0 : gasto > 0.7 ? 0.5 : 0.97;                                                 // casi todo madera, el gris asoma poco
+    const a = gasto > 0.95 ? 0 : gasto > 0.88 ? 0.6 : 0.97;   // 14/12: menos puntitos grises, como el boceto                                                 // casi todo madera, el gris asoma poco
     return [80 * l, 55 * l, 36 * l, 255 * a];
   });
   const matTapa = M({ map: texTapa, color: '#c8b8a4', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   const tapaMesa = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.78), matTapa);
-  tapaMesa.rotation.x = -Math.PI / 2; tapaMesa.position.set(0.05, MY + 0.0015, ZK + 0.04); tapaMesa.renderOrder = -1; mesa3d.add(tapaMesa);
+  tapaMesa.rotation.x = -Math.PI / 2; tapaMesa.position.set(0.05, MY + 0.0015, ZK + 0.04); tapaMesa.renderOrder = -1; tapaMesa.receiveShadow = true; mesa3d.add(tapaMesa);
   const canto = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.035), matTapa); canto.rotation.y = Math.PI; canto.position.set(0.05, MY - 0.017, ZK - 0.3515); canto.renderOrder = -1; mesa3d.add(canto);
 
   // harina suelta por toda la mesada: puntitos finos en nubes, como en el boceto
   const texHarina = texDatos(128, 64, (x, y) => {
     const nube = hash(Math.floor(x / 14) * 37 + Math.floor(y / 10) * 61), pt = hash(x * 13 + y * 71), pt2 = hash(x * 29 + y * 7 + 5);
-    const a = nube > 0.45 ? (pt > 0.86 ? 0.75 : pt > 0.78 && pt2 > 0.5 ? 0.4 : 0) : (pt > 0.97 ? 0.5 : 0);
+    const a = nube > 0.6 ? (pt > 0.88 ? 0.6 : pt > 0.8 && pt2 > 0.5 ? 0.3 : 0) : 0;   // 14/12: harina en nubes sueltas, no puntitos por toda la mesa
     return [226, 218, 200, 255 * a];
   });
   const harSuelta = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.72), new THREE.MeshBasicMaterial({ map: texHarina, transparent: true, depthWrite: false, opacity: 0.55, color: '#b4aa96', polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
@@ -142,8 +143,9 @@ export function armarMesadaBoceto({ mesa3d, tabla, pila, bowls, MY, ZK, tapaGeo,
     if (x === 0 || x === 31 || y === 0 || y === 31) l -= 0.12;
     return [216 * l, 186 * l, 138 * l, 255];
   });
-  tabla.geometry.dispose(); tabla.geometry = new THREE.BoxGeometry(0.46, 0.03, 0.4);
-  tabla.material = M({ map: texTabla, color: '#ece0cc' });
+  tabla.geometry.dispose(); tabla.geometry = new THREE.BoxGeometry(0.46, 0.03, 0.36);
+  tabla.position.z = ZK + 0.05;   // 14/12: la tabla baja un poco para dejar lugar a la bandeja horizontal arriba de todo
+  tabla.material = M({ map: texTabla, color: '#ece0cc' }); tabla.receiveShadow = true; tabla.castShadow = true;
   const somTabla = sombra(0.6, 0.52, 0.8); somTabla.position.set(tabla.position.x, MY + 0.002, tabla.position.z + 0.02); mesa3d.add(somTabla);
   const harTabla = harina(0.3, 0.24, 4, 0.45); harTabla.position.set(-0.06, 0.0155, 0.04); tabla.add(harTabla);
 
@@ -157,41 +159,51 @@ export function armarMesadaBoceto({ mesa3d, tabla, pila, bowls, MY, ZK, tapaGeo,
     tapaMat.color.set('#d4bc8e'); tapaMat.vertexColors = true; tapaMat.needsUpdate = true;
   }
   // --- pila de tapas abajo a la izquierda ---
-  pila.position.set(0.72, MY, ZK - 0.23);
+  pila.position.set(0.7, MY, ZK + 0.04);   // 14/12: las tapas quedan solas a la izquierda
   const somPila = sombra(0.32, 0.3, 0.8); somPila.position.set(pila.position.x, MY + 0.002, pila.position.z + 0.01); mesa3d.add(somPila);
 
   // --- bowls a la izquierda, juntos: 2 atrás y 2 adelante ---
-  const gB = geoBowl(), mB = M({ vertexColors: true, color: '#ffffff' }), mR = M({ vertexColors: true, color: '#ffffff' });
-  const lugares = [[0.5, ZK + 0.29], [0.8, ZK + 0.31], [0.56, ZK + 0.03], [0.85, ZK + 0.05]];
+  const gB = geoBowl(), mB = M({ vertexColors: true, color: '#a8a097' })   /* 14/12: piedra gris, no loza blanca */, mR = M({ vertexColors: true, color: '#ffffff' });
+  const lugares = [[0.46, ZK - 0.26], [0.2, ZK - 0.27], [-0.06, ZK - 0.27], [-0.32, ZK - 0.26]];   // 14/12: en fila abajo de todo
   Object.entries(bowls).forEach(([k, b], i) => {
     const g = b.g, [x, z] = lugares[i % lugares.length];
     g.position.set(x, MY, z); g.visible = true;
     const hit = g.children.find((o) => o.material && o.material.visible === false);
     g.children.slice().forEach((o) => { if (o !== hit) g.remove(o); });
     if (hit) { hit.scale.set(1.75, 1.1, 1.75); }
-    const bowl = new THREE.Mesh(gB, mB); bowl.scale.set(0.8, 0.9, 0.8); bowl.rotation.y = i * 1.3;
-    const rl = new THREE.Mesh(geoRelleno(k), mR); rl.position.y = 0.062; rl.scale.set(0.8, 1, 0.8);
-    [bowl, rl].forEach((o) => { o.userData.tipo = 'bowl'; o.userData.sabor = k; g.add(o); });
+    const bowl = new THREE.Mesh(gB, mB); bowl.scale.set(0.72, 0.82, 0.72); bowl.rotation.y = i * 1.3;
+    const rl = new THREE.Mesh(geoRelleno(k), mR); rl.position.y = 0.056; rl.scale.set(0.72, 0.9, 0.72);
+    [bowl, rl].forEach((o) => { o.userData.tipo = 'bowl'; o.userData.sabor = k; o.castShadow = true; o.receiveShadow = true; g.add(o); });
     const s = sombra(0.36, 0.34, 0.8); s.position.set(0.01, 0.003, 0.015); g.add(s);
     b.rl = rl;   // drawBowls sigue mostrando u ocultando el relleno y su altura según lo que queda
   });
   // 14/12: esta harina estaba a la misma altura que la mesa y titilaba como una neblina gris a la izquierda; ahora va apenas arriba y más suave
-  const harBowls = harina(0.34, 0.28, 9, 0.3); harBowls.position.set(0.5, MY + 0.004, ZK - 0.05); mesa3d.add(harBowls);
+  const harBowls = harina(0.34, 0.28, 9, 0.3); harBowls.position.set(-0.45, MY + 0.004, ZK - 0.1); mesa3d.add(harBowls);
 
   // 14/12: sacamos la bandeja vacía de atrás; queda una sola bandeja, a la derecha
 
+  // 14/12 (luz como el boceto): un cono de luz cálida sobre la tabla, con sombras de verdad; el resto de la mesada queda en penumbra.
+  //   Va dentro de mesa3d, así sólo se prende en la vista de trabajo.
+  if (LUZ_MESA) {
+    const foco = new THREE.SpotLight('#ffc98c', LUZ_MESA, 3, 0.8, 1, 1.4);
+    foco.position.set(0.16, MY + 1.15, ZK - 0.05); foco.target.position.set(0.1, MY, ZK + 0.14);
+    foco.castShadow = true; foco.shadow.mapSize.set(512, 512); foco.shadow.bias = -0.0008; foco.shadow.normalBias = 0.01; foco.shadow.radius = 3;
+    foco.shadow.camera.near = 0.3; foco.shadow.camera.far = 2.4;
+    mesa3d.add(foco, foco.target);
+  }
+
   // --- placa oscura con las empanadas armadas, a la derecha; muestra las que hay en la bandeja ---
-  const placa = bandeja(0.4, 0.44, M({ map: texMetal([58, 54, 50], 13), color: '#bcb2a6', roughness: 0.85 }), 0.022);
-  placa.position.set(-0.56, MY, ZK + 0.04); placa.rotation.y = PLACA_GIRO; mesa3d.add(placa);
-  const sP = sombra(0.52, 0.56, 0.8); sP.position.set(-0.56, MY + 0.002, ZK + 0.05); sP.rotation.z = PLACA_GIRO; mesa3d.add(sP);
-  const harPlaca = harina(0.26, 0.2, 21, 0.35); harPlaca.position.set(-0.3, MY + 0.004, ZK - 0.25); mesa3d.add(harPlaca);
+  const placa = bandeja(1.04, 0.19, M({ map: texMetal([58, 54, 50], 13), color: '#bcb2a6', roughness: 0.85 }), 0.022);
+  placa.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); placa.position.set(-0.04, MY, ZK + 0.335); placa.rotation.y = PLACA_GIRO; mesa3d.add(placa);
+  const sP = sombra(1.14, 0.3, 0.8); sP.position.set(-0.04, MY + 0.002, ZK + 0.33); sP.rotation.z = PLACA_GIRO; mesa3d.add(sP);
+  const harPlaca = harina(0.26, 0.2, 21, 0.35); harPlaca.position.set(-0.5, MY + 0.004, ZK + 0.17); mesa3d.add(harPlaca);
   const items = new THREE.Group(); items.position.y = 0.009; placa.add(items);
-  const lugaresE = [[0.09, 0.14], [-0.09, 0.14], [0.09, 0.0], [-0.09, 0.0], [0.09, -0.14], [-0.09, -0.14]];
+  const lugaresE = [0.4, 0.24, 0.08, -0.08, -0.24, -0.4].map((x) => [x, 0]);   // 14/12: una fila a lo largo de la bandeja
   function terminadas(sabor, n) {
     items.clear(); if (!sabor) return;
     for (let i = 0; i < Math.min(n, lugaresE.length); i++) {
       const e = empanadaArmada(i * 7 + 1); const [x, z] = lugaresE[i];
-      e.position.set(x, 0, z); e.rotation.y = Math.PI + 0.25 + (hash(i * 3) - 0.5) * 0.2; items.add(e);
+      e.position.set(x, 0, z); e.rotation.y = Math.PI + 0.25 + (hash(i * 3) - 0.5) * 0.2; e.traverse((o) => { if (o.isMesh) o.castShadow = true; }); items.add(e);
     }
   }
   return { terminadas };
