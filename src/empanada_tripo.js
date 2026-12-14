@@ -103,10 +103,15 @@ export function crearEmpanadaTripo({ escala = 0.32 } = {}) {
   const mesh = new THREE.Mesh(geo, ps1Material({ map: texBase, color: '#ffffff' }));
   const grupo = new THREE.Group(); grupo.add(mesh);
   const pa = new THREE.Vector3(), pb = new THREE.Vector3(), pc = new THREE.Vector3();
-  // p: cuántos pliegues van hechos (puede ser fraccionario: el que se está doblando), de n
-  function poner(p, n) {
+  // p: cuántos pliegues van hechos (puede ser fraccionario: el que se está doblando), de n.
+  // Rama prueba-repulgue-acostada: o marcas, un valor por tramo (0 liso, 1 repulgado), en cualquier orden
+  function poner(p, n, marcas = null) {
+    const enTramo = (a) => {   // el valor del tramo, con un pasito suave entre tramos vecinos
+      const x = a * n - 0.5, j = Math.floor(x), f = x - j, m = (k) => marcas[Math.max(0, Math.min(n - 1, k))];
+      return m(j) + (m(j + 1) - m(j)) * smooth(0.35, 0.65, f);
+    };
     for (let u = 0; u < nu; u++) {
-      const w = mask[u] * (1 - smooth(0, 1, (p - arco[u] * n) * 6 + 0.5));   // 1 = todavía liso; cada tramo cambia de golpe
+      const w = mask[u] * (marcas ? 1 - enTramo(arco[u]) : 1 - smooth(0, 1, (p - arco[u] * n) * 6 + 0.5));   // 1 = todavía liso; cada tramo cambia de golpe
       for (let k = 0; k < 3; k++) act[u * 3 + k] = hecha[u * 3 + k] + (lisa[u * 3 + k] - hecha[u * 3 + k]) * w;
     }
     un.fill(0);

@@ -388,6 +388,7 @@ export function mostrarRepulgue3D(el, { N = 10, texturas = {}, onFin, motor = nu
   const marca = (i) => {
     if (motor) {   // cada cruce del borde es un pliegue más; el dedo puede ir apenas adelantado a las manos
       if (terminado || ganados >= hechos + 2) return;
+      if (motor.marcar && !motor.marcar(E, i)) return;   // rama prueba-repulgue-acostada: se repulguea el tramo que cruzaste
       ganados++; navigator.vibrate?.(8);
       if (ganados >= N - 1) { ganados = N; terminado = true; }   // como antes: el último se cierra solo
       return;

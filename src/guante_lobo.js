@@ -144,6 +144,14 @@ export function manoLobo(lado) {
     }
     pos.needsUpdate = true; if (nor) nor.needsUpdate = true;
   };
+  // rama prueba-repulgue-acostada: dónde queda la pinza (entre la punta del índice y la del pulgar), en el mundo
+  const cerca = ([px, py]) => { let b = 0, bd = Infinity; for (let i = 0; i < P0.length / 3; i++) { const d = Math.hypot(P0[i * 3] - px, P0[i * 3 + 1] - py); if (d < bd) { bd = d; b = i; } } return b; };
+  const vInd = cerca(DEDOS[0].punta), vPul = cerca(PULGAR.punta), _a = new THREE.Vector3(), _b = new THREE.Vector3();
+  const pinzaMundo = (v) => {
+    g.updateWorldMatrix(true, true);
+    _a.fromArray(pos.array, vInd * 3).applyMatrix4(malla.matrixWorld); _b.fromArray(pos.array, vPul * 3).applyMatrix4(malla.matrixWorld);
+    return v.copy(_a).lerp(_b, 0.4);   // más cerca del índice, que es el que dobla
+  };
   // la manga del disfraz sigue desde el puño hacia el codo
   const manga = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.05, 0.4, 7), matManga);
   manga.rotation.x = Math.PI / 2; manga.position.set(0, 0.002, (CENTRO[1] - 0.25) * ESCALA + 0.2); g.add(manga);
@@ -153,7 +161,7 @@ export function manoLobo(lado) {
   const pul = cadenas[4];
   const pulgar = new THREE.Object3D(), pArt = new THREE.Object3D();   // mano() los usa; acá se mueve el pulgar de verdad en animar
   g.userData = {
-    dedos, pulgar, pArt, lado, guante: true, piel,
+    dedos, pulgar, pArt, lado, guante: true, piel, pinzaMundo,
     // g va de 0 (suelta) a 1 (apretando el pliegue)
     animar(gesto) {
       dedos.forEach((d, k) => {
