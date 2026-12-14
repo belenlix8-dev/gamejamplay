@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Repulgue — Noche 1</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/vt323@5/index.css">
 <style>
   /* ===== REPULGUE — interfaz unificada (referencia: mostrador con Ernesto) =====
      Un solo lenguaje: cajas de madera muy oscura con borde crema gastado (doble filete), letra pixelada VT323,
@@ -145,9 +144,55 @@
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
 </script>
+<!-- rama prueba-carga-rapida: lo de la pantalla de carga se pide primero (antes que el resto del juego) -->
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js">
+<link rel="modulepreload" href="./src/carga_escena.js">
+<link rel="modulepreload" href="./src/empanada_tripo.js">
+<link rel="modulepreload" href="./src/guante_lobo.js">
+<link rel="modulepreload" href="./models/props/empanada_repulgue.glb.js">
+<link rel="modulepreload" href="./models/props/guante_lobo.glb.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js">
 </head>
 <body>
-<div id="cargando" style="position:fixed;inset:0;z-index:99999;background:#0a0807;color:#e8d4b0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:monospace;letter-spacing:.1em"><div style="font-size:1.3em">NOCHE 1</div><div id="cargandoTxt" style="margin-top:.8em;font-size:.9em;opacity:.8">Cargando…</div><div style="margin-top:1em;width:40%;max-width:260px;height:6px;border:1px solid #6a5040"><i id="cargandoBarra" style="display:block;height:100%;width:3%;background:#c8a060"></i></div></div>
+<style>
+  /* rama prueba-carga-repulgue: la pantalla de carga es una escena (CARGA_ESCENA en juego.js); sin la escena se ve como antes */
+  #cargando .caja { display: contents; }
+  #cargando .escena, #cargando .velo, #cargando .t3 { display: none; }
+  #cargando .t1 { font-size: 1.3em; } #cargando .t2 { margin-top: .8em; font-size: .9em; opacity: .8; }
+  #cargando .marco { margin-top: 1em; width: 40%; max-width: 260px; height: 6px; border: 1px solid #6a5040; }
+  #cargando.escena3d .caja { display: block; position: relative; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; container-type: size; overflow: hidden; }
+  #cargando.escena3d .escena { display: block; position: absolute; inset: 0; }
+  #cargando.escena3d .velo { display: block; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(6,4,3,.72), rgba(6,4,3,.35) 38%, rgba(6,4,3,0) 55%); }
+  #cargando.escena3d .cartel { position: absolute; left: 0; right: 0; top: 9cqh; display: flex; flex-direction: column; align-items: center; font-family: "VT323", monospace; }
+  #cargando.escena3d .t1 { display: none; }
+  #cargando.escena3d .t2 { margin: 0; font-size: 11cqh; letter-spacing: .14em; color: #efe4cc; opacity: 1; text-transform: uppercase; text-shadow: 0 .07em 0 #120a06; }
+  #cargando.escena3d .marco { margin-top: 2.6cqh; width: 42%; max-width: none; height: 4.4cqh; padding: .5cqh; border: 2px solid #b39a70; border-radius: 2px;
+    background: #120a06; box-shadow: inset 0 0 0 1px #2b1a10, 0 .4cqh 1.6cqh rgba(0,0,0,.6); }
+  #cargando.escena3d .marco i { background: linear-gradient(#f2c56a, #d9a53a 60%, #b07a22) !important; }
+  #cargando.escena3d .t3 { display: block; margin-top: 2cqh; font-size: 4.6cqh; color: #e4d5b0; letter-spacing: .06em; text-shadow: 0 .07em 0 #120a06; }
+  /* rama prueba-carga-video: el video de Belén, editado (pixelado a 320×180, paleta de la cocina, sin el texto que traía), atrás de la barra; CARGA_VIDEO en juego.js (false = la escena 3D) */
+  #cargando .vid { display: none; }
+  #cargando.convideo .vid { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+  #cargando.convideo .escena { display: none; }
+</style>
+<div id="cargando" class="escena3d" style="position:fixed;inset:0;z-index:99999;background:#0a0807;color:#e8d4b0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:monospace;letter-spacing:.1em"><div class="caja"><video class="vid" data-src="ui/carga_repulgue.mp4" muted playsinline preload="none"></video><div class="escena"></div><div class="velo"></div><div class="cartel"><div class="t1">NOCHE 1</div><div id="cargandoTxt" class="t2">Cargando…</div><div class="marco"><i id="cargandoBarra" style="display:block;height:100%;width:3%;background:#c8a060"></i></div><div class="t3">Preparando empanadas…</div></div></div></div>
+<script>
+// video de carga: 0 a 3,2 s es el repulgue en bucle (la cola ya está fundida con el principio); de 3,2 al final levanta la empanada y la deja en la asadera
+(() => { const cg = document.getElementById('cargando'), v = cg && cg.querySelector('.vid'); if (!v || !cg.classList.contains('convideo')) return;   // rama prueba-carga-guante: sin video, no se descarga
+  const BUCLE = 3.2; let fin = false, vivo = true, alTerminar = null;
+  const sinVideo = () => { cg.classList.remove('convideo'); window.cargaVideo = null; };
+  v.addEventListener('error', sinVideo); v.querySelector?.('source')?.addEventListener('error', sinVideo);
+  const paso = () => { if (!vivo) return; if (!fin && v.currentTime >= BUCLE) v.currentTime = 0.02; requestAnimationFrame(paso); };
+  requestAnimationFrame(paso);
+  v.addEventListener('ended', () => { if (alTerminar) { const a = alTerminar; alTerminar = null; a(); } });
+  const intentar = () => v.play().catch(() => {}); intentar(); document.addEventListener('touchstart', intentar, { once: true });
+  window.cargaVideo = {
+    terminar() { fin = true; v.playbackRate = 1.25; const b = document.getElementById('cargandoBarra'); if (b) b.style.width = '100%'; const t = cg.querySelector('.t3'); if (t) t.textContent = '¡Listo!';
+      return new Promise((res) => { alTerminar = res; if (v.paused || v.readyState < 2) { alTerminar = null; res(); } setTimeout(() => { if (alTerminar) { alTerminar = null; res(); } }, 6000); }); },
+    parar() { vivo = false; v.pause(); },
+  };
+})();
+</script>
 <div id="stage">
   <div id="hot"></div>
   <button id="toKitchen" class="arrow" title="Darse vuelta a la cocina">↻ Cocina</button>

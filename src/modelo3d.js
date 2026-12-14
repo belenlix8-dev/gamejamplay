@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { toCreasedNormals, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ps1Material } from './ps1.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const loader = new GLTFLoader();
 const cache = new Map();   // cada .glb se carga y se prepara una sola vez
@@ -222,6 +223,87 @@ export function buildModel({ url, height = 2.3, eyes = [], eyeStyle = 'cute', ex
       if (t > nextBlink) { state.blink = 0.15; nextBlink = t + 2.5 + Math.random() * 4; }
       const closing = state.blink > 0; if (closing) state.blink -= 1 / 60;
       for (const l of lids) l.scale.y = closing ? 0.1 : 1;
+    },
+  };
+}
+
+// ---------- personajes que ya vienen con esqueleto y animación (oso de Tripo riggeado con Marrow) ----------
+// El .glb trae sus 22 huesos y la animación de reposo ("Idle"). Esa animación corre tal cual; los gestos del juego
+// (hablar, impaciencia, caminar y las poses especiales) se suman encima, usando los mismos nombres de huesos que el esqueleto automático.
+const rigCache = new Map();
+function loadRigged(url) {
+  if (rigCache.has(url)) return rigCache.get(url);
+  cargaIni();
+  const p = new Promise((resolve) => {
+    if (url.endsWith('.js')) {
+      import(url).then(({ default: b64 }) => {
+        const bin = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
+        loader.parse(bin.buffer, '', resolve);
+      });
+    } else loader.load(url, resolve);
+  }).finally(cargaFin);
+  rigCache.set(url, p);
+  return p;
+}
+// hueso del juego → hueso del .glb (f = cuánto del giro se aplica)
+const RIG_MAP = {
+  hips: ['Hips', 1], spine: ['Spine', 1], chest: ['UpperChest', 1], neck: ['Neck', 1], head: ['Head', 1],
+  armL: ['LeftUpperArm', 1], foreL: ['LeftHand', 0.5], armR: ['RightUpperArm', 1], foreR: ['RightHand', 0.5],
+  legL: ['LeftUpperLeg', 1], shinL: ['LeftLowerLeg', 1], legR: ['RightUpperLeg', 1], shinR: ['RightLowerLeg', 1],
+};
+export function buildRigged({ url, height = 2.3, clip = 'Idle' }) {
+  const group = new THREE.Group();
+  const holder = new THREE.Group();
+  group.add(holder);
+  const state = { mode: 'idle', reach: 0, blink: 0 };
+  const ph = 3.7;
+  const P = Object.fromEntries(JOINTS.map((j) => [j, new THREE.Object3D()]));   // gestos del juego (se suman a la animación)
+  let mixer = null, action = null, bones = null, last = null;
+  const q = new THREE.Quaternion();
+  loadRigged(url).then((gltf) => {
+    const root = SkeletonUtils.clone(gltf.scene);
+    const mat = ps1Material({ vertexColors: true });
+    bones = {};
+    root.traverse((o) => {
+      if (o.isSkinnedMesh) { o.material = mat; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; }
+      if (o.isBone) bones[o.name] = o;
+    });
+    const box = new THREE.Box3().setFromObject(root);
+    const H = box.max.y - box.min.y || 1.8, s = height / H;
+    holder.scale.setScalar(s);
+    holder.position.y = -box.min.y * s;
+    holder.add(root);
+    mixer = new THREE.AnimationMixer(root);
+    const c = gltf.animations.find((a) => a.name === clip) || gltf.animations[0];
+    if (c) { action = mixer.clipAction(c); action.play(); }
+  });
+  const eu = new THREE.Euler();
+  return {
+    group,
+    state,
+    hand(side, out = new THREE.Vector3()) {
+      if (!bones) return null;
+      return bones[side === 'L' ? 'LeftHand' : 'RightHand'].localToWorld(out.set(0, -0.06, 0.03));
+    },
+    setMode(m) { state.mode = m; },
+    update(t) {
+      if (!mixer) return;
+      const dt = last === null ? 0 : Math.min(0.1, Math.max(0, t - last)); last = t;
+      if (action) action.setEffectiveWeight(state.mode === 'walk' ? 0.35 : 1);
+      mixer.update(dt);
+      // en reposo solo corre la animación del .glb; los otros modos suman sus gestos encima
+      const gesto = state.mode !== 'idle' || state.custom;
+      if (!gesto) return;
+      animate(P, t, state, ph);
+      if (state.mode === 'imp1' && !state.custom) {   // este esqueleto no tiene codo: en vez de cruzar los brazos, los junta adelante
+        P.armL.rotation.set(-0.18, 0, -0.22); P.armR.rotation.set(-0.18, 0, 0.22); P.foreL.rotation.set(0, 0, 0); P.foreR.rotation.set(0, 0, 0);
+      }
+      for (const j of JOINTS) {
+        const [name, f] = RIG_MAP[j], b = bones[name]; if (!b) continue;
+        const r = P[j].rotation;
+        q.setFromEuler(eu.set(r.x * f, r.y * f, r.z * f));
+        b.quaternion.premultiply(q);
+      }
     },
   };
 }

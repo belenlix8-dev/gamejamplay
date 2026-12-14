@@ -1,6 +1,7 @@
 // Repulgue — el turno en la casa de empanadas (Noche 1 con tutorial de Sergio).
 // Vistas: ventanilla (clientes + vitrina), Sergio (jefe) y cocina (heladera, horno, mesada, compu, freezer).
 import { esperarCarga } from './carga.js';
+import { armarMesadaBoceto } from './mesada_boceto.js';
 import * as THREE from 'three';
 import { ps1Material } from './ps1.js';
 import { CHARACTERS } from './characters.js';
@@ -9,10 +10,13 @@ import { TEX, texMat } from './materiales.js';
 import { prop } from './props.js';
 import * as PSX from './texturas_psx.js';
 import { crearEditor } from './editor.js';
+import { mostrarRepulgue3D } from './repulgue3d.js';
+import { mostrarCarga, motorLobo, MINIJUEGO_LOBO } from './carga_escena.js';
 import { noche2, noche3, noche4, noche5 } from './noches.js';
 import { abrirCompu90 } from './compu_tienda.js';
-// compu de los 90 con la tienda nueva (rama prueba-compu-tienda); ?compu=0 vuelve a la compu de antes
 const COMPU_90 = new URLSearchParams(location.search).get('compu') !== '0';
+import { armarMostrador, crearControl } from './mostrador_bolsas.js';
+import { dibujarHeladeraVieja, VISTA_HELADERA_VIEJA } from './heladera_vieja.js';
 // qué noche se juega (local.html?noche=2) y lo que quedó de la anterior (se guarda al cerrar bien cada turno)
 const NOCHE = Math.max(1, Math.min(5, +new URLSearchParams(location.search).get('noche') || 1));
 let PREVIA = null; try { PREVIA = JSON.parse(localStorage.getItem('repulgue_tras_n' + (NOCHE - 1)) || 'null'); } catch (e) {}
@@ -106,6 +110,7 @@ if (UI10) { const st = document.createElement('style'); st.textContent = `
   #barraAbajo .bandeja { min-width: 6.5em; } #barraAbajo .bandeja .dots { display: flex; gap: .15em; margin-bottom: .15em; } #barraAbajo .bandeja .dots i { width: .8em; height: .6em; border-radius: 50% 50% 40% 40%; display: block; }
   #cocBars { position: absolute; top: 4%; left: 50%; transform: translateX(-50%); display: none; gap: 1.2em; z-index: 4; pointer-events: none; }
   #cocBars .cb { width: 7em; height: .55em; background: rgba(20,12,8,.8); border: 1px solid rgba(179,154,112,.6); border-radius: 3px; overflow: hidden; } #cocBars .cb i { display: block; height: 100%; width: 0; }`; document.head.appendChild(st); }
+const MESADA_BOCETO = true;   // mesada acomodada como el boceto, misma cámara (false = como estaba)
 const VIS9F = true;   // tanda 6: luz de la lámpara más baja, piso más oscuro, mesada vacía salvo en la vista de trabajo (false = tanda 5)
 const VIS9E = true;   // tanda 5: mesada 5 cm más baja (MY), lámpara 12 cm más baja, heladera 7 % más ancha. false = tanda 4
 const VIS9D = true;   // tanda 4: proporciones medidas contra la referencia (horno 1,04, mesada −8 % de ancho, repisa +17 % de largo). false = tanda 3
@@ -123,6 +128,7 @@ function desatTex(t, sat, mul) {   // copia la textura con menos saturación y u
 const HORNO_NUEVO = 'ref';
 // Heladera (rama prueba-horno-meshy-8): la heladera de dos puertas usa el frente pixelado de la referencia (heladera_ref) y se saca la heladera de refrescos de la vista (el puesto de bebidas sigue funcionando). Con false vuelve lo anterior.
 const HEL_REF = true;
+const HEL_VIEJA = true;   // interior de heladera vieja como la referencia de Belén (rama prueba-heladera-vieja); false vuelve al de antes
 // Lámpara de la cocina (rama prueba-horno-meshy-8): GLB nuevo de 722 triángulos (lampara_nueva) en lugar del cono. Con false vuelve el cono.
 const LAMP_NUEVA = true;
 // Mesada y repisa nuevas (rama prueba-horno-meshy-8): GLB de 780 y 790 triángulos en lugar de la mesa y el estante armados en Three.js. Con false vuelven los anteriores.
@@ -269,6 +275,9 @@ const lista = textTexture(80, 40, (g) => {
 // (los precios ahora están en el pizarrón del salón)
 // PRUEBA (rama prueba-mostrador): mostrador nuevo como la imagen de referencia. Con false vuelve el mostrador de siempre.
 const MOSTRADOR_NUEVO = true;
+// rama prueba-mostrador-bolsas: cartelitos por sabor, bolsas en el estante de abajo y entrega en el centro (?bolsas=0 vuelve a la bandeja)
+const BOLSAS_MOSTRADOR = (() => { try { return new URLSearchParams(location.search).get('bolsas') !== '0'; } catch (e) { return true; } })();
+let mostradorB = null, ctrlB = null;
 const Y_TAPA = 1.12;                          // altura de la tapa de madera nueva (antes 1,09)
 // Disposición (rama prueba-cocina): 'referencia' = caja a la izquierda, entrega al medio y vitrina a la derecha, como la imagen de Belen.
 // Para que la tarjeta del pedido no tape la vitrina, en la ventanilla la tarjeta sube (clase .arriba). Las otras dos quedan para comparar:
@@ -334,6 +343,7 @@ const plato = new THREE.Group(); plato.position.set(0.95, 1.44, 0.5); scene.add(
 const bandejaM = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.03, 0.45), M({ color: '#8a3a2a' })); if (!UI12) plato.add(bandejaM);
 const platoItems = new THREE.Group(); plato.add(platoItems);
 function drawPlato() {
+  if (mostradorB) { platoItems.clear(); mostradorB.llenar(S.bandeja); return; }   // la bolsa activa muestra el pedido
   platoItems.clear(); let i = 0;
   for (const [k, n] of Object.entries(S.bandeja)) for (let j = 0; j < n; j++, i++) {
     let o;
@@ -347,7 +357,7 @@ function drawPlato() {
 const vuelos = [];
 function volar(desde, sabor) {
   const e = empanada(sabor); e.position.copy(desde); scene.add(e);
-  vuelos.push({ e, a: desde.clone(), b: plato.position.clone().add(v3(-0.3 + Math.random() * 0.6, 0.05, 0)), t: 0 });
+  vuelos.push({ e, a: desde.clone(), b: mostradorB ? mostradorB.destino() : plato.position.clone().add(v3(-0.3 + Math.random() * 0.6, 0.05, 0)), t: 0 });
 }
 // caja registradora y timbre
 const _hijos1 = scene.children.length;
@@ -410,6 +420,11 @@ if (MOSTRADOR_NUEVO) {
   vLight.position.set(VIT.x, Y_TAPA + 0.5, VIT.z + 0.2);
   etiquetasVit.forEach((m, i) => { m.scale.set(0.6, 0.85, 1); m.position.set(Object.values(SAB_X)[i], Y_TAPA + 0.045, VIT.z + (RECON2 ? 0.285 : 0.3)); m.rotation.set(0, 0, 0); });
   plato.position.set(DISPO === 'espejo' ? 0.6 : DISPO === 'centrado' ? -1.05 : -0.4, Y_TAPA + 0.015, 0.75);   // zona de entrega despejada, frente a la ventanilla   // zona de entrega: entre la caja y la vitrina, frente a la ventanilla
+  if (BOLSAS_MOSTRADOR) {   // el centro queda libre: la bandeja roja no se ve, el pedido va a una bolsa del estante de abajo
+    mostradorB = armarMostrador({ scene, M, psx, PSX, Y_TAPA, VIT, SAB_X, centro: { x: plato.position.x, z: plato.position.z } });
+    plato.visible = false;
+    etiquetasVit.splice(0).forEach((m) => { m.visible = false; }); etiquetasVit.push(...mostradorB.etiquetas);   // los cartelitos nuevos (la noche 5 los apaga igual)
+  }
 }
 // luces de adentro
 const inLight = new THREE.PointLight('#ffd0a0', 0.7, 8, 1.6); inLight.position.set(0, 3.4, 2.5); scene.add(inLight);
@@ -667,7 +682,7 @@ const VIEWS = {
   cocina: RECON2 ? { pos: v3(0.05, 1.45, 1.75), look: v3(0.05, 1.08, 5.5), fov: 50 } : RECON ? { pos: v3(0.3, 1.6, 1.75), look: v3(0.3, 1.3, 6.0), fov: 54 } : { pos: v3(0.4, 2.45, 0.45), look: v3(0.4, 1.2, 6.0) },   // con RECON: de frente y más cerca, como la referencia
   mirar: { pos: v3(0.5, 2.05, 1.4), look: v3(-1.5, 1.3, -8), fov: 55, vel: 1.6 },   // noche 2: mirar la calle por la ventanilla
   mesadaV: { pos: v3(0.1, 1.95, ZK - 0.85), look: v3(0.1, MY, ZK + 0.2), vel: 3.5 },
-  heladeraV: RECON2 ? { pos: v3(HELX + 0.14, 1.34, ZK - 1.9), look: v3(HELX + 0.14, 1.12, ZK + 0.1), vel: 3.5 } : RECON ? { pos: v3(-1.75, 1.32, ZK - 2.2), look: v3(-1.8, 1.0, ZK + 0.1), vel: 3.5 } : COCINA_NUEVA ? { pos: v3(-1.75, 1.42, ZK - 2.05), look: v3(-1.8, 1.12, ZK + 0.1), vel: 3.5 } : { pos: v3(-1.9, 1.35, ZK - 2.1), look: v3(-1.8, 1.05, ZK + 0.1), vel: 3.5 },
+  heladeraV: HEL_VIEJA ? VISTA_HELADERA_VIEJA(HELX, ZK, v3) : RECON2 ? { pos: v3(HELX + 0.14, 1.34, ZK - 1.9), look: v3(HELX + 0.14, 1.12, ZK + 0.1), vel: 3.5 } : RECON ? { pos: v3(-1.75, 1.32, ZK - 2.2), look: v3(-1.8, 1.0, ZK + 0.1), vel: 3.5 } : COCINA_NUEVA ? { pos: v3(-1.75, 1.42, ZK - 2.05), look: v3(-1.8, 1.12, ZK + 0.1), vel: 3.5 } : { pos: v3(-1.9, 1.35, ZK - 2.1), look: v3(-1.8, 1.05, ZK + 0.1), vel: 3.5 },
   hornoV: { pos: v3(HX, 1.5, ZK - 1.75), look: v3(HX, 1.0, ZK), vel: 3.5 },
 };
 let view = 'afuera';
@@ -741,19 +756,25 @@ px.renderer.domElement.addEventListener('pointerdown', (e) => {
   const h = pickVitrina(e);
   if (UI10 && !h && cliente && cliente.estado === 'ventana' && cliente.preguntado && $('talk').style.display !== 'block') { const r = px.renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); if (ray.intersectObject(cliente.inst.group, true).length) return CLI1 ? hablarCliente() : mostrarTicket(); }   /* tocar al cliente: repite el pedido (o charla) */
   if (h && apagon && !vela) return openVitrinaOscura();   // noche 5: a oscuras, por el repulgue
+  if (ctrlB) {   // mostrador con bolsas: tocar o arrastrar la empanada a una bolsa, y la bolsa al centro
+    let pick = null; if (h) { let o = h.object; while (o.parent !== vitrinaGroup) o = o.parent; pick = { obj: o, sabor: o.userData.sabor }; }
+    if (ctrlB.down(e, pick)) { px.renderer.domElement.setPointerCapture?.(e.pointerId); return; }
+  }
   if (!h) { const r = px.renderer.domElement.getBoundingClientRect(); if ((e.clientY - r.top) / r.height > 0.62) toast(Object.values(S.vitrina).some(Boolean) ? 'Tocá una empanada' : 'La vitrina está vacía: andá a la cocina'); return; }
   let obj = h.object; while (obj.parent !== vitrinaGroup) obj = obj.parent;
   agarrada = { obj, sabor: obj.userData.sabor, x0: e.clientX, y0: e.clientY };
   px.renderer.domElement.setPointerCapture?.(e.pointerId);
 });
 px.renderer.domElement.addEventListener('pointermove', (e) => {
+  if (ctrlB && ctrlB.move(e)) return;
   if (!agarrada) return;
   const r = px.renderer.domElement.getBoundingClientRect();
   ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
   const p = new THREE.Vector3(); ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.5), p);
   if (p) agarrada.obj.position.copy(p);
 });
-px.renderer.domElement.addEventListener('pointerup', () => {
+px.renderer.domElement.addEventListener('pointerup', (e) => {
+  if (ctrlB && ctrlB.up(e)) return;
   if (!agarrada) return;
   const { obj, sabor } = agarrada; agarrada = null;
   const desde = obj.getWorldPosition(new THREE.Vector3());
@@ -804,7 +825,8 @@ function llenarPlaca(items, sabor, n, coccion = 0) {   // coccion 0 → cruda, 1
 }
 const placa3d = hacerPlaca(); placa3d.position.set(-0.55, MY + 0.01, ZK + 0.0); scene.add(placa3d);
 const placaItems = new THREE.Group(); placa3d.add(placaItems);
-function drawPlaca() { llenarPlaca(placaItems, S.placa.sabor, S.placa.n, 0); }
+let mesaTerminadas = null;
+function drawPlaca() { llenarPlaca(placaItems, S.placa.sabor, S.placa.n, 0); if (mesaTerminadas) mesaTerminadas(S.placa.sabor, S.placa.n); }
 
 // ================= estaciones 3D (mesada, heladera, horno) =================
 let est = null;   // estación abierta
@@ -912,6 +934,7 @@ Object.keys(SABORES).forEach((k, i) => {
   bowls[k] = { g, rl };
 });
 function drawBowls() { for (const [k, b] of Object.entries(bowls)) { b.rl.visible = S.relleno[k] > 0; b.rl.scale.y = 0.4 + Math.min(1, S.relleno[k] / 4) * 0.6; } }
+if (MESADA_BOCETO) { mesaTerminadas = armarMesadaBoceto({ mesa3d, tabla, pila, bowls, MY, ZK, tapaGeo, tapaMat }).terminadas; mesaTerminadas(S.placa.sabor, S.placa.n); }
 const enTabla = new THREE.Group(); tabla.add(enTabla); enTabla.position.y = 0.02;
 let armado = null;   // { paso: 'relleno' | 'repulgue', sabor, cerrada }
 function drawTabla() {
@@ -934,7 +957,10 @@ function ponerRelleno(k) {
   S.relleno[k]--; armado = { paso: 'repulgue', sabor: k }; drawBowls(); drawTabla(); dibujarEstacion(); emit('relleno:' + k); mostrarRepulgue();
 }
 // repulgue en zigzag: hay que cruzar el borde de la empanada de un lado al otro, a lo largo de toda la curva
+// rama prueba-repulgue-3d: el repulgue se hace sobre una empanada 3D en la tabla, con las manos (false = el recuadro de antes)
+const REPULGUE_3D = true;
 function mostrarRepulgue() {
+  if (REPULGUE_3D) return mostrarRepulgue3D($('rep2'), { N: 10, texturas: { madera: PSX.madera_oscura, azulejos: PSX.azulejos_sucios }, onFin: terminarRepulgue, motor: MINIJUEGO_LOBO ? motorLobo : null });
   const N = 10, el = $('rep2');
   el.innerHTML = `<svg viewBox="0 0 300 170" id="repsvg"><path d="M40 150 A110 110 0 0 1 260 150 Z" fill="#ecdcb4" stroke="#b8945a" stroke-width="3"/><circle cx="150" cy="118" r="30" fill="${SABORES[armado.sabor].c}" opacity=".8"/>
     ${[...Array(N)].map((_, i) => { const a = Math.PI - (i + 0.5) / N * Math.PI; return `<path class="seg" data-i="${i}" d="M${150 + Math.cos(a) * 92} ${150 - Math.sin(a) * 92} L${150 + Math.cos(a) * 122} ${150 - Math.sin(a) * 122}" stroke="#d8c8a0" stroke-width="7" stroke-linecap="round"/>`; }).join('')}
@@ -991,6 +1017,7 @@ const matTapaH = (() => { const t = textTexture(16, 16, (g) => { g.fillStyle = '
 const matForro = M(RECON ? { color: '#8a8272', emissive: '#2a261e', emissiveIntensity: 0.2 } : { color: '#9a8e76', emissive: '#3a3226', emissiveIntensity: 0.22 }), matEstanteH = M({ color: '#c8c4b8', metalness: 0.3 });
 const matTaper = new THREE.MeshLambertMaterial({ color: '#e8eee8', transparent: true, opacity: 0.42, depthWrite: false });
 function drawHeladeraNueva() {
+  if (HEL_VIEJA) return dibujarHeladeraVieja(helItems, { X: HELX, S, sabores: SABORES, rellenoC: RELLENO_C, empanada });
   const X = HELX, Z0 = 5.17, Z1 = 5.86, ZC = (Z0 + Z1) / 2, X0 = RECON2 ? -0.52 : RECON ? -0.66 : -0.56, X1 = RECON2 ? 0.52 : RECON ? 0.66 : 0.56, Y0 = 0.42, Y1 = 1.96;   // con RECON la heladera es 20 % más ancha
   const add2 = (o, x, y, z, d) => { o.position.set(X + x, y, z); Object.assign(o.userData, d); o.traverse((c) => Object.assign(c.userData, d)); helItems.add(o); };
   const plano = (w, h, x, y, z, rx, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), matForro); m.position.set(X + x, y, z); m.rotation.set(rx, ry, 0); helItems.add(m); };
@@ -1172,7 +1199,6 @@ const TIENDA = [
 function openCompu() {
   if (COMPU_90) {
     openPanel('Compu', '', 'compu');
-    // mismas reglas que antes: se paga primero con la caja del día y lo que falta con los ahorros; la mercadería llega al instante
     abrirCompu90({ panel: $('panel'), cuerpo: $('pbody'), TIENDA, S, fmt, toast, hora: () => $('clock').textContent,
       pagar: (total) => { if (S.hoy + S.ahorros < total) return false; const deHoy = Math.min(S.hoy, total); S.hoy -= deHoy; S.ahorros -= total - deHoy; S.compras += total; updateMoney(); return true; },
       entregar: (t, n) => { for (let k = 0; k < n; k++) t.f(); drawLatas(); } });
@@ -1332,12 +1358,23 @@ $('deliver').onclick = () => {
   if (cliente.trato) cobro = 0;   // noche 3: el pedido de Zahir se pagó con la foto
   cliente.cobro = cobro; cliente.estado = 'paga';
   const c = $('cash'); c.textContent = cliente.trato ? 'Pagado con la foto — tocá para seguir' : `${fmt(cobro)} — tocá para cobrar`; c.style.display = 'block';
+  mostradorB?.aCentro();   // la bolsa cerrada queda en el centro hasta cobrar
   emit('entregar');
 };
 $('cash').onclick = () => {
+  mostradorB?.reponer();   // la bolsa entregada se va con el cliente
   $('cash').style.display = 'none'; S.hoy += cliente.cobro; S.ventas += cliente.cobro; updateMoney(); toast(`+${fmt(cliente.cobro)} a la caja`);
   emit('cobrar'); irse(true);
 };
+if (mostradorB) ctrlB = crearControl({
+  mostrador: mostradorB, camera, canvas: px.renderer.domElement,
+  rayDe: (e) => { const r = px.renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); return ray; },
+  agregar: (obj, sabor) => { const desde = obj.getWorldPosition(new THREE.Vector3()); S.vitrina[sabor]--; drawVitrina(); volar(desde, sabor); addTray(sabor); toast(`+1 ${SABORES[sabor].n} a la bolsa`); },
+  redibujar: () => drawVitrina(),
+  entregar: () => $('deliver').onclick(),
+  hayItems: () => Object.values(S.bandeja).some((n) => n > 0),
+  toast, nombre: (k) => (SABORES[k] ? SABORES[k].n : nombre(k)),
+});
 // ---------- ambiente: zumbido de heladera y de tubo, hecho por código (nada de música) ----------
 let ambiente = null;
 function arrancarAmbiente() {
@@ -1864,7 +1901,7 @@ async function tutorial() {
     await jefe('Volvé a la ventanilla con la flecha › de la derecha.', { vista: null, hl: 'toKitchen', until: 'view:ventana', pista: 'Tocá la flecha ›.' });
   } else
   await jefe('Ahora date vuelta a la ventanilla.', { vista: null, hl: 'toWindow', until: 'view:ventana', pista: 'Tocá la flecha ‹ de la izquierda.' });
-  await jefe('Poné las dos de cebolla en la bandeja del mostrador y tocá "Entregar".', { vista: null, hl: 'vitrina', until: 'entregar', pista: 'Tocá dos veces las empanadas de cebolla de la vitrina y después "Entregar" arriba a la izquierda.' });
+  await jefe(mostradorB ? 'Poné las dos de cebolla en una bolsa de abajo y llevala al centro del mostrador.' : 'Poné las dos de cebolla en la bandeja del mostrador y tocá "Entregar".', { vista: null, hl: 'vitrina', until: 'entregar', pista: mostradorB ? 'Tocá una de cebolla y después una bolsa de abajo (o arrastrala). Repetí y llevá la bolsa al centro.' : 'Tocá dos veces las empanadas de cebolla de la vitrina y después "Entregar" arriba a la izquierda.' });
   await jefe('Ahora cobrale: tocá la plata y va a la caja.', { vista: null, until: 'cobrar', pista: 'Tocá el botón verde con la plata.' });
   await jefe('¡Muy bien! Al final de la noche se paga el alquiler del local y tu pieza del hotel con lo que hiciste. Si no te alcanza… repetís la noche.', { vista: 'jefe' });
   await jefe('Entre cliente y cliente vas a tener un rato: aprovechá para hornear y limpiar las manchas del piso (tocalas). En la compu del costado izquierdo pedís mercadería. Te dejo solo. Suerte.', { vista: 'jefe' });
@@ -1934,6 +1971,7 @@ px.renderer.setAnimationLoop(() => {
   valija.visible = !!esZahir();   // prueba fachada-tripo: la valija acompaña a Zahir
   for (let i = vuelos.length - 1; i >= 0; i--) { const f = vuelos[i]; f.t += dt * 2.4; const k = Math.min(1, f.t); f.e.position.lerpVectors(f.a, f.b, k); f.e.position.y += Math.sin(k * Math.PI) * 0.35; if (k >= 1) { scene.remove(f.e); vuelos.splice(i, 1); } }
   if (highlight === 'vitrina') vEdges.material.color.setHSL(0.12, 0.9, 0.55 + Math.sin(t * 6) * 0.2);
+  if (mostradorB) { mostradorB.update(dt); ctrlB?.update(); }
   // puntos tocables pegados a los objetos
   for (const [id, h] of Object.entries(HOTS)) {
     if (hotEls[id].style.display === 'none') continue;
@@ -1952,9 +1990,20 @@ $('hud').style.display = 'block'; $('plata').style.display = 'none';
 $('hud').firstChild.textContent = 'NOCHE ' + NOCHE;
 // CARGA1: la pantalla de carga tapa todo hasta que terminen de cargar los modelos y objetos (antes el juego arrancaba con la escena a medio armar)
 const CARGA1 = true;   // rama prueba-carga (false = arranca de una, como antes)
+// rama prueba-carga-repulgue: mientras carga, unas manos le hacen el repulgue a una empanada; cada décimo de la carga es un pliegue (false = la barra sola)
+const CARGA_ESCENA = true;
+// rama prueba-carga-video: atrás de la barra va el video de Belén editado (ui/carga_repulgue.mp4); si no carga, o con false, vuelve la escena 3D
+const CARGA_VIDEO = false;   // carga 3D con el guante de lobo (el video sigue en prueba-carga-video)
 { const cg = document.getElementById('cargando');
-  const arrancar = () => { if (cg) { cg.style.transition = 'opacity .5s'; cg.style.opacity = 0; setTimeout(() => cg.remove(), 600); } if (DATOS) inicioNoche(); else tutorial(); };
-  if (CARGA1 && cg) esperarCarga((h, t) => { const b = document.getElementById('cargandoBarra'); if (b && t) b.style.width = Math.max(3, Math.round(h / t * 100)) + '%'; }).then(() => requestAnimationFrame(() => requestAnimationFrame(arrancar)));
+  let escena = null;
+  if (!CARGA_VIDEO) cg?.classList.remove('convideo');
+  const vid = CARGA_VIDEO && cg?.classList.contains('convideo') ? window.cargaVideo : null;
+  if (!vid) window.cargaVideo?.parar(), cg?.classList.remove('convideo');
+  try { if (!vid && CARGA_ESCENA && cg) { cg.classList.add('escena3d'); escena = mostrarCarga(cg.querySelector('.escena'), { texturas: { madera: PSX.madera_oscura, azulejos: PSX.azulejos_sucios }, barra: document.getElementById('cargandoBarra') }); } }
+  catch (e) { console.warn('pantalla de carga sin escena', e); cg?.classList.remove('escena3d'); escena = null; }
+  const arrancar = () => { if (cg) { cg.style.transition = 'opacity .5s'; cg.style.opacity = 0; setTimeout(() => { escena?.parar(); vid?.parar(); cg.remove(); }, 600); } if (DATOS) inicioNoche(); else tutorial(); };
+  if (CARGA1 && cg) esperarCarga((h, t) => { if (escena) escena.progreso(h, t); else { const b = document.getElementById('cargandoBarra'); if (b && t) b.style.width = Math.max(3, Math.round(h / t * 100)) + '%'; } })
+    .then(() => escena ? escena.terminar() : vid ? vid.terminar() : null).then(() => requestAnimationFrame(() => requestAnimationFrame(arrancar)));
   else arrancar(); }
 // modo editor (se prende en Opciones del menú): cada vista guarda sus propios ajustes
 let editorLocal = null;

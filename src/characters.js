@@ -1,8 +1,12 @@
 // Fichas de los personajes. Cada uno usa el muñeco de rig.js con sus colores y partes.
 // Las referencias (frente/perfil/espalda) son las imágenes de Belen; acá se copian formas y paleta.
 import * as THREE from 'three';
-import { buildModel } from './modelo3d.js';
+import { buildModel, buildRigged } from './modelo3d.js';
+
 import { buildCharacter, box, mesh } from './rig.js';
+
+// rama prueba-oso-esqueleto: Sergio usa el .glb con esqueleto y animación de reposo (false = el oso Pomelo anterior, con esqueleto automático)
+export const OSO_RIG = true;
 
 // ---------- dibujitos de ropa (texturas que envuelven el torso: x = 16 es el frente) ----------
 const collar = (c) => (d) => { d.rect(12, 0, 3, 3, c); d.rect(17, 0, 3, 3, c); };
@@ -305,7 +309,9 @@ CHARACTERS.push({
   nombre: 'Sergio',
   especie: 'Oso — modelo de Tripo con textura',
   descripcion: 'Dueño de la casa de empanadas. Modelo de Tripo reducido; el color sale de su textura.',
-  build: () => buildModel({ url: '../models/oso_pomelo.glb.js', height: 2.3, rig: { armU: 0.2 }, eyes: [] }),
+  build: () => OSO_RIG
+    ? buildRigged({ url: '../models/oso_pomelo_rig.glb.js', height: 2.3 })   // con el esqueleto y la animación de reposo que armó Belen (Marrow)
+    : buildModel({ url: '../models/oso_pomelo.glb.js', height: 2.3, rig: { armU: 0.2 }, eyes: [] }),
 });
 
 CHARACTERS.push({
