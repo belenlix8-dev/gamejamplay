@@ -114,7 +114,10 @@ if (UI10) { const st = document.createElement('style'); st.textContent = `
   #barraAbajo .bandeja { min-width: 6.5em; } #barraAbajo .bandeja .dots { display: flex; gap: .15em; margin-bottom: .15em; } #barraAbajo .bandeja .dots i { width: .8em; height: .6em; border-radius: 50% 50% 40% 40%; display: block; }
   #cocBars { position: absolute; top: 4%; left: 50%; transform: translateX(-50%); display: none; gap: 1.2em; z-index: 4; pointer-events: none; }
   #cocBars .cb { width: 7em; height: .55em; background: rgba(20,12,8,.8); border: 1px solid rgba(179,154,112,.6); border-radius: 3px; overflow: hidden; } #cocBars .cb i { display: block; height: 100%; width: 0; }`; document.head.appendChild(st); }
-const LUZ_REF = true;   // 14/12: en la mesada, penumbra cálida con un foco sobre la tabla y sombras, como su boceto (false = como estaba)
+const LUZ_REF = true;
+const EXPLORAR_LIBRE = true;   // antes del primer cliente te movés libre; cuando llega, Sergio avisa que vuelvas al mostrador
+const EXPLORA_SEG = 35;
+let esperaJugador = false;     // el cliente se queda en la puerta hasta que estés en la ventanilla   // 14/12: en la mesada, penumbra cálida con un foco sobre la tabla y sombras, como su boceto (false = como estaba)
 const MESADA_BOCETO = true;   // mesada acomodada como el boceto, misma cámara (false = como estaba)
 const VIS9F = true;   // tanda 6: luz de la lámpara más baja, piso más oscuro, mesada vacía salvo en la vista de trabajo (false = tanda 5)
 const VIS9E = true;   // tanda 5: mesada 5 cm más baja (MY), lámpara 12 cm más baja, heladera 7 % más ancha. false = tanda 4
@@ -1253,6 +1256,7 @@ function nuevoCliente() {
   inst.group.position.set(10, 0, -0.9); inst.group.rotation.y = -Math.PI / 2; scene.add(inst.group);
   cliente = { d, inst, estado: 'llega', pedido: { ...d.pedido }, preguntado: false, paciencia: d.paciencia, pacMax: d.paciencia, esperando: false, espero: false };   // pacMax: la paciencia de este cliente (para la barra)
   emit('cliente:llega');
+  if (EXPLORAR_LIBRE && !locked && !esperaJugador && (view !== 'ventana' || panelOpen)) toast('¡Hay un cliente! Volvé al mostrador para atenderlo', 3500);
 }
 function mirarCamara(g) { g.rotation.y = Math.atan2(camera.position.x - g.position.x, camera.position.z - g.position.z); }
 function clienteEnVentana() {
@@ -1870,6 +1874,17 @@ async function inicioNoche() {   // noches 2 en adelante: pantalla negra, Sergio
   locked = false; sinQuemar = false; highlight = null; goView('ventana');
   setTimeout(() => { if (!cliente) nuevoCliente(); }, 20000);   // un rato para cocinar antes del primero
 }
+async function volverAlMostrador() {   // llegó el primer cliente mientras explorabas: Sergio te llama y marca el camino
+  const enVentana = () => view === 'ventana' && !panelOpen && !est;
+  if (enVentana()) return;
+  toast('¡Hay un cliente!', 2500);
+  mostrarSergio('Sergio', '¡Hay un cliente! Volvé al mostrador a atenderlo.'); $('snext').textContent = '▼ tocá para cerrar'; sergio.setMode?.('talk');
+  while (!enVentana()) {
+    highlight = view === 'lateral' ? 'toKitchen' : view === 'cocina' ? 'toWindow' : null; refreshHot();
+    await esperar('view:*');
+  }
+  sergio.setMode?.('idle'); $('sergio').style.display = 'none'; highlight = null; refreshHot();
+}
 async function tutorial() {
   locked = true;
   await new Promise((r) => setTimeout(r, 2600));   // zoom desde la vereda al local vacío
@@ -1877,8 +1892,20 @@ async function tutorial() {
   await new Promise((r) => setTimeout(r, 1800));
   await jefe('¡Llegaste! Bienvenido a la Casa de Empanadas. Yo soy Sergio, el dueño.');
   await jefe('Vos atendés por la ventanilla. Abajo está la vitrina… vacía. Todo lo que vendas lo vas a cocinar vos. Hoy te enseño.', { vista: 'ventana' });
+  if (EXPLORAR_LIBRE) {
+    await jefe('Todavía no vino nadie. Recorré el local tranquilo: la cocina está atrás tuyo. Cuando llegue alguien te aviso.', { vista: 'ventana' });
+    locked = false; highlight = null; refreshHot();
+    await new Promise((r) => setTimeout(r, EXPLORA_SEG * 1000));
+    esperaJugador = true; nuevoCliente();
+    await volverAlMostrador();
+    locked = true;
+    await jefe('Cuando llega un cliente, primero charlás: tocá el diálogo para seguir. Al final te queda una tarjeta con el pedido.', { vista: 'ventana' });
+    esperaJugador = false;
+    if (cliente && cliente.estado === 'llega' && cliente.inst.group.position.x <= 0) clienteEnVentana();
+  } else {
   await jefe('Cuando llega un cliente, primero charlás: tocá el diálogo para seguir. Al final te queda una tarjeta con el pedido.', { vista: 'ventana' });
   nuevoCliente();
+  }
   await esperar('pedido');                                                     // mientras el cliente habla, Sergio no aparece
   await jefe('No tenemos nada hecho. Pedile que espere: las vas a hacer vos.', { vista: null, until: 'esperar', pista: 'Tocá "Que espere" en la tarjeta del pedido.' });
   await jefe('La cocina está atrás tuyo: date vuelta con la flecha de la derecha.', { vista: null, hl: 'toKitchen', until: 'view:cocina', pista: 'Tocá la flecha › de la derecha.' });
@@ -1961,7 +1988,7 @@ px.renderer.setAnimationLoop(() => {
     const g = cliente.inst.group;
     if (cliente.estado === 'llega') {
       cliente.inst.setMode?.('walk'); g.position.x -= dt * 1.4; g.position.y = (cliente.inst.setMode ? 0 : Math.abs(Math.sin(t * 8)) * 0.05);
-      if (g.position.x <= 0) { g.position.x = 0; g.position.y = 0; cliente.inst.setMode?.('idle'); clienteEnVentana(); }
+      if (g.position.x <= 0) { g.position.x = 0; g.position.y = 0; cliente.inst.setMode?.('idle'); if (!(EXPLORAR_LIBRE && esperaJugador)) clienteEnVentana(); }
     } else if (cliente.estado === 'se_va') {
       cliente.inst.setMode?.('walk'); g.position.x -= dt * 1.6;
       if (g.position.x < -11) { scene.remove(g); const fue = cliente.d; cliente = null; despuesDeCliente(fue); ensuciar(1 + (Math.random() < 0.4 ? 1 : 0)); if (!locked) setTimeout(() => { if (!cliente) nuevoCliente(); }, 16000 + Math.random() * 10000); }   // tiempo libre: cocinar o limpiar
