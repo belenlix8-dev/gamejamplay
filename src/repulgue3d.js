@@ -193,17 +193,20 @@ export function crearEscenaRepulgue({ madera = null, azulejos = null } = {}) {
 export function ponerMesa(E) {
   const chica = ESC_EMP < 1, k = chica ? 0.5 : 1;
   const lata = M({ color: '#3e3a36' }), lataOsc = M({ color: '#25221f' });
-  const asadera = new THREE.Group(); asadera.position.set(chica ? 0.36 : 0.66, 0, chica ? -0.02 : -0.1); E.scene.add(asadera);
+  const asadera = new THREE.Group(); asadera.position.set(chica ? 0.42 : 0.66, 0, chica ? -0.3 : -0.1); E.scene.add(asadera);
   const aw = 0.5 * k, ad = 0.46 * k;
   const fondo = new THREE.Mesh(new THREE.BoxGeometry(aw, 0.012, ad), lataOsc); fondo.position.y = 0.006; asadera.add(fondo);
   [[0, -ad / 2, aw, 0.012], [0, ad / 2, aw, 0.012], [-aw / 2, 0, 0.012, ad], [aw / 2, 0, 0.012, ad]].forEach(([x, z, w, d]) => {
     const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03 * (chica ? 0.7 : 1), d), lata); b.position.set(x, 0.015 * (chica ? 0.7 : 1), z); asadera.add(b);
   });
-  const bx = chica ? -0.34 : -0.62, bz = chica ? -0.08 : -0.22;
+  const bx = chica ? -0.3 : -0.62, bz = chica ? -0.2 : -0.22;
   const bol = new THREE.Mesh(new THREE.LatheGeometry([[0.0, 0], [0.09, 0.005], [0.13, 0.05], [0.14, 0.09], [0.13, 0.092]].map(([x, y]) => new THREE.Vector2(x * k * 1.1, y * k * 1.1)), 8), M({ color: '#5a4a3c' }));
-  bol.position.set(bx, 0, bz); E.scene.add(bol);
-  const relleno = new THREE.Mesh(new THREE.CylinderGeometry(0.125 * k * 1.1, 0.125 * k * 1.1, 0.01, 8), M({ color: '#4a2618' })); relleno.position.set(bx, 0.08 * k * 1.1, bz); E.scene.add(relleno);
-  const tapa = M({ color: '#d9bf8f' }), tapaBorde = M({ color: '#c4a675' }), tx = chica ? -0.3 : 0.32, tz = chica ? -0.25 : -0.27, ty = chica ? 0 : TABLA_Y;
+  bol.position.set(bx, 0, bz); bol.scale.y = 1.7; E.scene.add(bol);   // 14/12: bol hondo, como la referencia
+  const relleno = new THREE.Mesh(new THREE.SphereGeometry(0.13 * k * 1.1, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), M({ color: '#5a2c1a' }));
+  relleno.scale.y = 0.35; relleno.position.set(bx, 0.135 * k * 1.1, bz); E.scene.add(relleno);   // un montoncito de relleno, no un disco
+  const cuchara = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.26 * k, 5), M({ color: '#4a3020' }));
+  cuchara.position.set(bx + 0.04 * k, 0.2 * k, bz - 0.02); cuchara.rotation.z = -0.5; E.scene.add(cuchara);
+  const tapa = M({ color: '#d9bf8f' }), tapaBorde = M({ color: '#c4a675' }), tx = chica ? 0.36 : 0.32, tz = chica ? -0.08 : -0.27, ty = chica ? 0 : TABLA_Y;
   for (let j = 0; j < 4; j++) {
     const d = new THREE.Mesh(new THREE.CylinderGeometry(0.085 * (chica ? 0.75 : 1), 0.085 * (chica ? 0.75 : 1), 0.008, 9), j % 2 ? tapaBorde : tapa);
     d.position.set(tx + (j % 2) * 0.004, ty + 0.004 + j * 0.008, tz); E.scene.add(d);

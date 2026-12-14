@@ -22,7 +22,7 @@ const ESC_GUANTE = 0.85;
 const ESC_ACOST = Number(globalThis.ESCA || 1.8);
 const MANGA = (globalThis.MANGA || '0.6,1.2,0').split(',').map(Number);   // grosor, largo, corrimiento
 const R_BORDE = Number(globalThis.RBORDE || 0.8);   // el repulgue de tu malla está a 0.74–0.86 del radio de la elipse
-const [ALTO_ACOST, PROF_EMP] = (globalThis.FORMA || '0.28,0.95').split(',').map(Number);   // grosor y fondo de la empanada acostada   // los guantes un poco más chicos, para que la empanada se vea
+const [ALTO_ACOST, PROF_EMP] = (globalThis.FORMA || '0.45,0.95').split(',').map(Number);   // grosor y fondo de la empanada acostada   // los guantes un poco más chicos, para que la empanada se vea
 // Rama prueba-carga-guante: las manos son el guante de lobo del disfraz (guante_lobo.js). Con false vuelven las manos de antes.
 export const GUANTE_LOBO = true;
 // cambia las dos manos por guantes, en el mismo lugar y con el mismo gesto
@@ -71,7 +71,7 @@ export function ponerEmpanadaTripo(E) {
   // en la asadera, la misma empanada terminada
   E.asadera.children.filter((o) => o.isGroup).forEach((o) => E.asadera.remove(o));
   const lista = T.terminada(); T.poner(10, 10); lista.children[0].geometry.copy(T.grupo.children[0].geometry); T.poner(0, 10);
-  lista.position.set(0, 0.012, -0.05); lista.scale.setScalar(0.92 * E.escBase); E.asadera.add(lista);
+  lista.position.set(0, 0.012, -0.05); lista.scale.setScalar(0.92 * E.escBase);   // 14/12: no se pone; la bandeja arranca vacía
 }
 
 // la escena y la cámara: la empanada abajo al centro, y arriba queda lugar para el cartel
@@ -81,7 +81,7 @@ export function crearCarga(texturas = {}) {
   // la mesa de siempre: tabla en el medio, una asadera a la derecha y el relleno a la izquierda; en la asadera, una empanada ya repulgada
   ponerPliegues(E, N);
   const asadera = ponerMesa(E);
-  const c = E.emp.clone(true); c.position.set(0, 0.012, -0.05); c.scale.multiplyScalar(0.92); asadera.add(c);
+  // 14/12: la bandeja arranca vacía; la empanada terminada la llevan ahí al final
   ponerPliegues(E, 0);
   E.pinza = { u: 0, w: 1, abre: 0, alza: 0, suelta: 0 };
   E.hechos = 0; E.prog = 0; E.fin = -1; E.mira = 0; E.repP = 0;
@@ -89,7 +89,7 @@ export function crearCarga(texturas = {}) {
 }
 const TABLA_Y_CARGA = 0.06;
 const CAM = [0.36, 0.34, 0.03, -0.04];
-const CAMA = (globalThis.CAMA || '0.58,0.34,0,-0.08').split(',').map(Number);   // altura, distancia, a dónde mira (y, z)
+const CAMA = (globalThis.CAMA || '0.40,0.56,0.02,-0.14').split(',').map(Number);   // altura, distancia, a dónde mira (y, z)
 export function encuadrarCarga(E, aspect) {
   const base = 44, ref = 16 / 9;
   E.camera.fov = aspect < ref ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(base / 2)) * ref / aspect)) : base;
@@ -256,15 +256,15 @@ export function mostrarCarga(el, { texturas = {}, barra = null } = {}) {
   // (así no aparece una empanada y después cambia por otra). Si alguno falla, quedan las manos o la empanada de código.
   E.emp.visible = false; E.manos.forEach((m) => { m.visible = false; });
   // rama prueba-carga-rapida: si en 8 s todavía no llegaron, se muestran las de código (nunca queda la tabla vacía)
-  let puestos = false;
+  // 14/12: nunca se ven las manos humanas de código. Si a los 8 s el guante no llegó, la empanada se muestra sola
+  // y los guantes entran apenas estén (sin manos de reemplazo en el medio).
   const poner = () => {
-    if (puestos) return; puestos = true;
-    if (GUANTE_LOBO && guanteListo()) ponerGuantes(E);
-    if (EMPANADA_TRIPO && empanadaLista()) ponerEmpanadaTripo(E);
-    E.emp.visible = true; E.manos.forEach((m) => { m.visible = true; });
+    if (GUANTE_LOBO && guanteListo() && !E.conGuantes) ponerGuantes(E);
+    if (EMPANADA_TRIPO && empanadaLista() && !E.tripo) ponerEmpanadaTripo(E);
+    E.emp.visible = true; E.manos.forEach((m) => { m.visible = !!E.conGuantes; });
   };
   Promise.allSettled([GUANTE_LOBO ? cargarGuante() : 0, EMPANADA_TRIPO ? cargarEmpanada() : 0]).then(poner);
-  setTimeout(poner, 8000);
+  setTimeout(() => { if (!E.emp.visible) poner(); }, 8000);
   const aviso = el.parentElement?.querySelector('.t3');
   let objetivo = 0, vivo = true, ultimo = performance.now(), avisar = null;
   const paso = (ahora) => {
@@ -309,7 +309,7 @@ export const motorLobo = {
         if (GUANTE_LOBO && guanteListo()) ponerGuantes(E);
         if (EMPANADA_TRIPO && empanadaLista()) ponerEmpanadaTripo(E);
         reiniciar(E);
-        E.emp.visible = true; E.manos.forEach((m) => { m.visible = true; });
+        E.emp.visible = true; E.manos.forEach((m) => { m.visible = !!E.conGuantes; });   // nunca manos humanas
       });
     }
     reiniciar(E);
@@ -387,7 +387,7 @@ function repulgarAcostada(E, n, dt) {
 // del borde hacia el medio, y la pinza (índice y pulgar) justo sobre el borde. abre = 1: vuelve a su punta (para levantarla).
 const _ta = new THREE.Vector3(), _na = new THREE.Vector3(), _qa = new THREE.Vector3(), _da = new THREE.Vector3();
 const REPOSO_A = [0.2, N - 1.2];   // en reposo cada guante sostiene su punta (no más allá: ahí el borde ya es el lado recto)
-const DIR = (globalThis.DIRA || '0.45,0.25,1.5,0.55').split(',').map(Number);   // a lo largo, desde afuera, desde la cámara, hacia abajo
+const DIR = (globalThis.DIRA || '0.45,0.3,1.8,0.2').split(',').map(Number);   // a lo largo, desde afuera, desde la cámara, hacia abajo
 function poseAcostada(E, _u, i, abre) {
   const o = E.emp.position, T = E.tripo, es = Math.abs(E.emp.scale.x), G = T.grupo.matrix;
   const u0 = E.pinza.ui ? E.pinza.ui[i] : (i === 0 ? REPOSO_A[0] : REPOSO_A[1]);
