@@ -80,6 +80,7 @@ const RETOQUE7 = true;
 const RETOQUE8 = true;
 const VIS9 = true;
 const CLI1 = true;   // rama prueba-cliente-chat: una sola respuesta por charla (el chat se cierra), tocar al cliente = repite el pedido o charla, la paciencia se nota en gestos, caras y mensajes (false = como antes)
+const RINCON_PC = true;   // rama prueba-rincon-pc: rincón de la compu como la referencia (false = como antes)
 const UI13 = true;   // rama prueba-cocina-ui-4: sector lateral (flecha ‹ desde la ventanilla) con la heladera de gaseosas y la compu; lámpara nueva también en la ventanilla (false = como ui-3)
 const UI12 = true;   // rama prueba-cocina-ui-3: rellenos solo al agarrarlos, horno con bandeja abajo y barras de cocción, botón volver = flecha, sin bandeja naranja ni cuadro en el mostrador (false = como ui-2)
 const VIS9G = true;   // tanda 7: mostrador más cerca, heladera hasta el borde derecho, mesada más corta y gris, lámpara más baja y ancha (false = tanda 6)
@@ -655,11 +656,45 @@ if (RECON2) {   // techo bajo de tablas, solo sobre la cocina (el salón conserv
 // compu para pedir mercadería
 if (UI13) {   // sector lateral: pared izquierda, la compu mira hacia +x
   const zc = 3.9, xc = -3.5;
+  if (RINCON_PC) {   // rama prueba-rincon-pc: escritorio de madera oscura gastada, CRT grande, mouse, portalápices, papeles y lámpara colgante (false = el escritorio de antes)
+    const mad = (rx, ry, c) => psx(PSX.madera_oscura, rx, ry, c);
+    // escritorio sólido: tapa gruesa, dos laterales, trasera y un estante bajo (todo de la misma madera)
+    box(0.72, 0.06, 1.5, mad(1.2, 2.4, '#6a4a30'), xc - 0.01, 0.92, zc);
+    [-1, 1].forEach((s) => box(0.66, 0.89, 0.06, mad(1, 1, '#4e3422'), xc - 0.01, 0.445, zc + s * 0.72));
+    box(0.04, 0.86, 1.38, mad(1, 1.4, '#4a3020'), xc - 0.33, 0.43, zc);
+    box(0.62, 0.05, 1.38, mad(1, 2, '#5a3e2a'), xc - 0.01, 0.28, zc);
+    box(0.05, 0.1, 1.42, mad(1, 2, '#3e2818'), xc + 0.35, 0.86, zc);   // faja delantera
+    // monitor CRT grande, color crema sucio
+    const crema = M({ color: '#b5a688' }), cremaO = M({ color: '#8f8268' });
+    const mxc = xc - 0.12;   // centro del cuerpo
+    box(0.2, 0.03, 0.3, cremaO, mxc + 0.02, 0.965, zc);            // base
+    box(0.07, 0.05, 0.12, cremaO, mxc + 0.02, 1.0, zc);              // cuello
+    box(0.28, 0.5, 0.6, crema, mxc - 0.02, 1.27, zc);                // carcasa
+    box(0.22, 0.38, 0.46, cremaO, mxc - 0.24, 1.25, zc);             // trasera (el tubo)
+    box(0.03, 0.44, 0.54, M({ color: '#2a2622' }), mxc + 0.125, 1.27, zc);   // marco oscuro
+    const pant = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.35), glow('#4f7f90')); pant.position.set(mxc + 0.145, 1.28, zc); pant.rotation.y = Math.PI / 2; scene.add(pant);
+    [[-0.12, 0.1], [-0.12, 0.0], [-0.12, -0.1]].forEach(([dz, dy]) => { const ic = new THREE.Mesh(new THREE.PlaneGeometry(0.035, 0.035), glow('#d6e2e6')); ic.position.set(mxc + 0.147, 1.28 + dy + 0.09, zc + dz * 1.4 - 0.1); ic.rotation.y = Math.PI / 2; scene.add(ic); });   // iconitos
+    box(0.01, 0.015, 0.03, glow('#7a2a1a'), mxc + 0.147, 1.07, zc + 0.22);   // lucecita de encendido
+    // teclado y mouse (con su pad), en el borde del escritorio
+    box(0.17, 0.025, 0.46, M({ color: '#2a2622' }), xc + 0.17, 0.963, zc - 0.02); box(0.13, 0.012, 0.4, M({ color: '#4a443c' }), xc + 0.17, 0.98, zc - 0.02); box(0.05, 0.014, 0.2, M({ color: '#2a2622' }), xc + 0.2, 0.985, zc - 0.02);   // teclado oscuro
+    box(0.17, 0.006, 0.17, M({ color: '#2a2622' }), xc + 0.15, 0.953, zc + 0.5);
+    const mouse = box(0.07, 0.025, 0.04, cremaO, xc + 0.15, 0.97, zc + 0.5); mouse.rotation.y = 0.2;
+    // detalles de oficina vieja: portalápices, papeles
+    const porta = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.1, 6), M({ color: '#2e2a26' })); porta.position.set(xc - 0.28, 1.0, zc - 0.55); scene.add(porta);
+    [['#d8b04a', 0.012, 0.02], ['#b8442a', -0.016, 0.0], ['#3a5a7a', 0.0, -0.02]].forEach(([c, dx, dz], i) => { const l = box(0.012, 0.16 + i * 0.015, 0.012, M({ color: c }), xc - 0.28 + dx, 1.08, zc - 0.55 + dz); l.rotation.z = dx * 3; });
+    for (let i = 0; i < 4; i++) { const h = box(0.26, 0.006, 0.19, M({ color: i % 2 ? '#cfc4a6' : '#d8cdb0' }), xc - 0.12, 0.956 + i * 0.006, zc - 0.5 + 0.0); h.rotation.y = 0.12 * (i - 1.5); }
+    const hoja = box(0.2, 0.003, 0.15, M({ color: '#d8cdb0' }), xc + 0.02, 0.953, zc - 0.28); hoja.rotation.y = -0.5;   // hoja suelta
+    // lámpara colgante cálida sobre el escritorio (la misma de la ventanilla)
+    const cab = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 1.9, 4), M({ color: '#1a1a1a' })); cab.position.set(xc + 0.05, 3.0, zc); scene.add(cab);
+    prop(scene, 'lampara_nueva', { x: xc + 0.05, y: 2.0, z: zc, s: 0.4, onload: (m) => m.traverse((o) => { if (o.isMesh) { const mp = o.material.map, em = o.material.emissiveMap; [mp, em].forEach((q) => { if (q) { q.magFilter = THREE.NearestFilter; q.minFilter = THREE.NearestFilter; } }); o.material = M({ map: mp, emissive: '#ffffff', emissiveMap: em, emissiveIntensity: 1.0, side: THREE.DoubleSide }); } }) });
+    const sp = new THREE.SpotLight('#ffc67a', 14, 4.5, 0.8, 0.6, 1.5); sp.position.set(xc + 0.05, 1.95, zc); sp.target.position.set(xc + 0.1, 0.95, zc); scene.add(sp, sp.target);   // el cono de luz cae sobre el escritorio
+  } else {
   prop(scene, 'mesa_trabajo', { x: xc, z: zc, h: 0.95, l: 1.0, ry: Math.PI / 2 });
   { const mx0 = xc - 0.2;   // monitor armado en código (el GLB no se veía contra el zócalo oscuro)
     box(0.06, 0.34, 0.5, M({ color: '#6a6e72' }), mx0, 1.25, zc); box(0.16, 0.02, 0.2, M({ color: '#5a5e62' }), mx0, 0.96, zc); box(0.03, 0.12, 0.05, M({ color: '#5a5e62' }), mx0, 1.02, zc);
     const pant = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.27), glow('#7ac0e0')); pant.position.set(mx0 + 0.035, 1.25, zc); pant.rotation.y = Math.PI / 2; scene.add(pant); }
   prop(scene, 'teclado', { x: xc + 0.12, y: 0.95, z: zc, l: 0.42, ry: Math.PI / 2 });
+  }
   const lM = new THREE.PointLight('#9fd8ff', 0.8, 1.2, 2); lM.position.set(-3.2, 1.2, zc); scene.add(lM);   // resplandor de la pantalla
   const lL = new THREE.PointLight('#ffd9b0', 2.6, 6, 1.4); lL.position.set(-2.6, 2.3, 4.6); scene.add(lL);
   const lF = new THREE.PointLight('#c8e4f0', 1.6, 2.4, 1.5); lF.position.set(-3.0, 1.5, 5.4); scene.add(lF);
