@@ -20,7 +20,8 @@ const ORDEN = Array.from({ length: N }, (_, k) => (k % 2 === 0 ? k / 2 : N - 1 -
 const MANO_DE = (j) => (j < N / 2 ? 0 : 1);
 const ESC_GUANTE = Number(globalThis.ESCG || 1.1);   // 14/12: guantes más grandes y brazos que entran desde abajo, como su referencia
 const ESC_ACOST = Number(globalThis.ESCA || 1.8);
-const MANGA = (globalThis.MANGA || '0.75,1.0,0').split(',').map(Number);   // grosor, largo, corrimiento
+const MOV = Number(globalThis.MOVM ?? 0.5);   // 14/12 (comentario de Belen): las manos se mueven menos, y la cámara va más baja para que casi no se vean los brazos
+const MANGA = (globalThis.MANGA || '0.4,1.0,0').split(',').map(Number);   // grosor, largo, corrimiento
 const R_BORDE = Number(globalThis.RBORDE || 0.8);   // el repulgue de tu malla está a 0.74–0.86 del radio de la elipse
 const [ALTO_ACOST, PROF_EMP] = (globalThis.FORMA || '0.6,0.95').split(',').map(Number);   // grosor y fondo de la empanada acostada   // los guantes un poco más chicos, para que la empanada se vea
 // Rama prueba-carga-guante: las manos son el guante de lobo del disfraz (guante_lobo.js). Con false vuelven las manos de antes.
@@ -92,7 +93,7 @@ export function crearCarga(texturas = {}) {
 }
 const TABLA_Y_CARGA = 0.06;
 const CAM = [0.36, 0.34, 0.03, -0.04];
-const CAMA = (globalThis.CAMA || '0.50,0.50,0.0,-0.10').split(',').map(Number);   // altura, distancia, a dónde mira (y, z)
+const CAMA = (globalThis.CAMA || '0.34,0.56,0.0,-0.12').split(',').map(Number);   // altura, distancia, a dónde mira (y, z)
 export function encuadrarCarga(E, aspect) {
   const base = 44, ref = 16 / 9;
   E.camera.fov = aspect < ref ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(base / 2)) * ref / aspect)) : base;
@@ -272,12 +273,15 @@ export function mostrarCarga(el, { texturas = {}, barra = null } = {}) {
   Promise.allSettled([GUANTE_LOBO ? cargarGuante() : 0, EMPANADA_TRIPO ? cargarEmpanada() : 0]).then(poner);
   setTimeout(() => { if (!E.emp.visible) poner(); }, 8000);
   const aviso = el.parentElement?.querySelector('.t3');
-  let objetivo = 0, vivo = true, ultimo = performance.now(), avisar = null;
+  let objetivo = 0, vivo = true, ultimo = performance.now(), avisar = null, visibleDesde = 0;
   const paso = (ahora) => {
     if (!vivo) return;
     const dt = Math.min(0.05, (ahora - ultimo) / 1000); ultimo = ahora;
     encuadrarCarga(E, R.resize());
-    const n = pasoCarga(E, objetivo, ahora / 1000, dt);
+    // 14/12: apenas se ve la escena las manos ya empiezan (un piso que sube solo); el progreso real lo pasa por arriba
+    if (E.emp.visible && !visibleDesde) visibleDesde = ahora;
+    const piso = visibleDesde ? Math.min(0.5, (ahora - visibleDesde) / 1000 * 0.15) : 0;
+    const n = pasoCarga(E, Math.max(objetivo, piso), ahora / 1000, dt);
     if (barra) barra.style.width = Math.max(3, Math.round(E.prog * 100)) + '%';
     sombrasRepulgue(E, R.renderer); R.renderer.render(E.scene, E.camera);
     if (E.fin >= 0 && aviso && !aviso.dataset.listo) { aviso.dataset.listo = 1; aviso.textContent = '¡Listo!'; }
@@ -414,8 +418,8 @@ function posarAcostada(E) {
   const G = E.fin >= 0 ? { pinza: 0.25, aprieta: 0, alza: 0, gira: 0, mano: -1 } : (E.gestoGuante || { pinza: 0.15, aprieta: 0, alza: 0.02, gira: 0, mano: -1 });
   E.manos.forEach((m, i) => {
     const ld = i === 0 ? -1 : 1, trabaja = G.mano === i, fuerza = trabaja ? 1 : 0;
-    m.rotation.z += -ld * 0.35 * G.gira * fuerza;        // la muñeca vuelca el pellizco sobre la masa
-    m.rotation.x -= 0.1 * G.aprieta * fuerza;
+    m.rotation.z += -ld * 0.35 * G.gira * fuerza * MOV;        // la muñeca vuelca el pellizco sobre la masa
+    m.rotation.x -= 0.1 * G.aprieta * fuerza * MOV;
     m.userData.pose?.(trabaja ? G.pinza : 0.55, G.aprieta * fuerza);   // la que no trabaja sostiene su punta, apretada
     m.userData.piel?.();
     // la pinza queda sobre el borde (más arriba cuando se levanta para ir al siguiente)
@@ -423,7 +427,7 @@ function posarAcostada(E) {
     if (b && m.userData.pinzaMundo && E.fin < 0) {
       m.userData.pinzaMundo(_pm);
       m.position.x += b.x - _pm.x; m.position.z += b.z - _pm.z;
-      m.position.y += b.y + 0.006 + G.alza * fuerza - _pm.y;
+      m.position.y += b.y + 0.006 + G.alza * fuerza * MOV - _pm.y;
     }
   });
 }
