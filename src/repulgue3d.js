@@ -403,7 +403,7 @@ export function mostrarRepulgue3D(el, { N = 10, texturas = {}, onFin, motor = nu
   el.querySelector('.atras').onclick = () => document.getElementById('volverEst')?.click();   // el mismo ← de la mesada
   el.style.display = 'block';
   const lienzo = el.querySelector('.lienzo');
-  if (!R3) R3 = createRenderer(lienzo); else lienzo.appendChild(R3.renderer.domElement);
+  if (!R3) R3 = createRenderer(lienzo); else { R3.setContainer?.(lienzo); lienzo.appendChild(R3.renderer.domElement); }
   const cv = R3.renderer.domElement;
   const marcas = [...el.querySelectorAll('.prog .marcas i')], nTxt = el.querySelector('.prog .n');
   const done = new Set();

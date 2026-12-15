@@ -30,6 +30,7 @@ export function ps1Material(opts = {}) {
 
 // Renderer en baja resolución que se estira al tamaño del contenedor.
 export function createRenderer(container) {
+  let cont = container;   // rama prueba-junta-arreglos: se puede cambiar (si el contenedor se rehace, el tamaño se mide en el nuevo)
   const renderer = new THREE.WebGLRenderer({ antialias: false });
   renderer.setPixelRatio(1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -41,7 +42,7 @@ export function createRenderer(container) {
   container.appendChild(canvas);
 
   function resize() {
-    const rect = container.getBoundingClientRect();
+    const rect = cont.getBoundingClientRect();
     const aspect = rect.width / Math.max(rect.height, 1);
     // Mantenemos la altura interna fija y ajustamos el ancho al formato de la pantalla.
     const h = RES_H;
@@ -49,5 +50,5 @@ export function createRenderer(container) {
     renderer.setSize(w, h, false);
     return aspect;
   }
-  return { renderer, resize };
+  return { renderer, resize, setContainer(c) { cont = c; } };
 }

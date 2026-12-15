@@ -846,6 +846,7 @@ function estacion(v) {
   if (v === 'heladeraV') abrirHeladera(true);
   if (v === 'hornoV') puertaHorno.userData.abrir = true;
   dibujarEstacion();
+  if (REPULGUE_REANUDAR && v === 'mesadaV' && armado && armado.paso === 'repulgue' && !armado.cerrada) setTimeout(() => { if (est === 'mesadaV' && armado && armado.paso === 'repulgue' && !armado.cerrada) mostrarRepulgue(); }, 350);   // volvió a la mesada con una empanada a medio hacer: sigue el repulgue
   emit('open:' + { mesadaV: 'mesada', heladeraV: 'freezer', hornoV: 'horno' }[v]);
 }
 function salirEstacion() {
@@ -970,6 +971,7 @@ function ponerRelleno(k) {
 // repulgue en zigzag: hay que cruzar el borde de la empanada de un lado al otro, a lo largo de toda la curva
 // rama prueba-repulgue-3d: el repulgue se hace sobre una empanada 3D en la tabla, con las manos (false = el recuadro de antes)
 const REPULGUE_3D = true;
+const REPULGUE_REANUDAR = true;   // rama prueba-junta-arreglos: al volver a la mesada con la masa rellena se reabre el repulgue (false = como antes)
 function mostrarRepulgue() {
   if (REPULGUE_3D) return mostrarRepulgue3D($('rep2'), { N: 10, texturas: { madera: PSX.madera_oscura, azulejos: PSX.azulejos_sucios }, onFin: terminarRepulgue, motor: MINIJUEGO_LOBO ? motorLobo : null });
   const N = 10, el = $('rep2');
